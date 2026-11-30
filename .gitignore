@@ -1,0 +1,13 @@
+# Roblox place files (binary, too large for git)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Auto-recovery
+*.rbxl_recovery*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

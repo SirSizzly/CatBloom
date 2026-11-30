@@ -1,0 +1,426 @@
+-- TutorialUI.client.lua (StarterPlayerScripts)
+-- Tutorial overlay with spotlight, Curator dialogue, and progress dots for Wildbloom
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local TutorialStepRemote = Remotes:WaitForChild("TutorialStep")
+local TutorialActionRemote = Remotes:WaitForChild("TutorialAction")
+local TutorialSkipRemote = Remotes:WaitForChild("TutorialSkip")
+local GetTutorialState = Remotes:WaitForChild("GetTutorialState")
+
+-- Colors
+local COLORS = {
+	overlayDark = Color3.fromRGB(30, 25, 20),
+	dialogueBg = Color3.fromRGB(255, 250, 240),
+	dialogueBorder = Color3.fromRGB(210, 195, 175),
+	textPrimary = Color3.fromRGB(80, 70, 60),
+	textSecondary = Color3.fromRGB(140, 130, 120),
+	curatorName = Color3.fromRGB(120, 170, 110),
+	nextButton = Color3.fromRGB(160, 210, 140),
+	nextButtonHover = Color3.fromRGB(140, 190, 120),
+	skipButton = Color3.fromRGB(200, 190, 180),
+	dotActive = Color3.fromRGB(160, 210, 140),
+	dotInactive = Color3.fromRGB(200, 195, 185),
+	dotCompleted = Color3.fromRGB(120, 180, 100),
+	portraitBg = Color3.fromRGB(230, 245, 220),
+}
+
+local OVERLAY_TRANSPARENCY = 0.4
+local TOTAL_STEPS = 12
+
+-- State
+local currentStepIndex = 0
+local isActive = false
+local canSkip = false
+
+-- Main ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TutorialGui"
+screenGui.ResetOnSpawn = false
+screenGui.DisplayOrder = 100
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Enabled = false
+screenGui.Parent = playerGui
+
+-- Dark overlay (semi-transparent)
+local overlay = Instance.new("Frame")
+overlay.Name = "Overlay"
+overlay.Size = UDim2.new(1, 0, 1, 0)
+overlay.BackgroundColor3 = COLORS.overlayDark
+overlay.BackgroundTransparency = 1
+overlay.ZIndex = 1
+overlay.Parent = screenGui
+
+-- Progress dots container (top center)
+local dotsContainer = Instance.new("Frame")
+dotsContainer.Name = "ProgressDots"
+dotsContainer.Size = UDim2.new(0, TOTAL_STEPS * 18, 0, 20)
+dotsContainer.Position = UDim2.new(0.5, 0, 0, 20)
+dotsContainer.AnchorPoint = Vector2.new(0.5, 0)
+dotsContainer.BackgroundTransparency = 1
+dotsContainer.ZIndex = 10
+dotsContainer.Parent = screenGui
+
+local dotsLayout = Instance.new("UIListLayout")
+dotsLayout.FillDirection = Enum.FillDirection.Horizontal
+dotsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+dotsLayout.Padding = UDim.new(0, 6)
+dotsLayout.Parent = dotsContainer
+
+-- Create progress dots
+local dots = {}
+for i = 1, TOTAL_STEPS do
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot" .. i
+	dot.Size = UDim2.new(0, 10, 0, 10)
+	dot.BackgroundColor3 = COLORS.dotInactive
+	dot.ZIndex = 10
+	dot.Parent = dotsContainer
+
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = dot
+
+	dots[i] = dot
+end
+
+-- Dialogue box (bottom of screen)
+local dialogueFrame = Instance.new("Frame")
+dialogueFrame.Name = "DialogueBox"
+dialogueFrame.Size = UDim2.new(0.9, 0, 0, 120)
+dialogueFrame.Position = UDim2.new(0.5, 0, 1, 10)
+dialogueFrame.AnchorPoint = Vector2.new(0.5, 1)
+dialogueFrame.BackgroundColor3 = COLORS.dialogueBg
+dialogueFrame.ZIndex = 10
+dialogueFrame.Parent = screenGui
+
+local dialogueCorner = Instance.new("UICorner")
+dialogueCorner.CornerRadius = UDim.new(0, 14)
+dialogueCorner.Parent = dialogueFrame
+
+local dialogueStroke = Instance.new("UIStroke")
+dialogueStroke.Color = COLORS.dialogueBorder
+dialogueStroke.Thickness = 2
+dialogueStroke.Parent = dialogueFrame
+
+-- Curator portrait area (left side of dialogue)
+local portraitFrame = Instance.new("Frame")
+portraitFrame.Name = "Portrait"
+portraitFrame.Size = UDim2.new(0, 70, 0, 70)
+portraitFrame.Position = UDim2.new(0, 15, 0.5, 0)
+portraitFrame.AnchorPoint = Vector2.new(0, 0.5)
+portraitFrame.BackgroundColor3 = COLORS.portraitBg
+portraitFrame.ZIndex = 11
+portraitFrame.Parent = dialogueFrame
+
+local portraitCorner = Instance.new("UICorner")
+portraitCorner.CornerRadius = UDim.new(0, 10)
+portraitCorner.Parent = portraitFrame
+
+-- Curator portrait placeholder (a simple icon label)
+local portraitIcon = Instance.new("TextLabel")
+portraitIcon.Name = "Icon"
+portraitIcon.Size = UDim2.new(1, 0, 1, 0)
+portraitIcon.BackgroundTransparency = 1
+portraitIcon.Text = "C"
+portraitIcon.TextColor3 = COLORS.curatorName
+portraitIcon.TextSize = 32
+portraitIcon.Font = Enum.Font.GothamBold
+portraitIcon.ZIndex = 12
+portraitIcon.Parent = portraitFrame
+
+-- Curator name label
+local nameLabel = Instance.new("TextLabel")
+nameLabel.Name = "CuratorName"
+nameLabel.Size = UDim2.new(0, 100, 0, 18)
+nameLabel.Position = UDim2.new(0, 95, 0, 10)
+nameLabel.BackgroundTransparency = 1
+nameLabel.Text = "Curator"
+nameLabel.TextColor3 = COLORS.curatorName
+nameLabel.TextSize = 14
+nameLabel.Font = Enum.Font.GothamBold
+nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+nameLabel.ZIndex = 11
+nameLabel.Parent = dialogueFrame
+
+-- Dialogue text
+local dialogueText = Instance.new("TextLabel")
+dialogueText.Name = "DialogueText"
+dialogueText.Size = UDim2.new(1, -170, 0, 70)
+dialogueText.Position = UDim2.new(0, 95, 0, 28)
+dialogueText.BackgroundTransparency = 1
+dialogueText.Text = ""
+dialogueText.TextColor3 = COLORS.textPrimary
+dialogueText.TextSize = 13
+dialogueText.Font = Enum.Font.Gotham
+dialogueText.TextXAlignment = Enum.TextXAlignment.Left
+dialogueText.TextYAlignment = Enum.TextYAlignment.Top
+dialogueText.TextWrapped = true
+dialogueText.ZIndex = 11
+dialogueText.Parent = dialogueFrame
+
+-- Next button (bottom right of dialogue)
+local nextButton = Instance.new("TextButton")
+nextButton.Name = "NextButton"
+nextButton.Size = UDim2.new(0, 60, 0, 32)
+nextButton.Position = UDim2.new(1, -15, 1, -15)
+nextButton.AnchorPoint = Vector2.new(1, 1)
+nextButton.BackgroundColor3 = COLORS.nextButton
+nextButton.Text = "Next"
+nextButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+nextButton.TextSize = 14
+nextButton.Font = Enum.Font.GothamBold
+nextButton.ZIndex = 12
+nextButton.Visible = false
+nextButton.Parent = dialogueFrame
+
+local nextBtnCorner = Instance.new("UICorner")
+nextBtnCorner.CornerRadius = UDim.new(0, 8)
+nextBtnCorner.Parent = nextButton
+
+-- Waiting indicator (shown when waiting for player action, hidden when Next is visible)
+local waitingLabel = Instance.new("TextLabel")
+waitingLabel.Name = "WaitingLabel"
+waitingLabel.Size = UDim2.new(0, 120, 0, 20)
+waitingLabel.Position = UDim2.new(1, -15, 1, -15)
+waitingLabel.AnchorPoint = Vector2.new(1, 1)
+waitingLabel.BackgroundTransparency = 1
+waitingLabel.Text = "Do the action above..."
+waitingLabel.TextColor3 = COLORS.textSecondary
+waitingLabel.TextSize = 11
+waitingLabel.Font = Enum.Font.GothamMedium
+waitingLabel.TextXAlignment = Enum.TextXAlignment.Right
+waitingLabel.ZIndex = 12
+waitingLabel.Visible = false
+waitingLabel.Parent = dialogueFrame
+
+-- Skip button (top right of screen, subtle)
+local skipButton = Instance.new("TextButton")
+skipButton.Name = "SkipButton"
+skipButton.Size = UDim2.new(0, 60, 0, 28)
+skipButton.Position = UDim2.new(1, -15, 0, 15)
+skipButton.AnchorPoint = Vector2.new(1, 0)
+skipButton.BackgroundColor3 = COLORS.skipButton
+skipButton.BackgroundTransparency = 0.3
+skipButton.Text = "Skip"
+skipButton.TextColor3 = COLORS.textSecondary
+skipButton.TextSize = 12
+skipButton.Font = Enum.Font.Gotham
+skipButton.ZIndex = 10
+skipButton.Visible = false
+skipButton.Parent = screenGui
+
+local skipCorner = Instance.new("UICorner")
+skipCorner.CornerRadius = UDim.new(0, 6)
+skipCorner.Parent = skipButton
+
+-- Typewriter text effect
+local typewriterActive = false
+local fullText = ""
+
+local function typewriteText(label, text, speed)
+	typewriterActive = true
+	fullText = text
+	label.Text = ""
+	for i = 1, #text do
+		if not typewriterActive then
+			label.Text = text
+			return
+		end
+		label.Text = string.sub(text, 1, i)
+		task.wait(speed or 0.025)
+	end
+	typewriterActive = false
+end
+
+-- Skip typewriter on tap
+dialogueFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if typewriterActive then
+			typewriterActive = false
+			dialogueText.Text = fullText
+		end
+	end
+end)
+
+-- Update progress dots
+local function updateDots(stepIndex)
+	for i, dot in ipairs(dots) do
+		if i < stepIndex then
+			dot.BackgroundColor3 = COLORS.dotCompleted
+			dot.Size = UDim2.new(0, 10, 0, 10)
+		elseif i == stepIndex then
+			dot.BackgroundColor3 = COLORS.dotActive
+			dot.Size = UDim2.new(0, 12, 0, 12)
+		else
+			dot.BackgroundColor3 = COLORS.dotInactive
+			dot.Size = UDim2.new(0, 10, 0, 10)
+		end
+	end
+end
+
+-- Show a tutorial step
+local function showStep(stepData)
+	if not stepData then
+		return
+	end
+
+	isActive = true
+	currentStepIndex = stepData.stepIndex or 1
+	screenGui.Enabled = true
+
+	-- Fade in overlay
+	TweenService:Create(overlay, TweenInfo.new(0.4), {
+		BackgroundTransparency = OVERLAY_TRANSPARENCY
+	}):Play()
+
+	-- Slide dialogue box up into view
+	TweenService:Create(dialogueFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), {
+		Position = UDim2.new(0.5, 0, 1, -20)
+	}):Play()
+
+	-- Update dots
+	updateDots(currentStepIndex)
+
+	-- Determine if Next button or waiting indicator should show
+	local showNext = (stepData.completionEvent == "dialogue_next")
+	nextButton.Visible = showNext
+	waitingLabel.Visible = not showNext
+
+	-- Show skip button if allowed
+	skipButton.Visible = stepData.canSkip or false
+	canSkip = stepData.canSkip or false
+
+	-- Typewrite the dialogue
+	task.spawn(function()
+		typewriteText(dialogueText, stepData.dialogueText or "", 0.025)
+	end)
+end
+
+-- Hide the tutorial overlay
+local function hideTutorial()
+	isActive = false
+
+	TweenService:Create(overlay, TweenInfo.new(0.3), {
+		BackgroundTransparency = 1
+	}):Play()
+
+	TweenService:Create(dialogueFrame, TweenInfo.new(0.3), {
+		Position = UDim2.new(0.5, 0, 1, 150)
+	}):Play()
+
+	task.delay(0.4, function()
+		if not isActive then
+			screenGui.Enabled = false
+		end
+	end)
+end
+
+-- Next button handler
+nextButton.MouseButton1Click:Connect(function()
+	if not isActive then
+		return
+	end
+	-- Send dialogue_next action to server
+	TutorialActionRemote:FireServer("dialogue_next")
+end)
+
+-- Skip button handler
+skipButton.MouseButton1Click:Connect(function()
+	if not isActive or not canSkip then
+		return
+	end
+	TutorialSkipRemote:FireServer()
+end)
+
+-- Listen for server tutorial step updates
+TutorialStepRemote.OnClientEvent:Connect(function(data)
+	if not data then
+		return
+	end
+
+	if data.action == "complete" then
+		-- Tutorial finished
+		hideTutorial()
+
+		-- Show a brief completion message
+		task.delay(0.5, function()
+			local completeGui = Instance.new("ScreenGui")
+			completeGui.Name = "TutorialComplete"
+			completeGui.ResetOnSpawn = false
+			completeGui.DisplayOrder = 101
+			completeGui.Parent = playerGui
+
+			local completeFrame = Instance.new("Frame")
+			completeFrame.Size = UDim2.new(0, 280, 0, 80)
+			completeFrame.Position = UDim2.new(0.5, 0, 0.4, 0)
+			completeFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+			completeFrame.BackgroundColor3 = COLORS.dialogueBg
+			completeFrame.Parent = completeGui
+
+			local completeCorner = Instance.new("UICorner")
+			completeCorner.CornerRadius = UDim.new(0, 12)
+			completeCorner.Parent = completeFrame
+
+			local completeStroke = Instance.new("UIStroke")
+			completeStroke.Color = COLORS.curatorName
+			completeStroke.Thickness = 2
+			completeStroke.Parent = completeFrame
+
+			local completeText = Instance.new("TextLabel")
+			completeText.Size = UDim2.new(1, -20, 1, -10)
+			completeText.Position = UDim2.new(0, 10, 0, 5)
+			completeText.BackgroundTransparency = 1
+			completeText.TextColor3 = COLORS.textPrimary
+			completeText.TextSize = 16
+			completeText.Font = Enum.Font.GothamBold
+			completeText.TextWrapped = true
+			completeText.Parent = completeFrame
+
+			if data.skipped then
+				completeText.Text = "Tutorial skipped. Your starter rewards have been added. Happy gardening!"
+			else
+				completeText.Text = "Tutorial complete! Your starter pack and a friendly Tabby cat are waiting. Happy gardening!"
+			end
+
+			-- Scale in
+			completeFrame.Size = UDim2.new(0, 0, 0, 0)
+			TweenService:Create(completeFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), {
+				Size = UDim2.new(0, 280, 0, 80)
+			}):Play()
+
+			-- Auto dismiss
+			task.delay(4, function()
+				TweenService:Create(completeFrame, TweenInfo.new(0.3), {
+					BackgroundTransparency = 1,
+				}):Play()
+				TweenService:Create(completeText, TweenInfo.new(0.3), {
+					TextTransparency = 1,
+				}):Play()
+				task.wait(0.4)
+				completeGui:Destroy()
+			end)
+		end)
+		return
+	end
+
+	if data.action == "show_step" then
+		showStep(data)
+		return
+	end
+end)
+
+-- On join, check tutorial state and start if needed
+task.spawn(function()
+	task.wait(4)
+	local state = GetTutorialState:InvokeServer()
+	if state and not state.completed then
+		showStep(state)
+	end
+end)

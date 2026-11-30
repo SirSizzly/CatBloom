@@ -1,0 +1,384 @@
+-- ShopUI.client.lua (StarterPlayerScripts)
+-- Shop interface for seeds, cosmetics, decorations, game passes, and Dewdrops
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local BuySeedRemote = Remotes:WaitForChild("BuySeed")
+local BuyCosmeticRemote = Remotes:WaitForChild("BuyCosmetic")
+local BuyDecorationRemote = Remotes:WaitForChild("BuyDecoration")
+local GetShopInventoryRemote = Remotes:WaitForChild("GetShopInventory")
+
+local COLORS = SharedTypes.UIColors
+local RARITY_COLORS = SharedTypes.RarityColors
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ShopGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Enabled = false
+screenGui.Parent = playerGui
+
+-- Main panel
+local shopPanel = Instance.new("Frame")
+shopPanel.Name = "ShopPanel"
+shopPanel.Size = UDim2.new(1, -16, 0.75, 0)
+shopPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+shopPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+shopPanel.BackgroundColor3 = COLORS.background
+shopPanel.ZIndex = 10
+shopPanel.Parent = screenGui
+
+local sCorner = Instance.new("UICorner")
+sCorner.CornerRadius = UDim.new(0, 12)
+sCorner.Parent = shopPanel
+
+local sStroke = Instance.new("UIStroke")
+sStroke.Color = Color3.fromRGB(210, 200, 190)
+sStroke.Thickness = 1.5
+sStroke.Parent = shopPanel
+
+-- Title
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -50, 0, 36)
+titleLabel.Position = UDim2.new(0, 12, 0, 6)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Shop"
+titleLabel.TextColor3 = COLORS.textPrimary
+titleLabel.TextSize = 20
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.ZIndex = 11
+titleLabel.Parent = shopPanel
+
+-- Close button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 36, 0, 36)
+closeBtn.Position = UDim2.new(1, -44, 0, 6)
+closeBtn.BackgroundColor3 = COLORS.danger
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 16
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.ZIndex = 11
+closeBtn.Parent = shopPanel
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 18)
+closeCorner.Parent = closeBtn
+
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui.Enabled = false
+end)
+
+-- Tab bar
+local tabBar = Instance.new("Frame")
+tabBar.Name = "TabBar"
+tabBar.Size = UDim2.new(1, -24, 0, 32)
+tabBar.Position = UDim2.new(0, 12, 0, 46)
+tabBar.BackgroundTransparency = 1
+tabBar.ZIndex = 11
+tabBar.Parent = shopPanel
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 4)
+tabLayout.Parent = tabBar
+
+local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops" }
+local activeShopTab = "Seeds"
+
+for _, tabName in ipairs(shopTabs) do
+	local tab = Instance.new("TextButton")
+	tab.Name = tabName .. "Tab"
+	tab.Size = UDim2.new(0, 62, 0, 28)
+	tab.BackgroundColor3 = tabName == activeShopTab and COLORS.accent or COLORS.panel
+	tab.Text = tabName
+	tab.TextColor3 = tabName == activeShopTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+	tab.TextSize = 10
+	tab.Font = Enum.Font.GothamBold
+	tab.ZIndex = 12
+	tab.Parent = tabBar
+
+	local tCorner = Instance.new("UICorner")
+	tCorner.CornerRadius = UDim.new(0, 6)
+	tCorner.Parent = tab
+end
+
+-- Content scroll frame
+local contentFrame = Instance.new("ScrollingFrame")
+contentFrame.Name = "Content"
+contentFrame.Size = UDim2.new(1, -24, 1, -96)
+contentFrame.Position = UDim2.new(0, 12, 0, 84)
+contentFrame.BackgroundTransparency = 1
+contentFrame.ScrollBarThickness = 3
+contentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+contentFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+contentFrame.ZIndex = 11
+contentFrame.Parent = shopPanel
+
+local contentLayout = Instance.new("UIGridLayout")
+contentLayout.CellSize = UDim2.new(0, 90, 0, 120)
+contentLayout.CellPadding = UDim2.new(0, 6, 0, 6)
+contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+contentLayout.Parent = contentFrame
+
+-- Helper: create a shop item card
+local function createShopCard(itemData, layoutOrder, onBuy)
+	local card = Instance.new("Frame")
+	card.Name = "Shop_" .. (itemData.id or tostring(layoutOrder))
+	card.BackgroundColor3 = COLORS.panel
+	card.LayoutOrder = layoutOrder
+	card.ZIndex = 12
+
+	local cCorner = Instance.new("UICorner")
+	cCorner.CornerRadius = UDim.new(0, 8)
+	cCorner.Parent = card
+
+	local rarityColor = RARITY_COLORS[itemData.rarity] or RARITY_COLORS.Common
+	local cStroke = Instance.new("UIStroke")
+	cStroke.Color = rarityColor
+	cStroke.Thickness = 1.5
+	cStroke.Parent = card
+
+	-- Icon
+	local icon = Instance.new("Frame")
+	icon.Size = UDim2.new(0, 40, 0, 40)
+	icon.Position = UDim2.new(0.5, 0, 0, 6)
+	icon.AnchorPoint = Vector2.new(0.5, 0)
+	icon.BackgroundColor3 = itemData.color or rarityColor
+	icon.ZIndex = 13
+	icon.Parent = card
+
+	local iCorner = Instance.new("UICorner")
+	iCorner.CornerRadius = UDim.new(0, 8)
+	iCorner.Parent = icon
+
+	-- Name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(1, -6, 0, 20)
+	nameLabel.Position = UDim2.new(0, 3, 0, 50)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = itemData.name or "???"
+	nameLabel.TextColor3 = COLORS.textPrimary
+	nameLabel.TextSize = 9
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextWrapped = true
+	nameLabel.ZIndex = 13
+	nameLabel.Parent = card
+
+	-- Price
+	local priceText = ""
+	if itemData.costPetals and itemData.costPetals > 0 then
+		priceText = tostring(itemData.costPetals) .. " P"
+	end
+	if itemData.costDewdrops and itemData.costDewdrops > 0 then
+		if priceText ~= "" then
+			priceText = priceText .. " + "
+		end
+		priceText = priceText .. tostring(itemData.costDewdrops) .. " D"
+	end
+	if itemData.costRobux then
+		priceText = "R$ " .. tostring(itemData.costRobux)
+	end
+
+	local priceLabel = Instance.new("TextLabel")
+	priceLabel.Size = UDim2.new(1, 0, 0, 14)
+	priceLabel.Position = UDim2.new(0, 0, 0, 72)
+	priceLabel.BackgroundTransparency = 1
+	priceLabel.Text = priceText
+	priceLabel.TextColor3 = COLORS.accentDark
+	priceLabel.TextSize = 10
+	priceLabel.Font = Enum.Font.GothamBold
+	priceLabel.ZIndex = 13
+	priceLabel.Parent = card
+
+	-- Buy button
+	local buyBtn = Instance.new("TextButton")
+	buyBtn.Name = "BuyBtn"
+	buyBtn.Size = UDim2.new(1, -12, 0, 24)
+	buyBtn.Position = UDim2.new(0, 6, 1, -30)
+	buyBtn.BackgroundColor3 = itemData.owned and Color3.fromRGB(200, 195, 190) or COLORS.accent
+	buyBtn.Text = itemData.owned and "Owned" or "Buy"
+	buyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	buyBtn.TextSize = 11
+	buyBtn.Font = Enum.Font.GothamBold
+	buyBtn.Active = not itemData.owned
+	buyBtn.ZIndex = 13
+	buyBtn.Parent = card
+
+	local bCorner = Instance.new("UICorner")
+	bCorner.CornerRadius = UDim.new(0, 6)
+	bCorner.Parent = buyBtn
+
+	if not itemData.owned then
+		buyBtn.MouseButton1Click:Connect(function()
+			buyBtn.Active = false
+			buyBtn.Text = "..."
+			if onBuy then
+				local success = onBuy(itemData)
+				if success then
+					buyBtn.Text = "Bought!"
+					buyBtn.BackgroundColor3 = COLORS.completed
+				else
+					buyBtn.Text = "Buy"
+					buyBtn.Active = true
+				end
+			end
+		end)
+	end
+
+	return card
+end
+
+-- Helper: create a game pass card
+local function createPassCard(passInfo, layoutOrder)
+	local card = Instance.new("Frame")
+	card.Name = "Pass_" .. (passInfo.name or tostring(layoutOrder))
+	card.BackgroundColor3 = COLORS.panel
+	card.LayoutOrder = layoutOrder
+	card.ZIndex = 12
+
+	local cCorner = Instance.new("UICorner")
+	cCorner.CornerRadius = UDim.new(0, 8)
+	cCorner.Parent = card
+
+	local cStroke = Instance.new("UIStroke")
+	cStroke.Color = COLORS.streakGold
+	cStroke.Thickness = 1.5
+	cStroke.Parent = card
+
+	-- Name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(1, -6, 0, 18)
+	nameLabel.Position = UDim2.new(0, 3, 0, 8)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = passInfo.name or ""
+	nameLabel.TextColor3 = COLORS.textPrimary
+	nameLabel.TextSize = 10
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextWrapped = true
+	nameLabel.ZIndex = 13
+	nameLabel.Parent = card
+
+	-- Description
+	local descLabel = Instance.new("TextLabel")
+	descLabel.Size = UDim2.new(1, -6, 0, 36)
+	descLabel.Position = UDim2.new(0, 3, 0, 28)
+	descLabel.BackgroundTransparency = 1
+	descLabel.Text = passInfo.description or ""
+	descLabel.TextColor3 = COLORS.textSecondary
+	descLabel.TextSize = 8
+	descLabel.Font = Enum.Font.Gotham
+	descLabel.TextWrapped = true
+	descLabel.TextYAlignment = Enum.TextYAlignment.Top
+	descLabel.ZIndex = 13
+	descLabel.Parent = card
+
+	-- Price / Owned
+	local buyBtn = Instance.new("TextButton")
+	buyBtn.Size = UDim2.new(1, -12, 0, 24)
+	buyBtn.Position = UDim2.new(0, 6, 1, -30)
+	buyBtn.BackgroundColor3 = passInfo.owned and COLORS.completed or COLORS.streakGold
+	buyBtn.Text = passInfo.owned and "Owned" or ("R$ " .. tostring(passInfo.robux or 0))
+	buyBtn.TextColor3 = passInfo.owned and COLORS.accentDark or Color3.fromRGB(255, 255, 255)
+	buyBtn.TextSize = 11
+	buyBtn.Font = Enum.Font.GothamBold
+	buyBtn.ZIndex = 13
+	buyBtn.Parent = card
+
+	local bCorner = Instance.new("UICorner")
+	bCorner.CornerRadius = UDim.new(0, 6)
+	bCorner.Parent = buyBtn
+
+	if not passInfo.owned and passInfo.gamePassId then
+		buyBtn.MouseButton1Click:Connect(function()
+			MarketplaceService:PromptGamePassPurchase(player, passInfo.gamePassId)
+		end)
+	end
+
+	return card
+end
+
+-- Populate shop content
+local function refreshShop(tabName)
+	for _, child in ipairs(contentFrame:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	-- Adjust grid cell size per tab
+	if tabName == "Passes" or tabName == "Dewdrops" then
+		contentLayout.CellSize = UDim2.new(0, 140, 0, 130)
+	else
+		contentLayout.CellSize = UDim2.new(0, 90, 0, 120)
+	end
+
+	local shopData = GetShopInventoryRemote:InvokeServer(tabName)
+	if not shopData then
+		return
+	end
+
+	for i, itemData in ipairs(shopData) do
+		if tabName == "Seeds" then
+			local card = createShopCard(itemData, i, function(item)
+				local result = BuySeedRemote:InvokeServer(item.id)
+				return result and result.success
+			end)
+			card.Parent = contentFrame
+		elseif tabName == "Cosmetics" then
+			local card = createShopCard(itemData, i, function(item)
+				local result = BuyCosmeticRemote:InvokeServer(item.id)
+				return result and result.success
+			end)
+			card.Parent = contentFrame
+		elseif tabName == "Decor" then
+			local card = createShopCard(itemData, i, function(item)
+				local result = BuyDecorationRemote:InvokeServer(item.id)
+				return result and result.success
+			end)
+			card.Parent = contentFrame
+		elseif tabName == "Passes" then
+			local card = createPassCard(itemData, i)
+			card.Parent = contentFrame
+		elseif tabName == "Dewdrops" then
+			local card = createPassCard(itemData, i)
+			card.Parent = contentFrame
+		end
+	end
+end
+
+-- Tab switching
+for _, tabName in ipairs(shopTabs) do
+	local tab = tabBar:FindFirstChild(tabName .. "Tab")
+	if tab then
+		tab.MouseButton1Click:Connect(function()
+			activeShopTab = tabName
+			for _, otherName in ipairs(shopTabs) do
+				local otherTab = tabBar:FindFirstChild(otherName .. "Tab")
+				if otherTab then
+					otherTab.BackgroundColor3 = otherName == activeShopTab and COLORS.accent or COLORS.panel
+					otherTab.TextColor3 = otherName == activeShopTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+				end
+			end
+			refreshShop(activeShopTab)
+		end)
+	end
+end
+
+-- Public open function
+function OpenShop()
+	screenGui.Enabled = true
+	refreshShop(activeShopTab)
+end
+
+_G.OpenShop = OpenShop

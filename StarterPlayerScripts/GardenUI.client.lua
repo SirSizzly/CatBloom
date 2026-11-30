@@ -1,0 +1,839 @@
+-- GardenUI.client.lua (StarterPlayerScripts)
+-- Main HUD, inventory, and collection book viewer for Wildbloom
+-- Mobile-first design with large touch targets
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
+local CollectionBook = require(ReplicatedStorage:WaitForChild("CollectionBook"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
+local CurrencyUpdateRemote = Remotes:WaitForChild("CurrencyUpdate")
+local InventoryUpdateRemote = Remotes:WaitForChild("InventoryUpdate")
+local WeatherSyncRemote = Remotes:WaitForChild("WeatherSync")
+local GetWeatherRemote = Remotes:WaitForChild("GetWeather")
+
+local COLORS = SharedTypes.UIColors
+local RARITY_COLORS = SharedTypes.RarityColors
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "GardenHUD"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- ===== TOP BAR (Currency, Level, Weather) =====
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(1, 0, 0, 50)
+topBar.Position = UDim2.new(0, 0, 0, 0)
+topBar.BackgroundColor3 = COLORS.panel
+topBar.BackgroundTransparency = 0.1
+topBar.BorderSizePixel = 0
+topBar.Parent = screenGui
+
+local topBarStroke = Instance.new("UIStroke")
+topBarStroke.Color = Color3.fromRGB(230, 225, 215)
+topBarStroke.Thickness = 1
+topBarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+topBarStroke.Parent = topBar
+
+-- Petals display
+local petalsFrame = Instance.new("Frame")
+petalsFrame.Name = "Petals"
+petalsFrame.Size = UDim2.new(0, 130, 0, 32)
+petalsFrame.Position = UDim2.new(0, 10, 0.5, 0)
+petalsFrame.AnchorPoint = Vector2.new(0, 0.5)
+petalsFrame.BackgroundColor3 = COLORS.background
+petalsFrame.Parent = topBar
+
+local petalsCorner = Instance.new("UICorner")
+petalsCorner.CornerRadius = UDim.new(0, 16)
+petalsCorner.Parent = petalsFrame
+
+local petalsIcon = Instance.new("TextLabel")
+petalsIcon.Name = "Icon"
+petalsIcon.Size = UDim2.new(0, 24, 0, 24)
+petalsIcon.Position = UDim2.new(0, 6, 0.5, 0)
+petalsIcon.AnchorPoint = Vector2.new(0, 0.5)
+petalsIcon.BackgroundTransparency = 1
+petalsIcon.Text = "P"
+petalsIcon.TextColor3 = COLORS.accentDark
+petalsIcon.TextSize = 16
+petalsIcon.Font = Enum.Font.GothamBold
+petalsIcon.Parent = petalsFrame
+
+local petalsLabel = Instance.new("TextLabel")
+petalsLabel.Name = "Amount"
+petalsLabel.Size = UDim2.new(1, -36, 1, 0)
+petalsLabel.Position = UDim2.new(0, 34, 0, 0)
+petalsLabel.BackgroundTransparency = 1
+petalsLabel.Text = "0"
+petalsLabel.TextColor3 = COLORS.textPrimary
+petalsLabel.TextSize = 14
+petalsLabel.Font = Enum.Font.GothamBold
+petalsLabel.TextXAlignment = Enum.TextXAlignment.Left
+petalsLabel.Parent = petalsFrame
+
+-- Dewdrops display
+local dewdropsFrame = Instance.new("Frame")
+dewdropsFrame.Name = "Dewdrops"
+dewdropsFrame.Size = UDim2.new(0, 110, 0, 32)
+dewdropsFrame.Position = UDim2.new(0, 150, 0.5, 0)
+dewdropsFrame.AnchorPoint = Vector2.new(0, 0.5)
+dewdropsFrame.BackgroundColor3 = Color3.fromRGB(240, 245, 255)
+dewdropsFrame.Parent = topBar
+
+local dewCorner = Instance.new("UICorner")
+dewCorner.CornerRadius = UDim.new(0, 16)
+dewCorner.Parent = dewdropsFrame
+
+local dewIcon = Instance.new("TextLabel")
+dewIcon.Name = "Icon"
+dewIcon.Size = UDim2.new(0, 24, 0, 24)
+dewIcon.Position = UDim2.new(0, 6, 0.5, 0)
+dewIcon.AnchorPoint = Vector2.new(0, 0.5)
+dewIcon.BackgroundTransparency = 1
+dewIcon.Text = "D"
+dewIcon.TextColor3 = Color3.fromRGB(100, 150, 220)
+dewIcon.TextSize = 16
+dewIcon.Font = Enum.Font.GothamBold
+dewIcon.Parent = dewdropsFrame
+
+local dewdropsLabel = Instance.new("TextLabel")
+dewdropsLabel.Name = "Amount"
+dewdropsLabel.Size = UDim2.new(1, -36, 1, 0)
+dewdropsLabel.Position = UDim2.new(0, 34, 0, 0)
+dewdropsLabel.BackgroundTransparency = 1
+dewdropsLabel.Text = "0"
+dewdropsLabel.TextColor3 = COLORS.textPrimary
+dewdropsLabel.TextSize = 14
+dewdropsLabel.Font = Enum.Font.GothamBold
+dewdropsLabel.TextXAlignment = Enum.TextXAlignment.Left
+dewdropsLabel.Parent = dewdropsFrame
+
+-- Garden level and rebirth tier
+local levelFrame = Instance.new("Frame")
+levelFrame.Name = "LevelInfo"
+levelFrame.Size = UDim2.new(0, 100, 0, 32)
+levelFrame.Position = UDim2.new(0, 270, 0.5, 0)
+levelFrame.AnchorPoint = Vector2.new(0, 0.5)
+levelFrame.BackgroundColor3 = COLORS.background
+levelFrame.Parent = topBar
+
+local levelCorner = Instance.new("UICorner")
+levelCorner.CornerRadius = UDim.new(0, 16)
+levelCorner.Parent = levelFrame
+
+local levelLabel = Instance.new("TextLabel")
+levelLabel.Name = "Level"
+levelLabel.Size = UDim2.new(1, -10, 1, 0)
+levelLabel.Position = UDim2.new(0, 5, 0, 0)
+levelLabel.BackgroundTransparency = 1
+levelLabel.Text = "Lv. 1"
+levelLabel.TextColor3 = COLORS.textPrimary
+levelLabel.TextSize = 13
+levelLabel.Font = Enum.Font.GothamBold
+levelLabel.Parent = levelFrame
+
+-- Weather indicator (top right)
+local weatherFrame = Instance.new("Frame")
+weatherFrame.Name = "Weather"
+weatherFrame.Size = UDim2.new(0, 90, 0, 32)
+weatherFrame.Position = UDim2.new(1, -100, 0.5, 0)
+weatherFrame.AnchorPoint = Vector2.new(0, 0.5)
+weatherFrame.BackgroundColor3 = COLORS.background
+weatherFrame.Parent = topBar
+
+local weatherCorner = Instance.new("UICorner")
+weatherCorner.CornerRadius = UDim.new(0, 16)
+weatherCorner.Parent = weatherFrame
+
+local weatherLabel = Instance.new("TextLabel")
+weatherLabel.Name = "WeatherText"
+weatherLabel.Size = UDim2.new(1, -10, 1, 0)
+weatherLabel.Position = UDim2.new(0, 5, 0, 0)
+weatherLabel.BackgroundTransparency = 1
+weatherLabel.Text = "Sunny"
+weatherLabel.TextColor3 = COLORS.textPrimary
+weatherLabel.TextSize = 12
+weatherLabel.Font = Enum.Font.Gotham
+weatherLabel.Parent = weatherFrame
+
+-- ===== BOTTOM NAV BAR =====
+local bottomBar = Instance.new("Frame")
+bottomBar.Name = "BottomBar"
+bottomBar.Size = UDim2.new(1, 0, 0, 60)
+bottomBar.Position = UDim2.new(0, 0, 1, 0)
+bottomBar.AnchorPoint = Vector2.new(0, 1)
+bottomBar.BackgroundColor3 = COLORS.panel
+bottomBar.BorderSizePixel = 0
+bottomBar.Parent = screenGui
+
+local bottomStroke = Instance.new("UIStroke")
+bottomStroke.Color = Color3.fromRGB(230, 225, 215)
+bottomStroke.Thickness = 1
+bottomStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+bottomStroke.Parent = bottomBar
+
+local bottomLayout = Instance.new("UIListLayout")
+bottomLayout.FillDirection = Enum.FillDirection.Horizontal
+bottomLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+bottomLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+bottomLayout.Padding = UDim.new(0, 4)
+bottomLayout.Parent = bottomBar
+
+-- Nav button definitions
+local navButtons = {
+	{ name = "Inventory", label = "Bag", icon = "I" },
+	{ name = "Collection", label = "Book", icon = "C" },
+	{ name = "Museum", label = "Museum", icon = "M" },
+	{ name = "Quests", label = "Quests", icon = "Q" },
+	{ name = "Shop", label = "Shop", icon = "S" },
+	{ name = "Settings", label = "More", icon = "..." },
+}
+
+local activePanel = nil
+
+local function createNavButton(info)
+	local btn = Instance.new("TextButton")
+	btn.Name = info.name .. "Btn"
+	btn.Size = UDim2.new(0, 56, 0, 50)
+	btn.BackgroundColor3 = COLORS.background
+	btn.BackgroundTransparency = 0.5
+	btn.Text = ""
+	btn.Parent = bottomBar
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 8)
+	btnCorner.Parent = btn
+
+	local iconLabel = Instance.new("TextLabel")
+	iconLabel.Name = "Icon"
+	iconLabel.Size = UDim2.new(1, 0, 0, 24)
+	iconLabel.Position = UDim2.new(0, 0, 0, 2)
+	iconLabel.BackgroundTransparency = 1
+	iconLabel.Text = info.icon
+	iconLabel.TextColor3 = COLORS.accentDark
+	iconLabel.TextSize = 18
+	iconLabel.Font = Enum.Font.GothamBold
+	iconLabel.Parent = btn
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "Label"
+	nameLabel.Size = UDim2.new(1, 0, 0, 14)
+	nameLabel.Position = UDim2.new(0, 0, 1, -16)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = info.label
+	nameLabel.TextColor3 = COLORS.textSecondary
+	nameLabel.TextSize = 9
+	nameLabel.Font = Enum.Font.Gotham
+	nameLabel.Parent = btn
+
+	return btn
+end
+
+for _, navInfo in ipairs(navButtons) do
+	createNavButton(navInfo)
+end
+
+-- ===== INVENTORY PANEL =====
+local inventoryPanel = Instance.new("Frame")
+inventoryPanel.Name = "InventoryPanel"
+inventoryPanel.Size = UDim2.new(1, -20, 0.6, 0)
+inventoryPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+inventoryPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+inventoryPanel.BackgroundColor3 = COLORS.background
+inventoryPanel.Visible = false
+inventoryPanel.ZIndex = 10
+inventoryPanel.Parent = screenGui
+
+local invCorner = Instance.new("UICorner")
+invCorner.CornerRadius = UDim.new(0, 12)
+invCorner.Parent = inventoryPanel
+
+local invStroke = Instance.new("UIStroke")
+invStroke.Color = Color3.fromRGB(210, 200, 190)
+invStroke.Thickness = 1.5
+invStroke.Parent = inventoryPanel
+
+-- Inventory title bar
+local invTitle = Instance.new("TextLabel")
+invTitle.Name = "Title"
+invTitle.Size = UDim2.new(1, -50, 0, 36)
+invTitle.Position = UDim2.new(0, 10, 0, 4)
+invTitle.BackgroundTransparency = 1
+invTitle.Text = "Inventory"
+invTitle.TextColor3 = COLORS.textPrimary
+invTitle.TextSize = 18
+invTitle.Font = Enum.Font.GothamBold
+invTitle.TextXAlignment = Enum.TextXAlignment.Left
+invTitle.ZIndex = 11
+invTitle.Parent = inventoryPanel
+
+-- Close button
+local invClose = Instance.new("TextButton")
+invClose.Name = "Close"
+invClose.Size = UDim2.new(0, 36, 0, 36)
+invClose.Position = UDim2.new(1, -42, 0, 4)
+invClose.BackgroundColor3 = COLORS.danger
+invClose.Text = "X"
+invClose.TextColor3 = Color3.fromRGB(255, 255, 255)
+invClose.TextSize = 16
+invClose.Font = Enum.Font.GothamBold
+invClose.ZIndex = 11
+invClose.Parent = inventoryPanel
+
+local invCloseCorner = Instance.new("UICorner")
+invCloseCorner.CornerRadius = UDim.new(0, 18)
+invCloseCorner.Parent = invClose
+
+-- Tab bar for inventory categories
+local tabBar = Instance.new("Frame")
+tabBar.Name = "TabBar"
+tabBar.Size = UDim2.new(1, -20, 0, 32)
+tabBar.Position = UDim2.new(0, 10, 0, 42)
+tabBar.BackgroundTransparency = 1
+tabBar.ZIndex = 11
+tabBar.Parent = inventoryPanel
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 4)
+tabLayout.Parent = tabBar
+
+local invTabs = { "Flowers", "Cats", "Butterflies", "Seeds", "Cosmetics", "Decor" }
+local activeTab = "Flowers"
+
+for _, tabName in ipairs(invTabs) do
+	local tab = Instance.new("TextButton")
+	tab.Name = tabName .. "Tab"
+	tab.Size = UDim2.new(0, 54, 0, 28)
+	tab.BackgroundColor3 = tabName == activeTab and COLORS.accent or COLORS.panel
+	tab.Text = tabName
+	tab.TextColor3 = tabName == activeTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+	tab.TextSize = 10
+	tab.Font = Enum.Font.GothamBold
+	tab.ZIndex = 12
+	tab.Parent = tabBar
+
+	local tabCorner = Instance.new("UICorner")
+	tabCorner.CornerRadius = UDim.new(0, 6)
+	tabCorner.Parent = tab
+end
+
+-- Item grid (scrolling)
+local itemGrid = Instance.new("ScrollingFrame")
+itemGrid.Name = "ItemGrid"
+itemGrid.Size = UDim2.new(1, -20, 1, -90)
+itemGrid.Position = UDim2.new(0, 10, 0, 80)
+itemGrid.BackgroundTransparency = 1
+itemGrid.ScrollBarThickness = 3
+itemGrid.CanvasSize = UDim2.new(0, 0, 0, 0)
+itemGrid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+itemGrid.ZIndex = 11
+itemGrid.Parent = inventoryPanel
+
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0, 72, 0, 90)
+gridLayout.CellPadding = UDim2.new(0, 6, 0, 6)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = itemGrid
+
+-- Helper: create an item card in the grid
+local function createItemCard(itemData, quantity, layoutOrder)
+	local card = Instance.new("Frame")
+	card.Name = "Item_" .. (itemData.id or "unknown")
+	card.BackgroundColor3 = COLORS.panel
+	card.LayoutOrder = layoutOrder
+	card.ZIndex = 12
+
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 8)
+	cardCorner.Parent = card
+
+	-- Rarity border
+	local rarityColor = RARITY_COLORS[itemData.rarity] or RARITY_COLORS.Common
+	local cardStroke = Instance.new("UIStroke")
+	cardStroke.Color = rarityColor
+	cardStroke.Thickness = 2
+	cardStroke.Parent = card
+
+	-- Item icon placeholder (colored square representing the item)
+	local iconFrame = Instance.new("Frame")
+	iconFrame.Name = "Icon"
+	iconFrame.Size = UDim2.new(0, 40, 0, 40)
+	iconFrame.Position = UDim2.new(0.5, 0, 0, 8)
+	iconFrame.AnchorPoint = Vector2.new(0.5, 0)
+	iconFrame.BackgroundColor3 = itemData.color or rarityColor
+	iconFrame.ZIndex = 13
+	iconFrame.Parent = card
+
+	local iconCorner = Instance.new("UICorner")
+	iconCorner.CornerRadius = UDim.new(0, 8)
+	iconCorner.Parent = iconFrame
+
+	-- Item name
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "Name"
+	nameLabel.Size = UDim2.new(1, -4, 0, 20)
+	nameLabel.Position = UDim2.new(0, 2, 0, 52)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = itemData.name or "???"
+	nameLabel.TextColor3 = COLORS.textPrimary
+	nameLabel.TextSize = 9
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextWrapped = true
+	nameLabel.ZIndex = 13
+	nameLabel.Parent = card
+
+	-- Quantity badge
+	if quantity and quantity > 1 then
+		local qtyBadge = Instance.new("TextLabel")
+		qtyBadge.Name = "Qty"
+		qtyBadge.Size = UDim2.new(0, 22, 0, 16)
+		qtyBadge.Position = UDim2.new(1, -4, 0, 2)
+		qtyBadge.AnchorPoint = Vector2.new(1, 0)
+		qtyBadge.BackgroundColor3 = COLORS.accentDark
+		qtyBadge.Text = "x" .. quantity
+		qtyBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+		qtyBadge.TextSize = 9
+		qtyBadge.Font = Enum.Font.GothamBold
+		qtyBadge.ZIndex = 14
+		qtyBadge.Parent = card
+
+		local qtyCorner = Instance.new("UICorner")
+		qtyCorner.CornerRadius = UDim.new(0, 8)
+		qtyCorner.Parent = qtyBadge
+	end
+
+	return card
+end
+
+-- Populate inventory grid
+local function refreshInventory(category)
+	-- Clear grid
+	for _, child in ipairs(itemGrid:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	-- Request player data from server
+	local data = GetPlayerDataRemote:InvokeServer()
+	if not data or not data.inventory then
+		return
+	end
+
+	local categoryKey = string.lower(category)
+	if categoryKey == "decor" then
+		categoryKey = "decorations"
+	end
+
+	local items = data.inventory[categoryKey] or {}
+	local order = 0
+
+	for _, itemEntry in ipairs(items) do
+		local card = createItemCard(itemEntry, itemEntry.quantity or 1, order)
+		card.Parent = itemGrid
+		order = order + 1
+	end
+end
+
+-- Tab switching
+for _, tabName in ipairs(invTabs) do
+	local tab = tabBar:FindFirstChild(tabName .. "Tab")
+	if tab then
+		tab.MouseButton1Click:Connect(function()
+			activeTab = tabName
+			-- Update tab visuals
+			for _, otherTabName in ipairs(invTabs) do
+				local otherTab = tabBar:FindFirstChild(otherTabName .. "Tab")
+				if otherTab then
+					otherTab.BackgroundColor3 = otherTabName == activeTab and COLORS.accent or COLORS.panel
+					otherTab.TextColor3 = otherTabName == activeTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+				end
+			end
+			refreshInventory(activeTab)
+		end)
+	end
+end
+
+-- ===== COLLECTION BOOK PANEL =====
+local collectionPanel = Instance.new("Frame")
+collectionPanel.Name = "CollectionPanel"
+collectionPanel.Size = UDim2.new(1, -20, 0.7, 0)
+collectionPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+collectionPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+collectionPanel.BackgroundColor3 = COLORS.background
+collectionPanel.Visible = false
+collectionPanel.ZIndex = 10
+collectionPanel.Parent = screenGui
+
+local collCorner = Instance.new("UICorner")
+collCorner.CornerRadius = UDim.new(0, 12)
+collCorner.Parent = collectionPanel
+
+local collStroke = Instance.new("UIStroke")
+collStroke.Color = Color3.fromRGB(210, 200, 190)
+collStroke.Thickness = 1.5
+collStroke.Parent = collectionPanel
+
+-- Collection title with overall progress
+local collTitle = Instance.new("TextLabel")
+collTitle.Name = "Title"
+collTitle.Size = UDim2.new(1, -50, 0, 36)
+collTitle.Position = UDim2.new(0, 10, 0, 4)
+collTitle.BackgroundTransparency = 1
+collTitle.Text = "Collection Book"
+collTitle.TextColor3 = COLORS.textPrimary
+collTitle.TextSize = 18
+collTitle.Font = Enum.Font.GothamBold
+collTitle.TextXAlignment = Enum.TextXAlignment.Left
+collTitle.ZIndex = 11
+collTitle.Parent = collectionPanel
+
+local collClose = Instance.new("TextButton")
+collClose.Name = "Close"
+collClose.Size = UDim2.new(0, 36, 0, 36)
+collClose.Position = UDim2.new(1, -42, 0, 4)
+collClose.BackgroundColor3 = COLORS.danger
+collClose.Text = "X"
+collClose.TextColor3 = Color3.fromRGB(255, 255, 255)
+collClose.TextSize = 16
+collClose.Font = Enum.Font.GothamBold
+collClose.ZIndex = 11
+collClose.Parent = collectionPanel
+
+local collCloseCorner = Instance.new("UICorner")
+collCloseCorner.CornerRadius = UDim.new(0, 18)
+collCloseCorner.Parent = collClose
+
+-- Overall progress bar
+local overallProgressBg = Instance.new("Frame")
+overallProgressBg.Name = "OverallProgress"
+overallProgressBg.Size = UDim2.new(1, -20, 0, 16)
+overallProgressBg.Position = UDim2.new(0, 10, 0, 42)
+overallProgressBg.BackgroundColor3 = COLORS.progressBg
+overallProgressBg.ZIndex = 11
+overallProgressBg.Parent = collectionPanel
+
+local overallProgCorner = Instance.new("UICorner")
+overallProgCorner.CornerRadius = UDim.new(0, 8)
+overallProgCorner.Parent = overallProgressBg
+
+local overallProgressFill = Instance.new("Frame")
+overallProgressFill.Name = "Fill"
+overallProgressFill.Size = UDim2.new(0, 0, 1, 0)
+overallProgressFill.BackgroundColor3 = COLORS.accent
+overallProgressFill.ZIndex = 12
+overallProgressFill.Parent = overallProgressBg
+
+local overallFillCorner = Instance.new("UICorner")
+overallFillCorner.CornerRadius = UDim.new(0, 8)
+overallFillCorner.Parent = overallProgressFill
+
+local overallProgressText = Instance.new("TextLabel")
+overallProgressText.Name = "ProgressText"
+overallProgressText.Size = UDim2.new(1, 0, 1, 0)
+overallProgressText.BackgroundTransparency = 1
+overallProgressText.Text = "0 / 0 discovered"
+overallProgressText.TextColor3 = COLORS.textPrimary
+overallProgressText.TextSize = 10
+overallProgressText.Font = Enum.Font.GothamBold
+overallProgressText.ZIndex = 13
+overallProgressText.Parent = overallProgressBg
+
+-- Collection page tabs
+local collTabBar = Instance.new("ScrollingFrame")
+collTabBar.Name = "PageTabs"
+collTabBar.Size = UDim2.new(1, -20, 0, 30)
+collTabBar.Position = UDim2.new(0, 10, 0, 64)
+collTabBar.BackgroundTransparency = 1
+collTabBar.ScrollBarThickness = 0
+collTabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+collTabBar.AutomaticCanvasSize = Enum.AutomaticSize.X
+collTabBar.ScrollingDirection = Enum.ScrollingDirection.X
+collTabBar.ZIndex = 11
+collTabBar.Parent = collectionPanel
+
+local collTabLayout = Instance.new("UIListLayout")
+collTabLayout.FillDirection = Enum.FillDirection.Horizontal
+collTabLayout.Padding = UDim.new(0, 4)
+collTabLayout.Parent = collTabBar
+
+-- Create page tabs from CollectionBook.Pages
+for i, page in ipairs(CollectionBook.Pages) do
+	local pageTab = Instance.new("TextButton")
+	pageTab.Name = page.id
+	pageTab.Size = UDim2.new(0, 80, 0, 26)
+	pageTab.BackgroundColor3 = i == 1 and COLORS.accent or COLORS.panel
+	pageTab.Text = page.name
+	pageTab.TextColor3 = i == 1 and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+	pageTab.TextSize = 9
+	pageTab.Font = Enum.Font.GothamBold
+	pageTab.TextWrapped = true
+	pageTab.ZIndex = 12
+	pageTab.Parent = collTabBar
+
+	local pageTabCorner = Instance.new("UICorner")
+	pageTabCorner.CornerRadius = UDim.new(0, 6)
+	pageTabCorner.Parent = pageTab
+end
+
+-- Collection items grid
+local collGrid = Instance.new("ScrollingFrame")
+collGrid.Name = "CollectionGrid"
+collGrid.Size = UDim2.new(1, -20, 1, -110)
+collGrid.Position = UDim2.new(0, 10, 0, 100)
+collGrid.BackgroundTransparency = 1
+collGrid.ScrollBarThickness = 3
+collGrid.CanvasSize = UDim2.new(0, 0, 0, 0)
+collGrid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+collGrid.ZIndex = 11
+collGrid.Parent = collectionPanel
+
+local collGridLayout = Instance.new("UIGridLayout")
+collGridLayout.CellSize = UDim2.new(0, 72, 0, 90)
+collGridLayout.CellPadding = UDim2.new(0, 6, 0, 6)
+collGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+collGridLayout.Parent = collGrid
+
+-- Helper: create a collection item card (discovered or silhouette)
+local function createCollectionCard(itemData, isDiscovered, layoutOrder)
+	local card = Instance.new("Frame")
+	card.Name = "Coll_" .. (itemData.id or "unknown")
+	card.BackgroundColor3 = isDiscovered and COLORS.panel or Color3.fromRGB(220, 215, 210)
+	card.LayoutOrder = layoutOrder
+	card.ZIndex = 12
+
+	local cardCorner = Instance.new("UICorner")
+	cardCorner.CornerRadius = UDim.new(0, 8)
+	cardCorner.Parent = card
+
+	if isDiscovered then
+		local rarityColor = RARITY_COLORS[itemData.rarity] or RARITY_COLORS.Common
+		local cardStroke = Instance.new("UIStroke")
+		cardStroke.Color = rarityColor
+		cardStroke.Thickness = 2
+		cardStroke.Parent = card
+
+		local iconFrame = Instance.new("Frame")
+		iconFrame.Size = UDim2.new(0, 40, 0, 40)
+		iconFrame.Position = UDim2.new(0.5, 0, 0, 8)
+		iconFrame.AnchorPoint = Vector2.new(0.5, 0)
+		iconFrame.BackgroundColor3 = itemData.color or rarityColor
+		iconFrame.ZIndex = 13
+		iconFrame.Parent = card
+
+		local iCorner = Instance.new("UICorner")
+		iCorner.CornerRadius = UDim.new(0, 8)
+		iCorner.Parent = iconFrame
+
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Size = UDim2.new(1, -4, 0, 20)
+		nameLabel.Position = UDim2.new(0, 2, 0, 52)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Text = itemData.name
+		nameLabel.TextColor3 = COLORS.textPrimary
+		nameLabel.TextSize = 9
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextWrapped = true
+		nameLabel.ZIndex = 13
+		nameLabel.Parent = card
+
+		local rarityLabel = Instance.new("TextLabel")
+		rarityLabel.Size = UDim2.new(1, 0, 0, 12)
+		rarityLabel.Position = UDim2.new(0, 0, 0, 72)
+		rarityLabel.BackgroundTransparency = 1
+		rarityLabel.Text = itemData.rarity
+		rarityLabel.TextColor3 = rarityColor
+		rarityLabel.TextSize = 8
+		rarityLabel.Font = Enum.Font.Gotham
+		rarityLabel.ZIndex = 13
+		rarityLabel.Parent = card
+	else
+		-- Undiscovered silhouette
+		local silhouette = Instance.new("Frame")
+		silhouette.Size = UDim2.new(0, 40, 0, 40)
+		silhouette.Position = UDim2.new(0.5, 0, 0, 8)
+		silhouette.AnchorPoint = Vector2.new(0.5, 0)
+		silhouette.BackgroundColor3 = Color3.fromRGB(180, 175, 170)
+		silhouette.ZIndex = 13
+		silhouette.Parent = card
+
+		local sCorner = Instance.new("UICorner")
+		sCorner.CornerRadius = UDim.new(0, 8)
+		sCorner.Parent = silhouette
+
+		local questionMark = Instance.new("TextLabel")
+		questionMark.Size = UDim2.new(1, 0, 1, 0)
+		questionMark.BackgroundTransparency = 1
+		questionMark.Text = "?"
+		questionMark.TextColor3 = Color3.fromRGB(150, 145, 140)
+		questionMark.TextSize = 24
+		questionMark.Font = Enum.Font.GothamBold
+		questionMark.ZIndex = 14
+		questionMark.Parent = silhouette
+
+		local unknownLabel = Instance.new("TextLabel")
+		unknownLabel.Size = UDim2.new(1, 0, 0, 20)
+		unknownLabel.Position = UDim2.new(0, 0, 0, 52)
+		unknownLabel.BackgroundTransparency = 1
+		unknownLabel.Text = "???"
+		unknownLabel.TextColor3 = Color3.fromRGB(160, 155, 150)
+		unknownLabel.TextSize = 11
+		unknownLabel.Font = Enum.Font.GothamBold
+		unknownLabel.ZIndex = 13
+		unknownLabel.Parent = card
+	end
+
+	return card
+end
+
+-- ===== PANEL MANAGEMENT =====
+local panels = {
+	Inventory = inventoryPanel,
+	Collection = collectionPanel,
+}
+
+local function closeAllPanels()
+	for _, panel in pairs(panels) do
+		panel.Visible = false
+	end
+	activePanel = nil
+end
+
+local function togglePanel(panelName)
+	if activePanel == panelName then
+		closeAllPanels()
+	else
+		closeAllPanels()
+		local panel = panels[panelName]
+		if panel then
+			panel.Visible = true
+			activePanel = panelName
+			if panelName == "Inventory" then
+				refreshInventory(activeTab)
+			end
+		end
+	end
+end
+
+-- Connect bottom nav buttons
+local invBtn = bottomBar:FindFirstChild("InventoryBtn")
+if invBtn then
+	invBtn.MouseButton1Click:Connect(function()
+		togglePanel("Inventory")
+	end)
+end
+
+local collBtn = bottomBar:FindFirstChild("CollectionBtn")
+if collBtn then
+	collBtn.MouseButton1Click:Connect(function()
+		togglePanel("Collection")
+	end)
+end
+
+-- Close buttons
+invClose.MouseButton1Click:Connect(function()
+	closeAllPanels()
+end)
+
+collClose.MouseButton1Click:Connect(function()
+	closeAllPanels()
+end)
+
+-- ===== CURRENCY UPDATES =====
+CurrencyUpdateRemote.OnClientEvent:Connect(function(data)
+	if data.petals then
+		petalsLabel.Text = tostring(data.petals)
+	end
+	if data.dewdrops then
+		dewdropsLabel.Text = tostring(data.dewdrops)
+	end
+	if data.level then
+		local rebirthTier = SharedTypes.GetRebirthTier(data.rebirthCount or 0)
+		local tierText = rebirthTier ~= "None" and (" [" .. rebirthTier .. "]") or ""
+		levelLabel.Text = "Lv. " .. data.level .. tierText
+	end
+end)
+
+-- ===== WEATHER UPDATES =====
+WeatherSyncRemote.OnClientEvent:Connect(function(data)
+	if data.weather then
+		weatherLabel.Text = data.weather
+	end
+end)
+
+-- ===== NOTIFICATION SYSTEM =====
+local NotifyRemote = Remotes:WaitForChild("NotifyPlayer")
+NotifyRemote.OnClientEvent:Connect(function(data)
+	local notif = Instance.new("Frame")
+	notif.Size = UDim2.new(0, 280, 0, 50)
+	notif.Position = UDim2.new(0.5, 0, 0, -60)
+	notif.AnchorPoint = Vector2.new(0.5, 0)
+	notif.BackgroundColor3 = data.color or COLORS.accent
+	notif.ZIndex = 100
+	notif.Parent = screenGui
+
+	local nCorner = Instance.new("UICorner")
+	nCorner.CornerRadius = UDim.new(0, 10)
+	nCorner.Parent = notif
+
+	local nText = Instance.new("TextLabel")
+	nText.Size = UDim2.new(1, -20, 1, 0)
+	nText.Position = UDim2.new(0, 10, 0, 0)
+	nText.BackgroundTransparency = 1
+	nText.Text = data.message or ""
+	nText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	nText.TextSize = 13
+	nText.Font = Enum.Font.GothamBold
+	nText.TextWrapped = true
+	nText.ZIndex = 101
+	nText.Parent = notif
+
+	TweenService:Create(notif, TweenInfo.new(0.4, Enum.EasingStyle.Back), {
+		Position = UDim2.new(0.5, 0, 0, 10)
+	}):Play()
+
+	task.delay(3, function()
+		TweenService:Create(notif, TweenInfo.new(0.3), {
+			Position = UDim2.new(0.5, 0, 0, -60)
+		}):Play()
+		task.wait(0.4)
+		if notif and notif.Parent then
+			notif:Destroy()
+		end
+	end)
+end)
+
+-- Initial data fetch
+task.spawn(function()
+	task.wait(2)
+	local data = GetPlayerDataRemote:InvokeServer()
+	if data then
+		if data.currency then
+			petalsLabel.Text = tostring(data.currency.petals or 0)
+			dewdropsLabel.Text = tostring(data.currency.dewdrops or 0)
+		end
+		if data.garden then
+			local rebirthCount = data.rebirth and data.rebirth.count or 0
+			local rebirthTier = SharedTypes.GetRebirthTier(rebirthCount)
+			local tierText = rebirthTier ~= "None" and (" [" .. rebirthTier .. "]") or ""
+			levelLabel.Text = "Lv. " .. (data.garden.level or 1) .. tierText
+		end
+	end
+
+	local weatherData = GetWeatherRemote:InvokeServer()
+	if weatherData then
+		weatherLabel.Text = weatherData.weather or "Sunny"
+	end
+end)

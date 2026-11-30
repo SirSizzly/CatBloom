@@ -1,0 +1,128 @@
+-- TutorialSystem.server.lua (ServerScriptService)
+-- New player onboarding for Wildbloom. Integrated with PlayerDataManager.
+-- Exposes _G.TutorialAction(player, actionType) for other systems.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local TutorialStepRemote = Remotes:WaitForChild("TutorialStep")
+local TutorialActionRemote = Remotes:WaitForChild("TutorialAction")
+local TutorialSkipRemote = Remotes:WaitForChild("TutorialSkip")
+local GetTutorialStateRemote = Remotes:WaitForChild("GetTutorialState")
+
+local TUTORIAL_STEPS = {
+	{ id = 1, dialogueText = "Welcome to Wildbloom! I am the Curator, and this is your very own garden. Together we will fill it with beautiful flowers, friendly cats, and so much more. Let me show you the basics.", completionEvent = "dialogue_next", highlightTarget = "none", reward = nil },
+	{ id = 2, dialogueText = "First, let us walk over to your garden plot. That is the patch of soil right over there.", completionEvent = "reached_garden", highlightTarget = "garden_plot", reward = nil },
+	{ id = 3, dialogueText = "Here is a Daisy seed to get you started. Tap on an empty plot to plant it. Every great garden begins with a single seed.", completionEvent = "planted_seed", highlightTarget = "empty_plot", reward = { seeds = { { id = "DaisySeed", quantity = 1 } } } },
+	{ id = 4, dialogueText = "Wonderful! Now give it a little water. Tap on the sprout to water it. Watering helps your flowers grow a bit faster.", completionEvent = "watered_plant", highlightTarget = "planted_flower", reward = nil },
+	{ id = 5, dialogueText = "Flowers grow over time, even when you are away. Let me show you how that works. Watch closely as your daisy blooms.", completionEvent = "time_skip_complete", highlightTarget = "planted_flower", reward = nil },
+	{ id = 6, dialogueText = "Look at that, your first flower is ready to harvest! Tap on it to pick it.", completionEvent = "harvested_flower", highlightTarget = "bloomed_flower", reward = nil },
+	{ id = 7, dialogueText = "Nice work! Now let us visit the shop. You can sell your flower there for Petals.", completionEvent = "sold_flower", highlightTarget = "shop", reward = nil },
+	{ id = 8, dialogueText = "With your Petals, you can buy new seeds. Take a look at what is available.", completionEvent = "bought_seed", highlightTarget = "seed_shop", reward = nil },
+	{ id = 9, dialogueText = "Now for my favorite part. This is your museum! You can donate flowers and other discoveries here. Each donation fills a display and brings the museum to life.", completionEvent = "donated_to_museum", highlightTarget = "museum_entrance", reward = nil },
+	{ id = 10, dialogueText = "Every flower, cat, and butterfly you discover gets recorded in your Collection Book. Open it up and take a look.", completionEvent = "opened_collection_book", highlightTarget = "collection_book_button", reward = nil },
+	{ id = 11, dialogueText = "One more thing. Every day you will receive new quests with rewards. Check your daily quests to see what is waiting.", completionEvent = "opened_daily_quests", highlightTarget = "quest_button", reward = nil },
+	{ id = 12, dialogueText = "You are all set! Your garden, your museum, your adventure. Rare flowers will attract cute cats, and certain blooms bring butterflies too. Enjoy your time in Wildbloom.", completionEvent = "dialogue_next", highlightTarget = "none", reward = { petals = 500, seeds = { { id = "SunflowerSeed", quantity = 1 }, { id = "TulipSeed", quantity = 1 }, { id = "LavenderSeed", quantity = 1 }, { id = "BlueRoseSeed", quantity = 1 }, { id = "DaisySeed", quantity = 1 } }, guaranteedCat = "Tabby" } },
+}
+
+local TOTAL_STEPS = #TUTORIAL_STEPS
+local SKIP_AFTER_STEP = 3
+
+local function grantRewards(player, rewards)
+	if not rewards or not _G.PlayerData then return end
+	local data = _G.PlayerData.GetData(player)
+	if not data then return end
+
+	if rewards.petals then _G.PlayerData.AddCurrency(player, "petals", rewards.petals) end
+	if rewards.seeds then
+		for _, s in ipairs(rewards.seeds) do
+			for _ = 1, (s.quantity or 1) do _G.PlayerData.AddItem(player, "seeds", s.id) end
+		end
+	end
+	if rewards.guaranteedCat then
+		_G.PlayerData.AddItem(player, "cats", { species = rewards.guaranteedCat, rarity = "Common", friendship = 0, acquiredAt = os.time() })
+		_G.PlayerData.AddDiscovery(player, "Cats", rewards.guaranteedCat)
+	end
+end
+
+local function advanceStep(player, data)
+	local tut = data.tutorial
+	if not tut or tut.completed then return end
+
+	local step = TUTORIAL_STEPS[tut.currentStep]
+	if step and step.reward then grantRewards(player, step.reward) end
+
+	tut.currentStep = tut.currentStep + 1
+	if tut.currentStep > TOTAL_STEPS then
+		tut.completed = true
+		TutorialStepRemote:FireClient(player, { action = "complete", totalSteps = TOTAL_STEPS })
+		return
+	end
+
+	local nextStep = TUTORIAL_STEPS[tut.currentStep]
+	TutorialStepRemote:FireClient(player, {
+		action = "show_step", stepIndex = tut.currentStep, totalSteps = TOTAL_STEPS,
+		dialogueText = nextStep.dialogueText, highlightTarget = nextStep.highlightTarget,
+		completionEvent = nextStep.completionEvent,
+		canSkip = tut.currentStep > SKIP_AFTER_STEP,
+	})
+end
+
+-- Global hook for other systems
+_G.TutorialAction = function(player, actionType)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.tutorial or data.tutorial.completed then return end
+	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
+	if step and actionType == step.completionEvent then
+		advanceStep(player, data)
+	end
+end
+
+TutorialActionRemote.OnServerEvent:Connect(function(player, actionType)
+	_G.TutorialAction(player, actionType)
+end)
+
+TutorialSkipRemote.OnServerEvent:Connect(function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.tutorial or data.tutorial.completed then return end
+	if data.tutorial.currentStep <= SKIP_AFTER_STEP then return end
+	local finalStep = TUTORIAL_STEPS[TOTAL_STEPS]
+	if finalStep and finalStep.reward then grantRewards(player, finalStep.reward) end
+	data.tutorial.completed = true
+	data.tutorial.skipped = true
+	TutorialStepRemote:FireClient(player, { action = "complete", skipped = true, totalSteps = TOTAL_STEPS })
+end)
+
+GetTutorialStateRemote.OnServerInvoke = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.tutorial or data.tutorial.completed then return { completed = true } end
+	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
+	if not step then return { completed = true } end
+	return {
+		completed = false, stepIndex = data.tutorial.currentStep, totalSteps = TOTAL_STEPS,
+		dialogueText = step.dialogueText, highlightTarget = step.highlightTarget,
+		completionEvent = step.completionEvent,
+		canSkip = data.tutorial.currentStep > SKIP_AFTER_STEP,
+	}
+end
+
+Players.PlayerAdded:Connect(function(player)
+	task.wait(3)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.tutorial then return end
+	if data.tutorial.completed then return end
+
+	task.wait(2)
+	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
+	if step then
+		TutorialStepRemote:FireClient(player, {
+			action = "show_step", stepIndex = data.tutorial.currentStep, totalSteps = TOTAL_STEPS,
+			dialogueText = step.dialogueText, highlightTarget = step.highlightTarget,
+			completionEvent = step.completionEvent,
+			canSkip = data.tutorial.currentStep > SKIP_AFTER_STEP,
+		})
+	end
+end)
+
+print("[TutorialSystem] Tutorial system initialized")
