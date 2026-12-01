@@ -207,7 +207,7 @@ local navButtons = {
 	{ name = "Museum", label = "Museum", icon = "🏛" },
 	{ name = "Quests", label = "Quests", icon = "📜" },
 	{ name = "Shop", label = "Shop", icon = "🛒" },
-	{ name = "Settings", label = "More", icon = "☰" },
+	{ name = "Settings", label = "More", icon = "•••" },
 }
 
 local activePanel = nil

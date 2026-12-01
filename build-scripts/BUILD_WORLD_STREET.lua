@@ -34,8 +34,8 @@ ChangeHistoryService:SetWaypoint("Before CatBloom world build")
 -- Palette (cozy pastel)
 ------------------------------------------------------------------------
 local C = {
-	grass = Color3.fromRGB(126, 190, 110),
-	lotGrass = Color3.fromRGB(150, 205, 125),
+	grass = Color3.fromRGB(158, 212, 144),
+	lotGrass = Color3.fromRGB(158, 212, 144),
 	cobble = Color3.fromRGB(196, 186, 170),
 	sidewalk = Color3.fromRGB(226, 218, 200),
 	soil = Color3.fromRGB(96, 68, 46),
@@ -45,10 +45,10 @@ local C = {
 	marble = Color3.fromRGB(236, 230, 216),
 	slate = Color3.fromRGB(120, 132, 140),
 	copper = Color3.fromRGB(120, 178, 160),
-	leaf = Color3.fromRGB(88, 160, 92),
-	leafLight = Color3.fromRGB(128, 190, 110),
-	blossom = Color3.fromRGB(246, 190, 210),
-	trunk = Color3.fromRGB(120, 88, 62),
+	leaf = Color3.fromRGB(124, 196, 134),
+	leafLight = Color3.fromRGB(168, 222, 156),
+	blossom = Color3.fromRGB(252, 200, 218),
+	trunk = Color3.fromRGB(168, 128, 98),
 	lavender = Color3.fromRGB(200, 180, 235),
 	lamp = Color3.fromRGB(255, 232, 176),
 	water = Color3.fromRGB(140, 200, 228),
@@ -58,13 +58,13 @@ local C = {
 	plaster = Color3.fromRGB(250, 240, 220),
 	roofTile = Color3.fromRGB(204, 104, 90),
 	picket = Color3.fromRGB(250, 248, 240),
-	hedge = Color3.fromRGB(92, 150, 84),
-	bedSoil = Color3.fromRGB(128, 92, 62),
-	furrow = Color3.fromRGB(104, 74, 50),
+	hedge = Color3.fromRGB(112, 184, 122),
+	bedSoil = Color3.fromRGB(160, 120, 92),
+	furrow = Color3.fromRGB(138, 100, 76),
 	stone = Color3.fromRGB(188, 182, 170),
 	brick = Color3.fromRGB(178, 112, 92),
 	mushroom = Color3.fromRGB(226, 98, 98),
-	wildGrass = Color3.fromRGB(110, 170, 92),
+	wildGrass = Color3.fromRGB(134, 200, 128),
 	sunny = Color3.fromRGB(250, 214, 110),
 }
 
@@ -144,14 +144,16 @@ local function tree(parent, basePosition, scale, leafColor)
 	local m = model(parent, "Tree")
 	local s = scale or 1
 	local base = CFrame.new(basePosition)
-	pillar(m, "Trunk", 1.6 * s, 9 * s, base * CFrame.new(0, 4.5 * s, 0), Enum.Material.Wood, C.trunk)
-	local clusters = {
-		{ Vector3.new(0, 11, 0), 9 }, { Vector3.new(3, 9.5, 1), 7 }, { Vector3.new(-3, 9.8, -1), 7.5 },
-		{ Vector3.new(1, 10, -3), 6.5 }, { Vector3.new(-1, 9.4, 3), 6.5 }, { Vector3.new(0, 13.5, 0), 6 },
+	local main = leafColor or C.leaf
+	local light = main:Lerp(Color3.new(1, 1, 1), 0.28)
+	pillar(m, "Trunk", 1.5 * s, 8 * s, base * CFrame.new(0, 4 * s, 0), Enum.Material.SmoothPlastic, C.trunk)
+	-- Big soft puffs: darker below, lighter on top, like a storybook tree
+	local puffs = {
+		{ Vector3.new(0, 9.5, 0), 9.5, main }, { Vector3.new(3.2, 9, 1.2), 6.5, main }, { Vector3.new(-3.2, 9.2, -1), 6.8, main },
+		{ Vector3.new(0.8, 9, -3.2), 6, main }, { Vector3.new(-1, 12, 0.6), 6.5, light }, { Vector3.new(1.6, 12.6, -0.8), 4.6, light },
 	}
-	for index, cluster in ipairs(clusters) do
-		ball(m, "Leaves" .. index, cluster[2] * s, base * CFrame.new(cluster[1] * s),
-			Enum.Material.Grass, index % 2 == 0 and C.leafLight or (leafColor or C.leaf))
+	for index, puff in ipairs(puffs) do
+		ball(m, "Leaves" .. index, puff[2] * s, base * CFrame.new(puff[1] * s), Enum.Material.SmoothPlastic, puff[3], { CanCollide = false })
 	end
 	return m
 end
@@ -317,7 +319,7 @@ end
 -- A log lying on the ground. Runs along X unless alongZ is set.
 local function logPiece(parent, length, diameter, cframe, alongZ)
 	local turn = alongZ and CFrame.Angles(0, math.rad(90), 0) or CFrame.new()
-	return part(parent, "Log", Vector3.new(length, diameter, diameter), cframe * turn, Enum.Material.Wood, C.wood,
+	return part(parent, "Log", Vector3.new(length, diameter, diameter), cframe * turn, Enum.Material.SmoothPlastic, Color3.fromRGB(230, 208, 176),
 		{ Shape = Enum.PartType.Cylinder, CanCollide = false })
 end
 
@@ -340,10 +342,10 @@ local function buildLot(lotIndex)
 	local fence = folder(lot, "Fence")
 	local hedgeH = 2.6
 	local backZ = Config.GetGardenBackZ(lotCfg.BasePlots)
-	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, backZ + 0.8), Enum.Material.Grass, C.hedge)
+	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, backZ + 0.8), Enum.Material.SmoothPlastic, C.hedge)
 	for _, side in ipairs({ -1, 1 }) do
 		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, backZ + 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, (backZ + 1.6) / 2),
-			Enum.Material.Grass, C.hedge)
+			Enum.Material.SmoothPlastic, C.hedge)
 	end
 	local gateX, gateHalf = -9, 3
 	for x = -w / 2 + 1, w / 2 - 1, 2 do
@@ -455,7 +457,7 @@ local function buildLot(lotIndex)
 			local locked = slotIndex > lotCfg.BasePlots
 			local center = base * CFrame.new(Config.GetPlotLocalPosition(slotIndex))
 			local plot = part(plots, "Plot_" .. slotIndex, Vector3.new(size - 0.6, 0.6, size - 0.6), center * CFrame.new(0, 0.3, 0),
-				Enum.Material.Ground, C.bedSoil, { Transparency = locked and 1 or 0, CanCollide = not locked })
+				Enum.Material.SmoothPlastic, C.bedSoil, { Transparency = locked and 1 or 0, CanCollide = not locked })
 			plot:SetAttribute("SlotIndex", slotIndex)
 			plot:SetAttribute("Locked", locked)
 
@@ -466,7 +468,7 @@ local function buildLot(lotIndex)
 			logPiece(bedRow, size, 0.7, center * CFrame.new(-half, 0.35, 0), true)
 			logPiece(bedRow, size, 0.7, center * CFrame.new(half, 0.35, 0), true)
 			for _, fz in ipairs({ -1.1, 1.1 }) do
-				part(bedRow, "Furrow", Vector3.new(size - 1.6, 0.14, 0.5), center * CFrame.new(0, 0.64, fz), Enum.Material.Ground, C.furrow, soft)
+				part(bedRow, "Furrow", Vector3.new(size - 1.6, 0.14, 0.5), center * CFrame.new(0, 0.64, fz), Enum.Material.SmoothPlastic, C.furrow, soft)
 			end
 
 			-- Wild meadow for rows not cleared yet
@@ -475,14 +477,14 @@ local function buildLot(lotIndex)
 				part(wildRow, "Tuft", Vector3.new(0.5, h, 0.5),
 					center * CFrame.new(rng:NextNumber(-2.2, 2.2), h / 2, rng:NextNumber(-2.2, 2.2))
 						* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), rng:NextNumber(-0.2, 0.2)),
-					Enum.Material.Grass, C.wildGrass, soft)
+					Enum.Material.SmoothPlastic, C.wildGrass, soft)
 			end
 			if rng:NextNumber() < 0.6 then
 				ball(wildRow, "Rock", rng:NextNumber(1, 1.8), center * CFrame.new(rng:NextNumber(-2, 2), 0.3, rng:NextNumber(-2, 2)),
 					Enum.Material.Slate, C.stone, soft)
 			end
 			local fx, fz = rng:NextNumber(-2, 2), rng:NextNumber(-2, 2)
-			part(wildRow, "WildStem", Vector3.new(0.15, 1.4, 0.15), center * CFrame.new(fx, 0.7, fz), Enum.Material.Grass, C.leaf, soft)
+			part(wildRow, "WildStem", Vector3.new(0.15, 1.4, 0.15), center * CFrame.new(fx, 0.7, fz), Enum.Material.SmoothPlastic, C.leaf, soft)
 			ball(wildRow, "WildBloom", 0.7, center * CFrame.new(fx, 1.5, fz), Enum.Material.SmoothPlastic, blooms[rng:NextInteger(1, 3)], soft)
 		end
 		if row * lotCfg.GridColumns <= lotCfg.BasePlots then
@@ -674,7 +676,7 @@ doorPrompt(museumPortal, "Go inside", "Your Museum").MaxActivationDistance = 16
 CollectionService:AddTag(museumPortal, Config.Tags.Portal)
 
 for _, side in ipairs({ -1, 1 }) do
-	part(museum, "Hedge", Vector3.new(26, 4, 4), museumCF * CFrame.new(side * 38, 2, 4), Enum.Material.Grass, C.leaf)
+	part(museum, "Hedge", Vector3.new(26, 4, 4), museumCF * CFrame.new(side * 38, 2, 4), Enum.Material.SmoothPlastic, C.leaf)
 	tree(museum, (museumCF * CFrame.new(side * 56, 0, 10)).Position, 1.2, C.blossom)
 	lampPost(museum, (museumCF * CFrame.new(side * 26, 0, 8)).Position)
 end

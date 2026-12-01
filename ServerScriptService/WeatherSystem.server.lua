@@ -68,9 +68,34 @@ local function updateTimeOfDay()
 		currentTimeOfDay = "Night"
 	end
 
-	-- Update Roblox lighting to match
-	local clockHour = fraction * 24
+	-- Map the cycle onto the clock: sunrise at the start, a long day, a short
+	-- dusk, then night. (The old mapping started the cycle at midnight.)
+	local clockHour
+	if fraction < 0.05 then
+		clockHour = 6 + fraction / 0.05
+	elseif fraction < 0.45 then
+		clockHour = 7 + (fraction - 0.05) / 0.4 * 10.5
+	elseif fraction < 0.5 then
+		clockHour = 17.5 + (fraction - 0.45) / 0.05 * 1.5
+	else
+		clockHour = (19 + (fraction - 0.5) / 0.5 * 11) % 24
+	end
 	Lighting.ClockTime = clockHour
+
+	-- Nights are a soft moonlit blue, never black. This is a cozy game.
+	local night
+	if clockHour >= 17.5 and clockHour < 19.5 then
+		night = (clockHour - 17.5) / 2
+	elseif clockHour >= 19.5 or clockHour < 5 then
+		night = 1
+	elseif clockHour < 6.5 then
+		night = 1 - (clockHour - 5) / 1.5
+	else
+		night = 0
+	end
+	Lighting.Ambient = Color3.fromRGB(150, 150, 155):Lerp(Color3.fromRGB(124, 128, 172), night)
+	Lighting.OutdoorAmbient = Color3.fromRGB(160, 160, 165):Lerp(Color3.fromRGB(132, 138, 186), night)
+	Lighting.ExposureCompensation = 0.45 * night
 end
 
 ------------------------------------------------------------------------

@@ -93,7 +93,7 @@ end
 -- Dialogue box (bottom of screen)
 local dialogueFrame = Instance.new("Frame")
 dialogueFrame.Name = "DialogueBox"
-dialogueFrame.Size = UDim2.new(0.9, 0, 0, 96)
+dialogueFrame.Size = UDim2.new(0.9, 0, 0, 104)
 dialogueFrame.Position = UDim2.new(0.5, 0, 1, 10)
 dialogueFrame.AnchorPoint = Vector2.new(0.5, 1)
 dialogueFrame.BackgroundColor3 = COLORS.dialogueBg
@@ -101,7 +101,7 @@ dialogueFrame.ZIndex = 10
 dialogueFrame.Parent = screenGui
 
 local dialogueLimit = Instance.new("UISizeConstraint")
-dialogueLimit.MaxSize = Vector2.new(440, 96)
+dialogueLimit.MaxSize = Vector2.new(460, 104)
 dialogueLimit.Parent = dialogueFrame
 
 local dialogueCorner = Instance.new("UICorner")
@@ -190,7 +190,7 @@ nameLabel.Parent = dialogueFrame
 -- Dialogue text
 local dialogueText = Instance.new("TextLabel")
 dialogueText.Name = "DialogueText"
-dialogueText.Size = UDim2.new(1, -160, 0, 62)
+dialogueText.Size = UDim2.new(1, -164, 1, -34)
 dialogueText.Position = UDim2.new(0, 86, 0, 26)
 dialogueText.BackgroundTransparency = 1
 dialogueText.Text = ""
@@ -200,6 +200,11 @@ dialogueText.Font = Enum.Font.Gotham
 dialogueText.TextXAlignment = Enum.TextXAlignment.Left
 dialogueText.TextYAlignment = Enum.TextYAlignment.Top
 dialogueText.TextWrapped = true
+dialogueText.TextScaled = true
+local dialogueTextLimit = Instance.new("UITextSizeConstraint")
+dialogueTextLimit.MaxTextSize = 14
+dialogueTextLimit.MinTextSize = 9
+dialogueTextLimit.Parent = dialogueText
 dialogueText.ZIndex = 11
 dialogueText.Parent = dialogueFrame
 
@@ -262,19 +267,24 @@ skipCorner.Parent = skipButton
 local typewriterActive = false
 local fullText = ""
 
+-- The whole line is set at once and revealed letter by letter, so the text
+-- size is settled from the start and does not jump while it types
 local function typewriteText(label, text, speed)
 	typewriterActive = true
 	fullText = text
-	label.Text = ""
+	label.Text = text
+	label.MaxVisibleGraphemes = 0
 	for i = 1, #text do
-		if not typewriterActive then
-			label.Text = text
-			return
+		if not typewriterActive or label.Text ~= text then
+			break
 		end
-		label.Text = string.sub(text, 1, i)
+		label.MaxVisibleGraphemes = i
 		task.wait(speed or 0.025)
 	end
-	typewriterActive = false
+	if label.Text == text then
+		label.MaxVisibleGraphemes = -1
+		typewriterActive = false
+	end
 end
 
 -- Skip typewriter on tap
@@ -283,6 +293,7 @@ dialogueFrame.InputBegan:Connect(function(input)
 		if typewriterActive then
 			typewriterActive = false
 			dialogueText.Text = fullText
+			dialogueText.MaxVisibleGraphemes = -1
 		end
 	end
 end)
@@ -320,7 +331,7 @@ local function showStep(stepData)
 
 	-- Slide dialogue box up into view
 	TweenService:Create(dialogueFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), {
-		Position = UDim2.new(0.5, 0, 1, -84)   -- Sits just above the menu dock
+		Position = UDim2.new(0.5, 0, 1, -80)   -- Sits just above the menu dock
 	}):Play()
 
 	-- Update dots
