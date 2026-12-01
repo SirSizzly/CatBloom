@@ -96,4 +96,9 @@ function RarityConfig.RollRarity(): string
 	return "Common"
 end
 
+-- Get the full tier table (color, weight, order and so on) for a rarity name
+function RarityConfig.GetByName(rarityName: string)
+	return RarityConfig.Tiers[rarityName]
+end
+
 return RarityConfig

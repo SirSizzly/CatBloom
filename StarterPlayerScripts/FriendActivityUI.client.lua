@@ -236,7 +236,7 @@ local function createActivityCard(entry, layoutOrder)
 
 	visitBtn.MouseButton1Click:Connect(function()
 		-- Trigger museum visit for this friend
-		local visitRemote = Remotes:FindFirstChild("VisitMuseum")
+		local visitRemote = Remotes:FindFirstChild("RequestMuseumVisit")
 		if visitRemote then
 			visitRemote:FireServer(entry.fromUserId)
 		end

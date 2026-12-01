@@ -1,3 +1,8 @@
+-- NOTE (Dec 2026): this module is NOT used at runtime and nothing requires it.
+-- Remotes are created by ServerScriptService/GameInit.server.lua, and newer
+-- systems create their own. The list below is an early draft whose names
+-- differ from the real ones. Do not write client code against it.
+
 -- RemoteSetup.lua (ModuleScript in ReplicatedStorage)
 -- Creates all RemoteEvents and RemoteFunctions used by Wildbloom
 -- Call RemoteSetup.Init() from GameInit.server.lua on the server

@@ -16,7 +16,8 @@ local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ButterflySpawnedRemote = Remotes:WaitForChild("ButterflySpawned")
 local AttemptCatchRemote = Remotes:WaitForChild("AttemptCatch")
-local ButterflyResultRemote = Remotes:WaitForChild("ButterflyResult")
+local ButterflyCaughtRemote = Remotes:WaitForChild("ButterflyCaught")
+local ButterflyCatchFailedRemote = Remotes:WaitForChild("ButterflyCatchFailed")
 
 local COLORS = SharedTypes.UIColors
 local RARITY_COLORS = SharedTypes.RarityColors
@@ -340,8 +341,22 @@ ButterflySpawnedRemote.OnClientEvent:Connect(function(data)
 		return -- Already tracking one
 	end
 
+	-- The server names these instanceId and catchWindow
+	data.butterflyId = data.butterflyId or data.instanceId
+	data.catchDuration = data.catchDuration or data.catchWindow
+
 	activeButterflyId = data.butterflyId
 	butterflyWorldPosition = data.position -- Vector3
+
+	-- Stop tracking once the server has despawned it, so the next one can appear
+	local trackedId = data.butterflyId
+	task.delay(data.despawnTime or 30, function()
+		if activeButterflyId == trackedId then
+			activeButterflyId = nil
+			indicator.Visible = false
+			catchPrompt.Visible = false
+		end
+	end)
 
 	-- If player is close enough, start catch window immediately
 	local character = player.Character
@@ -391,7 +406,16 @@ ButterflySpawnedRemote.OnClientEvent:Connect(function(data)
 end)
 
 -- Catch result from server
-ButterflyResultRemote.OnClientEvent:Connect(function(data)
+ButterflyCaughtRemote.OnClientEvent:Connect(function(data)
 	catchPrompt.Visible = false
-	showResult(data.success, data.butterfly)
+	indicator.Visible = false
+	activeButterflyId = nil
+	showResult(true, data)
+end)
+
+ButterflyCatchFailedRemote.OnClientEvent:Connect(function(_data)
+	catchPrompt.Visible = false
+	indicator.Visible = false
+	activeButterflyId = nil
+	showResult(false, nil)
 end)

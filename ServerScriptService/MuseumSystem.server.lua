@@ -9,6 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local MuseumConfig = require(ServerStorage:WaitForChild("MuseumConfig"))
+local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+local ButterflyDatabase = require(ServerStorage:WaitForChild("ButterflyDatabase"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local DonateRemote = Remotes:WaitForChild("DonateToMuseum")
@@ -45,10 +48,41 @@ local function getWingForItem(itemType)
 	return nil
 end
 
+-- Name, rarity and color of a species, for display
+local function lookupSpecies(itemType, speciesId)
+	local entry = nil
+	if itemType == "flower" then
+		entry = FlowerDatabase.GetById(speciesId)
+	elseif itemType == "cat" then
+		entry = CatDatabase.GetById(speciesId)
+	elseif itemType == "butterfly" then
+		entry = ButterflyDatabase.GetById(speciesId)
+	end
+	if not entry then
+		return { id = speciesId, name = speciesId, rarity = "Common" }
+	end
+	return { id = speciesId, name = entry.name, rarity = entry.rarity, color = entry.color or entry.wingColor }
+end
+
+-- Find a display slot by its ID. Returns the wing and the slot.
+local function findSlot(slotId)
+	for _, wing in ipairs(MuseumConfig.Wings) do
+		for _, section in ipairs(wing.sections) do
+			for _, slot in ipairs(section.displaySlots) do
+				if slot.slotId == slotId then
+					return wing, slot
+				end
+			end
+		end
+	end
+	return nil, nil
+end
+
+local INVENTORY_FOR_TYPE = { flower = "flowers", cat = "cats", butterfly = "butterflies" }
+
 -- Get total slots and filled slots for a wing
 local function getWingProgress(data, wingId)
-	local wingConfig = MuseumConfig.GetWing and MuseumConfig.GetWing(wingId)
-	local totalSlots = wingConfig and wingConfig.totalSlots or 20
+	local totalSlots = MuseumConfig.GetSlotCount(wingId)
 	local donations = data.museum and data.museum.donations or {}
 
 	local filledSlots = 0
@@ -145,6 +179,15 @@ end
 ------------------------------------------------------------------------
 
 DonateRemote.OnServerInvoke = function(player, itemType, speciesId)
+	-- The museum screen donates by display slot: { slotId = "bh_Petalune" }
+	if type(itemType) == "table" then
+		local wing, slot = findSlot(itemType.slotId)
+		if not wing or not slot or not slot.acceptsItemId then
+			return { success = false, message = "This display cannot take a donation yet." }
+		end
+		itemType, speciesId = wing.acceptsType, slot.acceptsItemId
+	end
+
 	if type(itemType) ~= "string" or type(speciesId) ~= "string" then
 		return { success = false, message = "Invalid input." }
 	end
@@ -251,26 +294,38 @@ DonateRemote.OnServerInvoke = function(player, itemType, speciesId)
 		wingProgress = data.museum.wingProgress[wingId],
 	})
 
-	return { success = true, wingId = wingId, dialogue = dialogue }
+	_G.PlayerData.SaveData(player)
+
+	return { success = true, wingId = wingId, dialogue = dialogue, curatorMessage = dialogue }
 end
 
 ------------------------------------------------------------------------
 -- GET museum state
 ------------------------------------------------------------------------
 
-GetMuseumStateRemote.OnServerInvoke = function(player, targetUserId)
-	-- If no target, show own museum
-	targetUserId = targetUserId or player.UserId
-
-	local targetPlayer = nil
-	for _, p in ipairs(Players:GetPlayers()) do
-		if p.UserId == targetUserId then
-			targetPlayer = p
-			break
-		end
+-- Whose museum? An explicit UserId or player name wins. Otherwise, a player
+-- standing inside a museum sees that museum, and anyone else sees their own.
+local function resolveMuseumOwner(player, target)
+	if type(target) == "number" then
+		return Players:GetPlayerByUserId(target)
+	elseif type(target) == "string" and target ~= "" then
+		return Players:FindFirstChild(target)
 	end
+	local viewing = player:GetAttribute("ViewingMuseumOf")
+	if type(viewing) == "number" and viewing ~= 0 then
+		return Players:GetPlayerByUserId(viewing) or player
+	end
+	return player
+end
 
-	if not targetPlayer then
+-- Returns:
+--   wings[wingId]        list of display slots: { slotId, label, acceptsType,
+--                        acceptsItemId, donatedItem = { id, name, rarity, color } or nil,
+--                        canDonate = the viewer owns this museum and holds the item }
+--   wingProgress[wingId] 0 to 1
+GetMuseumStateRemote.OnServerInvoke = function(player, target)
+	local targetPlayer = resolveMuseumOwner(player, target)
+	if not targetPlayer or not targetPlayer:IsA("Player") then
 		return { success = false, message = "Player not found." }
 	end
 
@@ -279,35 +334,49 @@ GetMuseumStateRemote.OnServerInvoke = function(player, targetUserId)
 		return { success = false, message = "Museum data not available." }
 	end
 
-	-- Build wing data
-	local wings = {}
-	for _, wingId in ipairs(WING_IDS) do
-		local filled, total = getWingProgress(data, wingId)
-		local donations = {}
-		for donationKey, donationData in pairs(data.museum.donations or {}) do
-			if string.find(donationKey, wingId .. ":", 1, true) then
-				table.insert(donations, {
-					speciesId = donationData.speciesId,
-					itemType = donationData.itemType,
-					donatedAt = donationData.donatedAt,
+	local isOwner = targetPlayer == player
+	local donations = data.museum.donations or {}
+	local wings, wingProgress, wingSummary = {}, {}, {}
+
+	for _, wing in ipairs(MuseumConfig.Wings) do
+		local slots = {}
+		for _, section in ipairs(wing.sections) do
+			for _, slot in ipairs(section.displaySlots) do
+				local donatedItem = nil
+				local canDonate = false
+				if slot.acceptsItemId then
+					if donations[wing.id .. ":" .. slot.acceptsItemId] then
+						donatedItem = lookupSpecies(wing.acceptsType, slot.acceptsItemId)
+					elseif isOwner then
+						local category = INVENTORY_FOR_TYPE[wing.acceptsType]
+						canDonate = category ~= nil and _G.PlayerData.HasItem(player, category, slot.acceptsItemId)
+					end
+				end
+				table.insert(slots, {
+					slotId = slot.slotId,
+					label = slot.label,
+					section = section.label,
+					acceptsType = wing.acceptsType,
+					acceptsItemId = slot.acceptsItemId,
+					donatedItem = donatedItem,
+					canDonate = canDonate,
 				})
 			end
 		end
+		wings[wing.id] = slots
 
-		wings[wingId] = {
-			id = wingId,
-			filled = filled,
-			total = total,
-			percentage = total > 0 and math.floor((filled / total) * 100) or 0,
-			donations = donations,
-		}
+		local filled, total = getWingProgress(data, wing.id)
+		wingProgress[wing.id] = total > 0 and (filled / total) or 0
+		wingSummary[wing.id] = { filled = filled, total = total }
 	end
 
 	return {
 		success = true,
-		isOwner = targetUserId == player.UserId,
-		ownerName = targetPlayer.Name,
+		isOwner = isOwner,
+		ownerName = targetPlayer.DisplayName,
 		wings = wings,
+		wingProgress = wingProgress,
+		wingSummary = wingSummary,
 	}
 end
 

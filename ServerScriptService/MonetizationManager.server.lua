@@ -12,6 +12,19 @@ local BuyDecorationRemote = Remotes:WaitForChild("BuyDecoration")
 local BuyCosmeticRemote = Remotes:WaitForChild("BuyCosmetic")
 local PurchaseCompletedRemote = Remotes:WaitForChild("PurchaseCompleted")
 
+local ServerStorage = game:GetService("ServerStorage")
+local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+
+-- Seed IDs for every flower of a rarity, read from FlowerDatabase so the
+-- lists can never drift from the flower catalog.
+local function seedsOfRarity(rarity)
+	local seeds = {}
+	for _, flower in ipairs(FlowerDatabase.GetByRarity(rarity)) do
+		table.insert(seeds, FlowerDatabase.GetSeedId(flower.id))
+	end
+	return seeds
+end
+
 ------------------------------------------------------------------------
 -- Game Pass IDs (replace these with real IDs from Roblox Creator Dashboard)
 ------------------------------------------------------------------------
@@ -71,7 +84,7 @@ local function processReceipt(receiptInfo)
 
 	elseif productId == DEV_PRODUCTS.SmallSeedPack then
 		-- 5 random Uncommon seeds
-		local uncommonSeeds = { "TulipSeed", "IrisSeed", "LavenderSeed", "PeonySeed", "SnapdragonSeed", "ZinniaSeed" }
+		local uncommonSeeds = seedsOfRarity("Uncommon")
 		for _ = 1, 5 do
 			local seedId = uncommonSeeds[math.random(1, #uncommonSeeds)]
 			_G.PlayerData.AddItem(player, "seeds", seedId)
@@ -80,10 +93,10 @@ local function processReceipt(receiptInfo)
 
 	elseif productId == DEV_PRODUCTS.LargeSeedPack then
 		-- 10 seeds: 4 Common, 3 Uncommon, 2 Rare, 1 Epic
-		local commonSeeds = { "DaisySeed", "DandelionSeed", "CloverSeed", "ButtercupSeed", "BluebellSeed", "PoppySeed" }
-		local uncommonSeeds = { "TulipSeed", "IrisSeed", "LavenderSeed", "PeonySeed", "SnapdragonSeed" }
-		local rareSeeds = { "OrchidSeed", "LilySeed", "GardeniaSeed", "JasmineSeed" }
-		local epicSeeds = { "LotusSeed", "BirdOfParadiseSeed", "ProteaSeed", "PassionflowerSeed" }
+		local commonSeeds = seedsOfRarity("Common")
+		local uncommonSeeds = seedsOfRarity("Uncommon")
+		local rareSeeds = seedsOfRarity("Rare")
+		local epicSeeds = seedsOfRarity("Epic")
 
 		for _ = 1, 4 do _G.PlayerData.AddItem(player, "seeds", commonSeeds[math.random(1, #commonSeeds)]) end
 		for _ = 1, 3 do _G.PlayerData.AddItem(player, "seeds", uncommonSeeds[math.random(1, #uncommonSeeds)]) end
@@ -121,32 +134,194 @@ MarketplaceService.ProcessReceipt = processReceipt
 -- Game pass ownership check (called by other systems)
 ------------------------------------------------------------------------
 
+-- IDs below this are the placeholders above, not real passes or products.
+-- Never send a placeholder to Roblox: ID 1 to 107 are other people's real assets.
+local PLACEHOLDER_ID_LIMIT = 100000
+
+local function isRealId(id)
+	return type(id) == "number" and id >= PLACEHOLDER_ID_LIMIT
+end
+
+local PASS_INFO = {
+	{ key = "ExpandedGarden", name = "Expanded Garden", robux = 299, description = "Grow in 24 plots, up from 12." },
+	{ key = "AutoHarvest", name = "Auto Harvest", robux = 199, description = "Flowers harvest themselves when ready." },
+	{ key = "ExtraCatSlots", name = "Extra Cat Slots", robux = 149, description = "Host 10 cats at once, up from 5." },
+	{ key = "MuseumExpansion", name = "Museum Expansion", robux = 249, description = "Extra display cases in your museum." },
+	{ key = "DoubleLuck", name = "Double Luck", robux = 399, description = "Better odds for rare cats, butterflies and hybrids." },
+	{ key = "VIPBundle", name = "VIP Bundle", robux = 699, description = "Every pass in one bundle." },
+}
+
+local ownedPasses = {}  -- userId -> { passKey = true }
+
+-- Mirror ownership into the player's save so other systems can read data.gamePasses
+local function applyPasses(player)
+	local owned = ownedPasses[player.UserId] or {}
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if data then
+		data.gamePasses = data.gamePasses or {}
+		for _, info in ipairs(PASS_INFO) do
+			data.gamePasses[info.key] = (owned[info.key] or owned.VIPBundle) and true or nil
+		end
+	end
+	if _G.RefreshPlayerLot then
+		_G.RefreshPlayerLot(player)
+	end
+end
+
+-- Asks Roblox which passes the player owns. Yields, so it runs once on join.
+local function refreshPasses(player)
+	local owned = {}
+	for passKey, passId in pairs(GAME_PASSES) do
+		if isRealId(passId) then
+			local success, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+			end)
+			if success and owns then
+				owned[passKey] = true
+			end
+		end
+	end
+	if not player.Parent then
+		return
+	end
+	ownedPasses[player.UserId] = owned
+
+	-- Player data may still be loading
+	for _ = 1, 40 do
+		if _G.PlayerData and _G.PlayerData.GetData(player) then
+			break
+		end
+		task.wait(0.5)
+	end
+	applyPasses(player)
+end
+
+-- Instant answer from the cache. Safe to call from anywhere, never yields.
 _G.HasGamePass = function(player, passName)
-	local passId = GAME_PASSES[passName]
-	if not passId or passId == 0 then
+	local owned = ownedPasses[player.UserId]
+	if not owned then
 		return false
 	end
-	local success, owns = pcall(function()
-		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
-	end)
-	return success and owns
+	return (owned[passName] or owned.VIPBundle) and true or false
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, wasPurchased)
+	if not wasPurchased then
+		return
+	end
+	for passKey, id in pairs(GAME_PASSES) do
+		if id == passId and isRealId(id) then
+			ownedPasses[player.UserId] = ownedPasses[player.UserId] or {}
+			ownedPasses[player.UserId][passKey] = true
+			applyPasses(player)
+		end
+	end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(refreshPasses, player)
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(refreshPasses, player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	ownedPasses[player.UserId] = nil
+end)
+
+------------------------------------------------------------------------
+-- Shop catalog for the shop screen
+------------------------------------------------------------------------
+
+local function ensureRemote(name, className)
+	local remote = Remotes:FindFirstChild(name)
+	if not remote then
+		remote = Instance.new(className)
+		remote.Name = name
+		remote.Parent = Remotes
+	end
+	return remote
+end
+
+local GetShopInventoryRemote = ensureRemote("GetShopInventory", "RemoteFunction")
+
+local DEWDROP_PACKS = {
+	{ key = "Dewdrops50", name = "50 Dewdrops", robux = 49, description = "A small bottle of Dewdrops." },
+	{ key = "Dewdrops200", name = "200 Dewdrops", robux = 149, description = "A jar of Dewdrops." },
+	{ key = "Dewdrops500", name = "500 Dewdrops", robux = 299, description = "A whole barrel of Dewdrops." },
+}
+
+GetShopInventoryRemote.OnServerInvoke = function(player, tabName)
+	local items = {}
+
+	if tabName == "Seeds" then
+		for _, flower in ipairs(FlowerDatabase.GetShopFlowers()) do
+			table.insert(items, {
+				id = FlowerDatabase.GetSeedId(flower.id),
+				name = flower.name .. " Seed",
+				rarity = flower.rarity,
+				color = flower.color,
+				costPetals = flower.seedPrice,
+			})
+		end
+
+	elseif tabName == "Decor" then
+		local DecorationDatabase = require(ServerStorage:WaitForChild("DecorationDatabase"))
+		local season = _G.GetSeason and _G.GetSeason() or nil
+		for _, deco in ipairs(DecorationDatabase.Decorations) do
+			if not deco.seasonal or deco.seasonal == season then
+				table.insert(items, {
+					id = deco.id,
+					name = deco.name,
+					rarity = deco.rarity,
+					costPetals = deco.costPetals,
+					costDewdrops = deco.costDewdrops,
+				})
+			end
+		end
+
+	elseif tabName == "Passes" then
+		for _, info in ipairs(PASS_INFO) do
+			local passId = GAME_PASSES[info.key]
+			table.insert(items, {
+				name = info.name,
+				description = info.description,
+				robux = info.robux,
+				gamePassId = isRealId(passId) and passId or nil,
+				owned = _G.HasGamePass(player, info.key),
+			})
+		end
+
+	elseif tabName == "Dewdrops" then
+		for _, pack in ipairs(DEWDROP_PACKS) do
+			local productId = DEV_PRODUCTS[pack.key]
+			table.insert(items, {
+				name = pack.name,
+				description = pack.description,
+				robux = pack.robux,
+				productId = isRealId(productId) and productId or nil,
+				owned = false,
+			})
+		end
+	end
+	-- "Cosmetics" has no catalog yet and returns an empty list
+
+	return items
+end
+
+BuyCosmeticRemote.OnServerInvoke = function(_player, _cosmeticId)
+	return { success = false, message = "Cosmetics are not in the shop yet." }
 end
 
 ------------------------------------------------------------------------
 -- In-game shop: buy seeds with Petals
 ------------------------------------------------------------------------
 
--- Seed prices (Petals)
-local SEED_PRICES = {
-	DaisySeed = 10, DandelionSeed = 10, CloverSeed = 10, ButtercupSeed = 15,
-	BluebellSeed = 15, PoppySeed = 15, MarigoldSeed = 20, VioletSeed = 20,
-	TulipSeed = 50, IrisSeed = 50, LavenderSeed = 60, PeonySeed = 60,
-	SnapdragonSeed = 70, ZinniaSeed = 70,
-	OrchidSeed = 200, LilySeed = 200, GardeniaSeed = 250, JasmineSeed = 250, CamelliaSeed = 300,
-	LotusSeed = 800, BirdOfParadiseSeed = 800, ProteaSeed = 1000, PassionflowerSeed = 1000,
-	MoonflowerSeed = 3000, GhostOrchidSeed = 3000, FireLilySeed = 3500,
-	CrystalRoseSeed = 10000, AuroraBloomSeed = 12000,
-}
+-- Seed prices (Petals). Only Common flowers are sold. Every other flower is
+-- obtained through hybridization, as set out in the Flower Design Bible.
+local SEED_PRICES = {}
+for _, flower in ipairs(FlowerDatabase.GetShopFlowers()) do
+	SEED_PRICES[FlowerDatabase.GetSeedId(flower.id)] = flower.seedPrice
+end
 
 BuySeedRemote.OnServerInvoke = function(player, seedId)
 	if type(seedId) ~= "string" then
@@ -230,44 +405,14 @@ end
 -- Game pass prompt handling
 ------------------------------------------------------------------------
 
+-- Ownership flags are kept by the pass cache earlier in this file. This only
+-- tells the client to refresh its shop screen.
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, gamePassId, wasPurchased)
 	if wasPurchased then
-		-- Notify the client to refresh UI
 		PurchaseCompletedRemote:FireClient(player, {
 			gamePassId = gamePassId,
 			success = true,
 		})
-
-		-- Set game pass flag in player data for fast checks
-		local data = _G.PlayerData and _G.PlayerData.GetData(player)
-		if data then
-			if not data.gamePasses then data.gamePasses = {} end
-			for name, id in pairs(GAME_PASSES) do
-				if id == gamePassId then
-					data.gamePasses[name] = true
-					break
-				end
-			end
-		end
-	end
-end)
-
--- Cache game pass ownership on join
-Players.PlayerAdded:Connect(function(player)
-	task.wait(3)
-	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if not data then return end
-	if not data.gamePasses then data.gamePasses = {} end
-
-	for name, id in pairs(GAME_PASSES) do
-		if id > 0 then
-			local success, owns = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
-			end)
-			if success and owns then
-				data.gamePasses[name] = true
-			end
-		end
 	end
 end)
 

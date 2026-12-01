@@ -39,7 +39,7 @@ local codeTable = {
 	},
 	WILDBLOOM = {
 		code = "WILDBLOOM",
-		reward = { seeds = { "OrchidSeed", "LilySeed", "GardeniaSeed" } },
+		reward = { seeds = { "MoonpetalSeed", "CrystalbloomSeed", "DuskbloomSeed" } },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
@@ -71,19 +71,19 @@ local codeTable = {
 	},
 	CATFRIEND = {
 		code = "CATFRIEND",
-		reward = { cats = { { id = "siamese", rarity = "Uncommon" } } },
+		reward = { cats = { { id = "MoonbeamSiamese", rarity = "Uncommon" } } },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
-		description = "A free Uncommon Siamese cat.",
+		description = "A free Uncommon Moonbeam Siamese cat.",
 	},
 	BUTTERFLY = {
 		code = "BUTTERFLY",
-		reward = { petals = 100, seeds = { "LavenderSeed" } },
+		reward = { petals = 100, seeds = { "PuffroseSeed" } },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
-		description = "100 Petals and a Lavender seed to attract butterflies.",
+		description = "100 Petals and a Puffrose seed to attract butterflies.",
 	},
 	GARDEN = {
 		code = "GARDEN",
@@ -95,7 +95,7 @@ local codeTable = {
 	},
 	WELCOME = {
 		code = "WELCOME",
-		reward = { petals = 300, seeds = { "DaisySeed", "SunflowerSeed", "TulipSeed", "BlubellSeed", "PoppySeed" }, dewdrops = 50 },
+		reward = { petals = 300, seeds = { "PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed", "PuffroseSeed" }, dewdrops = 50 },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
@@ -103,11 +103,11 @@ local codeTable = {
 	},
 	SECRET = {
 		code = "SECRET",
-		reward = { seeds = { "CrystalRoseSeed" } },
+		reward = { seeds = { "VoidbloomSeed" } },
 		maxRedemptions = 500,
 		expiresAt = 0,
 		active = true,
-		description = "A Mythic Crystal Rose seed. Limited to 500 redemptions!",
+		description = "A Mythic Voidbloom seed. Limited to 500 redemptions!",
 	},
 }
 

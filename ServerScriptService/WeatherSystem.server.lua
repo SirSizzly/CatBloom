@@ -14,11 +14,15 @@ local GetWeatherRemote = Remotes:WaitForChild("GetWeather")
 -- Configuration
 ------------------------------------------------------------------------
 
-local WEATHER_TYPES = { "Sunny", "Rain", "Overcast", "Wind", "Snow", "Fog" }
-local WEATHER_WEIGHTS = { Sunny = 30, Rain = 20, Overcast = 15, Wind = 15, Snow = 10, Fog = 10 }
+local WEATHER_TYPES = { "Sunny", "Rain", "Overcast", "Wind", "Snow", "Fog", "Storm" }
+local WEATHER_WEIGHTS = { Sunny = 30, Rain = 20, Overcast = 15, Wind = 15, Snow = 10, Fog = 10, Storm = 6 }
 local WEATHER_CHANGE_MIN = 600   -- 10 minutes
 local WEATHER_CHANGE_MAX = 900   -- 15 minutes
 local DAY_CYCLE_LENGTH = 1200    -- 20 minutes for a full day
+
+-- Moon phases advance one step per in-game day. A full cycle is 8 days.
+-- The phase is derived from real time so every server agrees on it.
+local MOON_PHASES = { "New", "WaxingCrescent", "FirstQuarter", "WaxingGibbous", "Full", "WaningGibbous", "LastQuarter", "WaningCrescent" }
 
 ------------------------------------------------------------------------
 -- State
@@ -145,6 +149,11 @@ end
 
 _G.GetSeason = function()
 	return getCurrentSeason()
+end
+
+_G.GetMoonPhase = function()
+	local dayNumber = math.floor(os.time() / DAY_CYCLE_LENGTH)
+	return MOON_PHASES[(dayNumber % #MOON_PHASES) + 1]
 end
 
 _G.GetFullWeatherState = function()

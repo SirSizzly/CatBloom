@@ -365,6 +365,10 @@ toggleButton.MouseButton1Click:Connect(function()
 	questPanel.Visible = panelOpen
 	if panelOpen then
 		refreshQuestDisplay()
+		local tutorialRemote = Remotes:FindFirstChild("TutorialAction")
+		if tutorialRemote then
+			tutorialRemote:FireServer("opened_daily_quests")
+		end
 	end
 end)
 

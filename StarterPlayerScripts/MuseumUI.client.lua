@@ -10,9 +10,9 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local DonateItemRemote = Remotes:WaitForChild("DonateItem")
+local DonateItemRemote = Remotes:WaitForChild("DonateToMuseum")
 local GetMuseumStateRemote = Remotes:WaitForChild("GetMuseumState")
-local MuseumUpdateRemote = Remotes:WaitForChild("MuseumUpdate")
+local MuseumUpdateRemote = Remotes:WaitForChild("MuseumUpdated")
 local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
 
 local COLORS = SharedTypes.UIColors
@@ -414,14 +414,14 @@ local function createDisplaySlot(slotInfo, layoutOrder)
 		emptyLabel.Size = UDim2.new(1, 0, 0, 16)
 		emptyLabel.Position = UDim2.new(0, 0, 0, 56)
 		emptyLabel.BackgroundTransparency = 1
-		emptyLabel.Text = "Empty"
+		emptyLabel.Text = slotInfo.label or "Empty"
 		emptyLabel.TextColor3 = Color3.fromRGB(180, 175, 170)
 		emptyLabel.TextSize = 10
 		emptyLabel.Font = Enum.Font.Gotham
 		emptyLabel.Parent = slot
 
-		-- Donate button (only in own museum, not visitor mode)
-		if not isVisitorMode then
+		-- Donate button: only in your own museum, and only when you hold the item
+		if not isVisitorMode and slotInfo.canDonate then
 			local donateBtn = Instance.new("TextButton")
 			donateBtn.Name = "DonateBtn"
 			donateBtn.Size = UDim2.new(0, 60, 0, 22)
@@ -441,7 +441,7 @@ local function createDisplaySlot(slotInfo, layoutOrder)
 			donateBtn.MouseButton1Click:Connect(function()
 				pendingDonation.slotId = slotInfo.slotId
 				pendingDonation.itemType = slotInfo.acceptsType
-				dialogDesc.Text = "Select a " .. (slotInfo.acceptsType or "item") .. " to donate. This is permanent and cannot be undone."
+				dialogDesc.Text = "Donate your " .. (slotInfo.label or slotInfo.acceptsType or "item") .. " to the museum? This is permanent and cannot be undone."
 				donateDialog.Visible = true
 			end)
 		end
@@ -530,18 +530,22 @@ end)
 
 -- Public function: open museum UI
 function OpenMuseum(visitingPlayer)
-	if visitingPlayer and visitingPlayer ~= player.Name then
-		isVisitorMode = true
-		visitingPlayerName = visitingPlayer
-		titleLabel.Text = "Visiting " .. visitingPlayer .. "'s Museum"
-		closeBtn.Text = "Leave"
-	else
-		isVisitorMode = false
-		titleLabel.Text = "My Museum"
-		closeBtn.Text = "Close"
+	-- With no argument the server picks the museum: the one you are standing in, or your own
+	museumData = GetMuseumStateRemote:InvokeServer(visitingPlayer)
+	if not museumData or not museumData.success then
+		return
 	end
 
-	museumData = GetMuseumStateRemote:InvokeServer(visitingPlayer)
+	if museumData.isOwner then
+		isVisitorMode = false
+		titleLabel.Text = "My Museum"
+	else
+		isVisitorMode = true
+		visitingPlayerName = museumData.ownerName or ""
+		titleLabel.Text = visitingPlayerName .. "'s Museum"
+	end
+	closeBtn.Text = "Close"
+
 	screenGui.Enabled = true
 	currentWing = "BotanicalHall"
 	refreshWingDisplay(currentWing)
@@ -559,9 +563,13 @@ end
 _G.OpenMuseum = OpenMuseum
 
 -- Listen for museum updates
-MuseumUpdateRemote.OnClientEvent:Connect(function(data)
+-- The update event only says that something changed. Fetch the full state again.
+MuseumUpdateRemote.OnClientEvent:Connect(function(_data)
 	if screenGui.Enabled and not isVisitorMode then
-		museumData = data
-		refreshWingDisplay(currentWing)
+		local fresh = GetMuseumStateRemote:InvokeServer()
+		if fresh and fresh.success then
+			museumData = fresh
+			refreshWingDisplay(currentWing)
+		end
 	end
 end)

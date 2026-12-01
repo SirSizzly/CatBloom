@@ -16,7 +16,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
 local CurrencyUpdateRemote = Remotes:WaitForChild("CurrencyUpdate")
 local InventoryUpdateRemote = Remotes:WaitForChild("InventoryUpdate")
-local WeatherSyncRemote = Remotes:WaitForChild("WeatherSync")
+local WeatherSyncRemote = Remotes:WaitForChild("WeatherUpdate")
 local GetWeatherRemote = Remotes:WaitForChild("GetWeather")
 
 local COLORS = SharedTypes.UIColors
@@ -440,8 +440,24 @@ local function refreshInventory(category)
 	local items = data.inventory[categoryKey] or {}
 	local order = 0
 
+	-- Stack identical items into one card. Seeds are stored as plain ID strings,
+	-- everything else as tables.
+	local stacks, stackOrder = {}, {}
 	for _, itemEntry in ipairs(items) do
-		local card = createItemCard(itemEntry, itemEntry.quantity or 1, order)
+		if type(itemEntry) == "string" then
+			local spaced = string.gsub(string.gsub(itemEntry, "Seed$", " Seed"), "(%l)(%u)", "%1 %2")
+			itemEntry = { id = itemEntry, name = spaced, rarity = "Common" }
+		end
+		local key = tostring(itemEntry.id or itemEntry.species or itemEntry.name)
+		if not stacks[key] then
+			stacks[key] = { entry = itemEntry, count = 0 }
+			table.insert(stackOrder, key)
+		end
+		stacks[key].count = stacks[key].count + (itemEntry.quantity or 1)
+	end
+
+	for _, key in ipairs(stackOrder) do
+		local card = createItemCard(stacks[key].entry, stacks[key].count, order)
 		card.Parent = itemGrid
 		order = order + 1
 	end
@@ -739,6 +755,10 @@ local collBtn = bottomBar:FindFirstChild("CollectionBtn")
 if collBtn then
 	collBtn.MouseButton1Click:Connect(function()
 		togglePanel("Collection")
+		local tutorialRemote = Remotes:FindFirstChild("TutorialAction")
+		if tutorialRemote then
+			tutorialRemote:FireServer("opened_collection_book")
+		end
 	end)
 end
 

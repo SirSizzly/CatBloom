@@ -12,18 +12,18 @@ local TutorialSkipRemote = Remotes:WaitForChild("TutorialSkip")
 local GetTutorialStateRemote = Remotes:WaitForChild("GetTutorialState")
 
 local TUTORIAL_STEPS = {
-	{ id = 1, dialogueText = "Welcome to Wildbloom! I am the Curator, and this is your very own garden. Together we will fill it with beautiful flowers, friendly cats, and so much more. Let me show you the basics.", completionEvent = "dialogue_next", highlightTarget = "none", reward = nil },
-	{ id = 2, dialogueText = "First, let us walk over to your garden plot. That is the patch of soil right over there.", completionEvent = "reached_garden", highlightTarget = "garden_plot", reward = nil },
-	{ id = 3, dialogueText = "Here is a Daisy seed to get you started. Tap on an empty plot to plant it. Every great garden begins with a single seed.", completionEvent = "planted_seed", highlightTarget = "empty_plot", reward = { seeds = { { id = "DaisySeed", quantity = 1 } } } },
+	{ id = 1, dialogueText = "Welcome to CatBloom! I am the Curator, and one of the gardens on this street is yours. Together we will fill it with beautiful flowers, friendly cats, and so much more. Let me show you the basics.", completionEvent = "dialogue_next", highlightTarget = "none", reward = nil },
+	{ id = 2, dialogueText = "First, let us walk to your garden. Follow the main street to the lot with your name on the sign and step through the gate.", completionEvent = "reached_garden", highlightTarget = "garden_plot", reward = nil },
+	{ id = 3, dialogueText = "Here is a Petalune seed to get you started. Tap on an empty plot to plant it. Every great garden begins with a single seed.", completionEvent = "planted_seed", highlightTarget = "empty_plot", reward = { seeds = { { id = "PetaluneSeed", quantity = 1 } } } },
 	{ id = 4, dialogueText = "Wonderful! Now give it a little water. Tap on the sprout to water it. Watering helps your flowers grow a bit faster.", completionEvent = "watered_plant", highlightTarget = "planted_flower", reward = nil },
-	{ id = 5, dialogueText = "Flowers grow over time, even when you are away. Let me show you how that works. Watch closely as your daisy blooms.", completionEvent = "time_skip_complete", highlightTarget = "planted_flower", reward = nil },
+	{ id = 5, dialogueText = "Flowers grow over time, even when you are away. Let me show you how that works. Watch closely as your Petalune blooms.", completionEvent = "time_skip_complete", highlightTarget = "planted_flower", reward = nil },
 	{ id = 6, dialogueText = "Look at that, your first flower is ready to harvest! Tap on it to pick it.", completionEvent = "harvested_flower", highlightTarget = "bloomed_flower", reward = nil },
-	{ id = 7, dialogueText = "Nice work! Now let us visit the shop. You can sell your flower there for Petals.", completionEvent = "sold_flower", highlightTarget = "shop", reward = nil },
-	{ id = 8, dialogueText = "With your Petals, you can buy new seeds. Take a look at what is available.", completionEvent = "bought_seed", highlightTarget = "seed_shop", reward = nil },
-	{ id = 9, dialogueText = "Now for my favorite part. This is your museum! You can donate flowers and other discoveries here. Each donation fills a display and brings the museum to life.", completionEvent = "donated_to_museum", highlightTarget = "museum_entrance", reward = nil },
+	{ id = 7, dialogueText = "Nice work! Harvesting earned you Petals, and the flower went into your inventory. Now let us visit the Seed Shop in the middle of the main street.", completionEvent = "dialogue_next", highlightTarget = "shop", reward = nil },
+	{ id = 8, dialogueText = "With your Petals, you can buy new seeds. Walk up to the shop counter and take a look at what is available.", completionEvent = "bought_seed", highlightTarget = "seed_shop", reward = nil },
+	{ id = 9, dialogueText = "Now for my favorite part: your museum! Walk through the museum door on your lot, or the grand museum at the end of the street. At the Curator Desk you can donate the Petalune you just picked.", completionEvent = "donated_to_museum", highlightTarget = "museum_entrance", reward = nil },
 	{ id = 10, dialogueText = "Every flower, cat, and butterfly you discover gets recorded in your Collection Book. Open it up and take a look.", completionEvent = "opened_collection_book", highlightTarget = "collection_book_button", reward = nil },
 	{ id = 11, dialogueText = "One more thing. Every day you will receive new quests with rewards. Check your daily quests to see what is waiting.", completionEvent = "opened_daily_quests", highlightTarget = "quest_button", reward = nil },
-	{ id = 12, dialogueText = "You are all set! Your garden, your museum, your adventure. Rare flowers will attract cute cats, and certain blooms bring butterflies too. Enjoy your time in Wildbloom.", completionEvent = "dialogue_next", highlightTarget = "none", reward = { petals = 500, seeds = { { id = "SunflowerSeed", quantity = 1 }, { id = "TulipSeed", quantity = 1 }, { id = "LavenderSeed", quantity = 1 }, { id = "BlueRoseSeed", quantity = 1 }, { id = "DaisySeed", quantity = 1 } }, guaranteedCat = "Tabby" } },
+	{ id = 12, dialogueText = "You are all set! Your garden, your museum, your adventure. Rare flowers will attract cute cats, and certain blooms bring butterflies too. Enjoy your time in CatBloom.", completionEvent = "dialogue_next", highlightTarget = "none", reward = { petals = 500, seeds = { { id = "SunbrightSeed", quantity = 1 }, { id = "DewdropSeed", quantity = 1 }, { id = "CloverbloomSeed", quantity = 1 }, { id = "PuffroseSeed", quantity = 1 }, { id = "PetaluneSeed", quantity = 1 } }, guaranteedCat = "MeadowTabby" } },
 }
 
 local TOTAL_STEPS = #TUTORIAL_STEPS
@@ -67,6 +67,26 @@ local function advanceStep(player, data)
 		completionEvent = nextStep.completionEvent,
 		canSkip = tut.currentStep > SKIP_AFTER_STEP,
 	})
+
+	-- The "watch it bloom" step: after a short pause, finish growing everything
+	-- in the new player's garden so they can harvest right away.
+	if nextStep.completionEvent == "time_skip_complete" then
+		local stepNumber = tut.currentStep
+		task.delay(4, function()
+			if not player.Parent or tut.completed or tut.currentStep ~= stepNumber then
+				return
+			end
+			for _, plot in pairs(data.garden and data.garden.plots or {}) do
+				if plot.flowerId then
+					plot.plantedAt = 0
+				end
+			end
+			if _G.RefreshGarden then
+				_G.RefreshGarden(player)
+			end
+			_G.TutorialAction(player, "time_skip_complete")
+		end)
+	end
 end
 
 -- Global hook for other systems

@@ -1,5 +1,7 @@
 -- GardenInteraction.client.lua (StarterCharacterScripts)
--- Proximity prompts for garden actions: plant, water, harvest, shop, museum, trade
+-- Proximity prompts for the shop, the museum desk, trading, visiting and cats.
+-- Planting, watering, harvesting and cross pollination live in
+-- StarterPlayerScripts/PlotPromptController.client.lua.
 -- Mobile optimized with large activation distances and visual feedback
 
 local Players = game:GetService("Players")
@@ -12,12 +14,8 @@ local character = script.Parent
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local PlantSeedRemote = Remotes:WaitForChild("PlantSeed")
-local WaterPlantRemote = Remotes:WaitForChild("WaterPlant")
-local HarvestFlowerRemote = Remotes:WaitForChild("HarvestFlower")
-local HybridizeFlowersRemote = Remotes:WaitForChild("HybridizeFlowers")
-local RequestTradeRemote = Remotes:WaitForChild("RequestTrade")
-local VisitMuseumRemote = Remotes:WaitForChild("VisitMuseum")
+local RequestTradeRemote = Remotes:WaitForChild("TradeRequest")
+local RequestMuseumVisitRemote = Remotes:WaitForChild("RequestMuseumVisit")
 local TutorialActionRemote = Remotes:WaitForChild("TutorialAction")
 
 local COLORS = SharedTypes.UIColors
@@ -159,50 +157,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 	local promptName = prompt.Name
 	local parentPart = prompt.Parent
 
-	if promptName == "PlantPrompt" then
-		-- Plant a seed in this plot
-		local plotId = parentPart:GetAttribute("PlotId")
-		if plotId then
-			PlantSeedRemote:FireServer({ plotId = plotId })
-			createParticleEffect(parentPart.Position, COLORS.accent, 8)
-			flashObject(parentPart, COLORS.accent)
-
-			-- Tutorial hook
-			TutorialActionRemote:FireServer("PlantSeed")
-		end
-
-	elseif promptName == "WaterPrompt" then
-		-- Water a growing flower
-		local plotId = parentPart:GetAttribute("PlotId")
-		if plotId then
-			WaterPlantRemote:FireServer({ plotId = plotId })
-			createParticleEffect(parentPart.Position + Vector3.new(0, 2, 0), Color3.fromRGB(100, 180, 220), 15)
-			flashObject(parentPart, Color3.fromRGB(100, 180, 220))
-
-			TutorialActionRemote:FireServer("WaterPlant")
-		end
-
-	elseif promptName == "HarvestPrompt" then
-		-- Harvest a ready flower
-		local plotId = parentPart:GetAttribute("PlotId")
-		if plotId then
-			HarvestFlowerRemote:FireServer({ plotId = plotId })
-			createParticleEffect(parentPart.Position + Vector3.new(0, 1, 0), COLORS.streakGold, 20)
-			flashObject(parentPart, COLORS.streakGold)
-
-			TutorialActionRemote:FireServer("HarvestFlower")
-		end
-
-	elseif promptName == "HybridizePrompt" then
-		-- Cross-pollinate two adjacent flowers
-		local plotId1 = parentPart:GetAttribute("PlotId1")
-		local plotId2 = parentPart:GetAttribute("PlotId2")
-		if plotId1 and plotId2 then
-			HybridizeFlowersRemote:FireServer({ plotId1 = plotId1, plotId2 = plotId2 })
-			createParticleEffect(parentPart.Position + Vector3.new(0, 1.5, 0), COLORS.weeklyAccent, 25)
-		end
-
-	elseif promptName == "ShopPrompt" then
+	if promptName == "ShopPrompt" then
 		-- Open the shop UI
 		if _G.OpenShop then
 			_G.OpenShop()
@@ -224,18 +179,17 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 		end
 
 	elseif promptName == "VisitMuseumPrompt" then
-		-- Visit another player's museum
-		local targetPlayerName = parentPart:GetAttribute("PlayerName")
-		if targetPlayerName and _G.OpenMuseum then
-			_G.OpenMuseum(targetPlayerName)
-			VisitMuseumRemote:FireServer(targetPlayerName)
+		-- Ask to visit this player's museum. They accept or decline.
+		local targetUserId = parentPart:GetAttribute("PlayerId")
+		if targetUserId then
+			RequestMuseumVisitRemote:FireServer(targetUserId)
 		end
 
 	elseif promptName == "CatPrompt" then
 		-- Interact with a cat
 		local catId = parentPart:GetAttribute("CatId")
 		if catId then
-			local InteractCatRemote = Remotes:FindFirstChild("InteractCat")
+			local InteractCatRemote = Remotes:FindFirstChild("InteractWithCat")
 			if InteractCatRemote then
 				InteractCatRemote:FireServer(catId)
 			end

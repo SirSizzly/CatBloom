@@ -16,11 +16,11 @@ local LUCK_BONUS = 0.05
 local SELL_PRICE_BONUS = 0.15
 
 local REBIRTH_TIERS = {
-	{ name = "Seedling", minRebirths = 1, maxRebirths = 1, aura = "SeedlingAura", cosmetics = { "SeedlingBadge", "SeedlingHat" }, seeds = { "GoldenDaisySeed" } },
-	{ name = "Sprout", minRebirths = 2, maxRebirths = 3, aura = "SproutAura", cosmetics = { "SproutBadge", "SproutScarf" }, seeds = { "GoldenDaisySeed", "CrystalRoseSeed" } },
-	{ name = "Gardener", minRebirths = 4, maxRebirths = 6, aura = "GardenerAura", cosmetics = { "GardenerBadge", "GardenerApron" }, seeds = { "GoldenDaisySeed", "CrystalRoseSeed", "StarbloomSeed" } },
-	{ name = "Botanist", minRebirths = 7, maxRebirths = 10, aura = "BotanistAura", cosmetics = { "BotanistBadge", "BotanistLabCoat" }, seeds = { "GoldenDaisySeed", "CrystalRoseSeed", "StarbloomSeed", "NebulaPetalSeed" } },
-	{ name = "Master Curator", minRebirths = 11, maxRebirths = math.huge, aura = "MasterCuratorAura", cosmetics = { "MasterCuratorCrown", "MasterCuratorCape" }, seeds = { "GoldenDaisySeed", "CrystalRoseSeed", "StarbloomSeed", "NebulaPetalSeed", "EternalBloomSeed" } },
+	{ name = "Seedling", minRebirths = 1, maxRebirths = 1, aura = "SeedlingAura", cosmetics = { "SeedlingBadge", "SeedlingHat" }, seeds = { "GoldenPetaluneSeed" } },
+	{ name = "Sprout", minRebirths = 2, maxRebirths = 3, aura = "SproutAura", cosmetics = { "SproutBadge", "SproutScarf" }, seeds = { "GoldenPetaluneSeed", "CrystalbloomSeed" } },
+	{ name = "Gardener", minRebirths = 4, maxRebirths = 6, aura = "GardenerAura", cosmetics = { "GardenerBadge", "GardenerApron" }, seeds = { "GoldenPetaluneSeed", "CrystalbloomSeed", "StarbloomSeed" } },
+	{ name = "Botanist", minRebirths = 7, maxRebirths = 10, aura = "BotanistAura", cosmetics = { "BotanistBadge", "BotanistLabCoat" }, seeds = { "GoldenPetaluneSeed", "CrystalbloomSeed", "StarbloomSeed", "NebulaPetalSeed" } },
+	{ name = "Master Curator", minRebirths = 11, maxRebirths = math.huge, aura = "MasterCuratorAura", cosmetics = { "MasterCuratorCrown", "MasterCuratorCape" }, seeds = { "GoldenPetaluneSeed", "CrystalbloomSeed", "StarbloomSeed", "NebulaPetalSeed", "EternalBloomSeed" } },
 }
 
 local function getTier(count)

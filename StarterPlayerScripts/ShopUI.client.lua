@@ -303,6 +303,11 @@ local function createPassCard(passInfo, layoutOrder)
 		buyBtn.MouseButton1Click:Connect(function()
 			MarketplaceService:PromptGamePassPurchase(player, passInfo.gamePassId)
 		end)
+	elseif passInfo.productId then
+		-- Dewdrop packs are developer products, which use a different prompt
+		buyBtn.MouseButton1Click:Connect(function()
+			MarketplaceService:PromptProductPurchase(player, passInfo.productId)
+		end)
 	end
 
 	return card

@@ -70,16 +70,62 @@ local function cancelTrade(tradeId, reason)
 	activeTrades[tradeId] = nil
 end
 
+local TRADEABLE_CATEGORIES = { flowers = true, cats = true, butterflies = true, seeds = true, cosmetics = true }
+
 local function validateItemOwnership(player, item)
 	if not _G.PlayerData then
+		return false
+	end
+	if type(item.category) ~= "string" or not TRADEABLE_CATEGORIES[item.category] then
+		return false
+	end
+	if type(item.itemId) ~= "string" then
 		return false
 	end
 	return _G.PlayerData.HasItem(player, item.category, item.itemId)
 end
 
+-- The real inventory entry for an item, read on the server. Never trust the
+-- name or rarity a client sends: a client could label a Common as Mythic.
+local function findInventoryItem(player, category, itemId)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local list = data and data.inventory and data.inventory[category]
+	if not list then
+		return nil
+	end
+	for _, entry in ipairs(list) do
+		local id = type(entry) == "table" and (entry.id or entry.species) or entry
+		if id == itemId then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- Moves one item from giver to receiver, keeping the original entry intact
+local function transferItem(giver, receiver, item)
+	local entry = findInventoryItem(giver, item.category, item.itemId)
+	if entry == nil then
+		return false
+	end
+	if not _G.PlayerData.RemoveItem(giver, item.category, item.itemId) then
+		return false
+	end
+	if type(entry) == "table" then
+		entry.tradedFrom = giver.Name
+		entry.tradedAt = os.time()
+	end
+	_G.PlayerData.AddItem(receiver, item.category, entry)
+	return true
+end
+
 ------------------------------------------------------------------------
 -- SEND trade request
 ------------------------------------------------------------------------
+
+-- pendingRequests[targetUserId][senderUserId] = os.clock() when the request was sent
+local pendingRequests = {}
+local REQUEST_LIFETIME = 30
 
 TradeRequestRemote.OnServerEvent:Connect(function(sender, targetUserId)
 	if type(targetUserId) ~= "number" then
@@ -117,6 +163,25 @@ TradeRequestRemote.OnServerEvent:Connect(function(sender, targetUserId)
 		return
 	end
 
+	-- The target's "Trade Requests" setting: Everyone, Friends Only or Nobody
+	local targetData = _G.PlayerData and _G.PlayerData.GetData(targetPlayer)
+	local tradeRule = targetData and targetData.settings and targetData.settings.tradeRequests or "Everyone"
+	if tradeRule == "Nobody" then
+		TradeCancelledRemote:FireClient(sender, { reason = targetPlayer.Name .. " is not accepting trades." })
+		return
+	elseif tradeRule == "Friends Only" then
+		local ok, isFriend = pcall(function()
+			return sender:IsFriendsWith(targetUserId)
+		end)
+		if not ok or not isFriend then
+			TradeCancelledRemote:FireClient(sender, { reason = targetPlayer.Name .. " only trades with friends." })
+			return
+		end
+	end
+
+	pendingRequests[targetUserId] = pendingRequests[targetUserId] or {}
+	pendingRequests[targetUserId][sender.UserId] = os.clock()
+
 	-- Send request to target
 	TradeRequestRemote:FireClient(targetPlayer, {
 		fromUserId = sender.UserId,
@@ -135,6 +200,14 @@ TradeResponseRemote.OnServerEvent:Connect(function(responder, fromUserId, accept
 	if type(fromUserId) ~= "number" or type(accepted) ~= "boolean" then
 		return
 	end
+
+	-- Only answer a request that was really sent to this player, and only once
+	local requests = pendingRequests[responder.UserId]
+	local sentAt = requests and requests[fromUserId]
+	if not sentAt or (os.clock() - sentAt) > REQUEST_LIFETIME then
+		return
+	end
+	requests[fromUserId] = nil
 
 	local requester = nil
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -226,11 +299,14 @@ TradeAddItemRemote.OnServerEvent:Connect(function(player, itemData)
 		end
 	end
 
+	-- Name and rarity come from the server's copy of the item
+	local entry = findInventoryItem(player, itemData.category, itemData.itemId)
+	local isTable = type(entry) == "table"
 	table.insert(items, {
 		category = itemData.category,
 		itemId = itemData.itemId,
-		displayName = itemData.displayName or itemData.itemId,
-		rarity = itemData.rarity or "Common",
+		displayName = isTable and entry.name or itemData.itemId,
+		rarity = isTable and entry.rarity or "Common",
 	})
 
 	-- Notify partner
@@ -328,28 +404,23 @@ TradeConfirmRemote.OnServerEvent:Connect(function(player)
 			return
 		end
 
-		-- Execute: remove items from each, add to the other
+		-- Execute: move the real inventory entries across
 		for _, item in ipairs(trade.itemsA) do
-			_G.PlayerData.RemoveItem(trade.playerA, item.category, item.itemId)
-			_G.PlayerData.AddItem(trade.playerB, item.category, {
-				id = item.itemId,
-				name = item.displayName,
-				rarity = item.rarity,
-				tradedFrom = trade.playerA.Name,
-				tradedAt = os.time(),
-			})
+			transferItem(trade.playerA, trade.playerB, item)
+		end
+		for _, item in ipairs(trade.itemsB) do
+			transferItem(trade.playerB, trade.playerA, item)
 		end
 
-		for _, item in ipairs(trade.itemsB) do
-			_G.PlayerData.RemoveItem(trade.playerB, item.category, item.itemId)
-			_G.PlayerData.AddItem(trade.playerA, item.category, {
-				id = item.itemId,
-				name = item.displayName,
-				rarity = item.rarity,
-				tradedFrom = trade.playerB.Name,
-				tradedAt = os.time(),
-			})
-		end
+		-- Save both players right away. Until both saves land, a server crash
+		-- could leave one side's old inventory on disk and duplicate the items.
+		local playerA, playerB = trade.playerA, trade.playerB
+		task.spawn(function()
+			_G.PlayerData.SaveData(playerA)
+		end)
+		task.spawn(function()
+			_G.PlayerData.SaveData(playerB)
+		end)
 
 		-- Notify both systems for each player
 		for _, p in ipairs({ trade.playerA, trade.playerB }) do
@@ -433,6 +504,7 @@ end)
 ------------------------------------------------------------------------
 
 Players.PlayerRemoving:Connect(function(player)
+	pendingRequests[player.UserId] = nil
 	local trade, tradeId = getTradeForPlayer(player)
 	if trade then
 		cancelTrade(tradeId, player.Name .. " left the game.")

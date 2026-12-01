@@ -74,7 +74,7 @@ QuestDatabase.DailyPool = {
 		description = "Water 15 plants today.",
 		targetCount = 15,
 		params = {},
-		reward = { petals = 250, seeds = { "SunflowerSeed" } },
+		reward = { petals = 250, seeds = { "SunbrightSeed" } },
 		weight = 12,
 	},
 

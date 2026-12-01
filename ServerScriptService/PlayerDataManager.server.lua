@@ -4,19 +4,23 @@
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local DATA_STORE_NAME = "WildbloomPlayerData_v1"
 local AUTO_SAVE_INTERVAL = 300  -- 5 minutes
 local MAX_RETRIES = 3
 local RETRY_DELAY = 2
+local SESSION_LOCK_TIMEOUT = 900     -- A lock older than 15 minutes belongs to a dead server
+local SESSION_CLAIM_ATTEMPTS = 6     -- How many times to wait for another server to finish saving
+local SESSION_CLAIM_DELAY = 4
 
 local dataStore = DataStoreService:GetDataStore(DATA_STORE_NAME)
 
 -- In-memory cache of loaded player data
 local playerDataCache = {}
--- Session lock tokens to prevent double-writes
-local sessionTokens = {}
+-- Players whose data lives only in memory this session (Studio with no DataStore access)
+local saveDisabled = {}
 
 ------------------------------------------------------------------------
 -- Default data template (every new player starts with this)
@@ -28,7 +32,7 @@ local function getDefaultData()
 			flowers = {},
 			cats = {},
 			butterflies = {},
-			seeds = { "DaisySeed", "DaisySeed", "DaisySeed" },
+			seeds = { "PetaluneSeed", "PetaluneSeed", "PetaluneSeed" },
 			cosmetics = {},
 			decorations = {},
 		},
@@ -78,8 +82,13 @@ local function getDefaultData()
 			currentStep = 1,
 		},
 		settings = {
-			musicVolume = 1,
-			sfxVolume = 1,
+			musicVolume = 80,
+			sfxVolume = 80,
+			language = "en",
+			notificationsEnabled = true,
+			tradeRequests = "Everyone",
+			gardenVisitors = "Everyone",
+			showFps = false,
 		},
 		lastOnline = os.time(),
 	}
@@ -108,42 +117,99 @@ end
 -- DataStore operations with retry logic
 ------------------------------------------------------------------------
 
-local function loadFromDataStore(userId)
+-- SESSION LOCKING
+-- A player's data may be loaded by only one server at a time. Joining a server
+-- writes that server's JobId into the save as a lock. Every save refreshes the
+-- lock, and leaving releases it. If another live server still holds the lock,
+-- the new server waits for it to finish saving. This is what stops a player
+-- from hopping servers to roll back a trade and duplicate items.
+
+local function isLockedElsewhere(saved)
+	local lock = saved and saved._sessionLock
+	if not lock or lock.jobId == game.JobId then
+		return false
+	end
+	return (os.time() - (lock.time or 0)) < SESSION_LOCK_TIMEOUT
+end
+
+-- Loads a player's data and claims the session lock in one atomic step.
+-- Returns status, data. status is "ok", "locked" (another server holds it)
+-- or "error" (the DataStore could not be reached).
+local function claimAndLoad(userId)
 	local key = "player_" .. tostring(userId)
+	local lastStatus = "error"
+
 	for attempt = 1, MAX_RETRIES do
+		local loaded = nil
+		local locked = false
 		local success, result = pcall(function()
-			return dataStore:GetAsync(key)
+			dataStore:UpdateAsync(key, function(saved)
+				if isLockedElsewhere(saved) then
+					locked = true
+					return nil
+				end
+				locked = false
+				saved = saved or {}
+				saved._sessionLock = { jobId = game.JobId, time = os.time() }
+				saved._sessionToken = nil  -- Retired field from the first save format
+				loaded = saved
+				return saved
+			end)
 		end)
+
 		if success then
-			return result
+			if locked then
+				return "locked", nil
+			end
+			return "ok", loaded
 		end
+
+		lastStatus = "error"
 		warn("[PlayerData] Load attempt " .. attempt .. " failed for " .. userId .. ": " .. tostring(result))
 		if attempt < MAX_RETRIES then
 			task.wait(RETRY_DELAY)
 		end
 	end
+
 	warn("[PlayerData] All load attempts failed for " .. userId)
-	return nil
+	return lastStatus, nil
 end
 
-local function saveToDataStore(userId, data)
+-- Saves a player's data. Refuses to write if another server has taken the
+-- session. Pass release = true when the player is leaving to free the lock.
+local function saveToDataStore(userId, data, release)
+	if saveDisabled[userId] then
+		return false
+	end
+
 	local key = "player_" .. tostring(userId)
 	for attempt = 1, MAX_RETRIES do
+		local lostSession = false
 		local success, result = pcall(function()
-			dataStore:UpdateAsync(key, function(oldData)
-				-- Session lock check: only save if we still own the session
-				local token = sessionTokens[userId]
-				if oldData and oldData._sessionToken and oldData._sessionToken ~= token then
-					return nil  -- Another session took over, abort
+			dataStore:UpdateAsync(key, function(saved)
+				if isLockedElsewhere(saved) then
+					lostSession = true
+					return nil
 				end
-				data._sessionToken = token
+				lostSession = false
+				if release then
+					data._sessionLock = nil
+				else
+					data._sessionLock = { jobId = game.JobId, time = os.time() }
+				end
 				data._savedAt = os.time()
 				return data
 			end)
 		end)
+
 		if success then
+			if lostSession then
+				warn("[PlayerData] Save skipped for " .. userId .. ": another server owns this session")
+				return false
+			end
 			return true
 		end
+
 		warn("[PlayerData] Save attempt " .. attempt .. " failed for " .. userId .. ": " .. tostring(result))
 		if attempt < MAX_RETRIES then
 			task.wait(RETRY_DELAY)
@@ -214,6 +280,10 @@ end
 
 local PlayerDataAPI = {}
 
+-- Filled in once the Remotes folder exists (see "Client access" below)
+local pushCurrency = function(_player) end
+local pushInventory = function(_player, _category) end
+
 function PlayerDataAPI.GetData(player)
 	if not player or not player:IsA("Player") then
 		return nil
@@ -230,7 +300,7 @@ function PlayerDataAPI.SaveData(player)
 		return false
 	end
 	data.lastOnline = os.time()
-	return saveToDataStore(player.UserId, data)
+	return saveToDataStore(player.UserId, data, false)
 end
 
 function PlayerDataAPI.AddCurrency(player, currencyType, amount)
@@ -241,6 +311,7 @@ function PlayerDataAPI.AddCurrency(player, currencyType, amount)
 	amount = math.max(0, amount or 0)
 	local field = string.lower(currencyType)
 	data.currency[field] = (data.currency[field] or 0) + amount
+	pushCurrency(player)
 	return true
 end
 
@@ -256,6 +327,7 @@ function PlayerDataAPI.RemoveCurrency(player, currencyType, amount)
 		return false  -- Not enough
 	end
 	data.currency[field] = current - amount
+	pushCurrency(player)
 	return true
 end
 
@@ -277,6 +349,7 @@ function PlayerDataAPI.AddItem(player, category, item)
 		data.inventory[category] = {}
 	end
 	table.insert(data.inventory[category], item)
+	pushInventory(player, category)
 	return true
 end
 
@@ -289,6 +362,7 @@ function PlayerDataAPI.RemoveItem(player, category, itemId)
 		local id = type(item) == "table" and (item.id or item.species) or item
 		if id == itemId then
 			table.remove(data.inventory[category], i)
+			pushInventory(player, category)
 			return true
 		end
 	end
@@ -362,46 +436,196 @@ _G.AddCurrency = function(player, currencyType, amount)
 end
 
 ------------------------------------------------------------------------
+-- Client access
+-- GetPlayerData      the client's read-only copy of its own save
+-- CurrencyUpdate     pushed when Petals, Dewdrops or garden level change
+-- InventoryUpdate    pushed when an inventory category changes
+-- UpdateSettings     the settings screen saving its values
+-- Runs in its own thread so loading never waits on the Remotes folder.
+------------------------------------------------------------------------
+
+local SETTING_RULES = {
+	musicVolume = { kind = "number", min = 0, max = 100 },
+	sfxVolume = { kind = "number", min = 0, max = 100 },
+	language = { kind = "string", maxLength = 8 },
+	notificationsEnabled = { kind = "boolean" },
+	tradeRequests = { kind = "choice", choices = { "Everyone", "Friends Only", "Nobody" } },
+	gardenVisitors = { kind = "choice", choices = { "Everyone", "Friends Only", "Nobody" } },
+	showFps = { kind = "boolean" },
+}
+
+task.spawn(function()
+	local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+	local function ensureRemote(name, className)
+		local remote = Remotes:FindFirstChild(name)
+		if not remote then
+			remote = Instance.new(className)
+			remote.Name = name
+			remote.Parent = Remotes
+		end
+		return remote
+	end
+
+	local GetPlayerDataRemote = ensureRemote("GetPlayerData", "RemoteFunction")
+	local CurrencyUpdateRemote = ensureRemote("CurrencyUpdate", "RemoteEvent")
+	local InventoryUpdateRemote = ensureRemote("InventoryUpdate", "RemoteEvent")
+	local UpdateSettingsRemote = ensureRemote("UpdateSettings", "RemoteEvent")
+
+	GetPlayerDataRemote.OnServerInvoke = function(player)
+		-- Wait briefly for a join that is still loading
+		for _ = 1, 20 do
+			if playerDataCache[player.UserId] then
+				break
+			end
+			task.wait(0.25)
+		end
+		return playerDataCache[player.UserId]
+	end
+
+	-- Several changes in one frame (a harvest adds Petals, exp and an item) send one update
+	local currencyQueued = {}
+	pushCurrency = function(player)
+		if currencyQueued[player] then
+			return
+		end
+		currencyQueued[player] = true
+		task.defer(function()
+			currencyQueued[player] = nil
+			local data = playerDataCache[player.UserId]
+			if data and player.Parent then
+				CurrencyUpdateRemote:FireClient(player, {
+					petals = data.currency.petals or 0,
+					dewdrops = data.currency.dewdrops or 0,
+					level = data.garden and data.garden.level or 1,
+					rebirthCount = data.rebirth and data.rebirth.count or 0,
+				})
+			end
+		end)
+	end
+
+	local inventoryQueued = {}
+	pushInventory = function(player, category)
+		inventoryQueued[player] = inventoryQueued[player] or {}
+		if inventoryQueued[player][category] then
+			return
+		end
+		inventoryQueued[player][category] = true
+		task.defer(function()
+			if inventoryQueued[player] then
+				inventoryQueued[player][category] = nil
+			end
+			local data = playerDataCache[player.UserId]
+			if data and player.Parent then
+				InventoryUpdateRemote:FireClient(player, { category = category, items = data.inventory[category] })
+			end
+		end)
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		currencyQueued[player] = nil
+		inventoryQueued[player] = nil
+	end)
+
+	UpdateSettingsRemote.OnServerEvent:Connect(function(player, newSettings)
+		local data = playerDataCache[player.UserId]
+		if not data or type(newSettings) ~= "table" then
+			return
+		end
+		data.settings = data.settings or {}
+		for key, rule in pairs(SETTING_RULES) do
+			local value = newSettings[key]
+			if rule.kind == "number" and type(value) == "number" and value == value then
+				data.settings[key] = math.clamp(value, rule.min, rule.max)
+			elseif rule.kind == "boolean" and type(value) == "boolean" then
+				data.settings[key] = value
+			elseif rule.kind == "string" and type(value) == "string" and #value <= rule.maxLength then
+				data.settings[key] = value
+			elseif rule.kind == "choice" and table.find(rule.choices, value) then
+				data.settings[key] = value
+			end
+		end
+	end)
+end)
+
+------------------------------------------------------------------------
 -- Player lifecycle
 ------------------------------------------------------------------------
 
-Players.PlayerAdded:Connect(function(player)
+local function onPlayerAdded(player)
 	local userId = player.UserId
-
-	-- Generate a session token for locking
-	sessionTokens[userId] = tostring(os.time()) .. "_" .. tostring(math.random(100000, 999999))
-
-	-- Load saved data
-	local savedData = loadFromDataStore(userId)
-	local defaults = getDefaultData()
-
-	if savedData then
-		-- Merge saved data with defaults to fill any new fields
-		local merged = deepMerge(savedData, defaults)
-		playerDataCache[userId] = merged
-	else
-		-- Brand new player
-		playerDataCache[userId] = defaults
+	if playerDataCache[userId] then
+		return
 	end
+
+	-- Load and claim the session. If another server still holds it, that server
+	-- is most likely saving right now, so wait and try again.
+	local status, savedData = "locked", nil
+	for attempt = 1, SESSION_CLAIM_ATTEMPTS do
+		status, savedData = claimAndLoad(userId)
+		if status ~= "locked" then
+			break
+		end
+		if attempt < SESSION_CLAIM_ATTEMPTS then
+			task.wait(SESSION_CLAIM_DELAY)
+		end
+	end
+
+	if not player.Parent then
+		-- Left while loading. Free the lock we may have just taken.
+		if status == "ok" and savedData then
+			saveToDataStore(userId, savedData, true)
+		end
+		return
+	end
+
+	if status == "locked" then
+		player:Kick("Your garden is still saving on another server. Please rejoin in a minute.")
+		return
+	end
+
+	if status == "error" then
+		if RunService:IsStudio() then
+			-- Studio without DataStore access: play with fresh data that is never saved
+			warn("[PlayerData] No DataStore access in Studio. Using temporary data for " .. player.Name .. ". Nothing will be saved.")
+			saveDisabled[userId] = true
+			savedData = {}
+		else
+			-- Never hand out blank data on a failed load. Saving it would wipe the real save.
+			player:Kick("CatBloom could not load your garden. Your progress is safe. Please rejoin.")
+			return
+		end
+	end
+
+	-- Merge saved data with defaults to fill any new fields (a new player gets all defaults)
+	playerDataCache[userId] = deepMerge(savedData, getDefaultData())
 
 	-- Calculate offline progress
 	calculateOfflineProgress(playerDataCache[userId])
 
 	print("[PlayerData] Loaded data for " .. player.Name .. " (UserId: " .. userId .. ")")
-end)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayerAdded, player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
 	local userId = player.UserId
 	local data = playerDataCache[userId]
 	if data then
 		data.lastOnline = os.time()
-		saveToDataStore(userId, data)
+		saveToDataStore(userId, data, true)
 	end
-	playerDataCache[userId] = nil
-	sessionTokens[userId] = nil
+	-- Cleared after the save so other systems can still read the data while they shut down
+	if playerDataCache[userId] == data then
+		playerDataCache[userId] = nil
+	end
+	saveDisabled[userId] = nil
 end)
 
--- Auto-save loop
+-- Auto-save loop. Each save also refreshes the session lock.
 task.spawn(function()
 	while true do
 		task.wait(AUTO_SAVE_INTERVAL)
@@ -410,21 +634,32 @@ task.spawn(function()
 			if data then
 				data.lastOnline = os.time()
 				task.spawn(function()
-					saveToDataStore(player.UserId, data)
+					saveToDataStore(player.UserId, data, false)
 				end)
 			end
 		end
 	end
 end)
 
--- Save all on server shutdown
+-- Save everyone and release their locks on server shutdown
 game:BindToClose(function()
+	local pending = 0
 	for _, player in ipairs(Players:GetPlayers()) do
 		local data = playerDataCache[player.UserId]
 		if data then
+			playerDataCache[player.UserId] = nil
 			data.lastOnline = os.time()
-			saveToDataStore(player.UserId, data)
+			pending = pending + 1
+			task.spawn(function()
+				saveToDataStore(player.UserId, data, true)
+				pending = pending - 1
+			end)
 		end
+	end
+	local waited = 0
+	while pending > 0 and waited < 25 do
+		task.wait(0.5)
+		waited = waited + 0.5
 	end
 end)
 

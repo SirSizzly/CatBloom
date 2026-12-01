@@ -13,7 +13,14 @@ local character = script.Parent
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local LeaveMuseumRemote = Remotes:WaitForChild("LeaveMuseum")
-local VisitMuseumRemote = Remotes:WaitForChild("VisitMuseum")
+
+-- This script restarts on every respawn. Remove the screens the previous run made.
+for _, guiName in ipairs({ "MuseumDetailGui", "MuseumInviteGui" }) do
+	local old = playerGui:FindFirstChild(guiName)
+	if old then
+		old:Destroy()
+	end
+end
 
 local COLORS = SharedTypes.UIColors
 local RARITY_COLORS = SharedTypes.RarityColors
@@ -264,27 +271,25 @@ inviteBtn.MouseButton1Click:Connect(function()
 		inviteBtn.BackgroundColor3 = COLORS.accent
 	end)
 
-	-- Fire event so server can notify nearby players
-	VisitMuseumRemote:FireServer("invite")
 end)
+-- Inviting is not built yet. Visitors ask through the Museums panel instead.
+inviteBtn.Visible = false
 
--- Listen for museum enter/leave events to toggle invite UI
-local MuseumUpdateRemote = Remotes:WaitForChild("MuseumUpdate")
-MuseumUpdateRemote.OnClientEvent:Connect(function(data)
-	if data.type == "entered" then
+-- PortalSystem sets the player's ViewingMuseumOf attribute to the museum
+-- owner's UserId while they are inside, and to 0 when they are outside.
+local function onMuseumPresenceChanged()
+	local viewing = player:GetAttribute("ViewingMuseumOf") or 0
+	if viewing ~= 0 then
 		inMuseum = true
-		isVisiting = data.isVisiting or false
+		isVisiting = viewing ~= player.UserId
 		inviteGui.Enabled = true
-
-		if isVisiting then
-			inviteBtn.Visible = false
-		else
-			inviteBtn.Visible = true
-		end
-	elseif data.type == "left" then
+	else
 		inMuseum = false
 		isVisiting = false
 		inviteGui.Enabled = false
 		detailPopup.Visible = false
 	end
-end)
+end
+
+player:GetAttributeChangedSignal("ViewingMuseumOf"):Connect(onMuseumPresenceChanged)
+onMuseumPresenceChanged()

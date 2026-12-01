@@ -82,7 +82,13 @@ local function getSpawnableButterflies(player)
 				seasonOk = false
 			end
 
-			if weatherOk and seasonOk then
+			-- Check time of day condition (night moths and similar)
+			local timeOk = true
+			if bfData.timeCondition and bfData.timeCondition ~= currentTimeOfDay then
+				timeOk = false
+			end
+
+			if weatherOk and seasonOk and timeOk then
 				table.insert(spawnable, bfData)
 			end
 		end
@@ -118,9 +124,22 @@ local function spawnButterfly(player, bfData)
 
 	table.insert(activeButterflies[userId], instance)
 
+	-- The butterfly hovers somewhere over the player's own garden lot
+	local position = nil
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	if lot and lot.PrimaryPart then
+		local pad = lot.PrimaryPart
+		position = (pad.CFrame * CFrame.new(
+			(math.random() - 0.5) * pad.Size.X * 0.7, 6, (math.random() - 0.5) * pad.Size.Z * 0.7)).Position
+	elseif player.Character then
+		position = player.Character:GetPivot().Position + Vector3.new(0, 5, 0)
+	end
+	instance.position = position
+
 	-- Notify client
 	ButterflySpawnedRemote:FireClient(player, {
 		instanceId = instance.instanceId,
+		position = position,
 		name = bfData.name,
 		species = bfData.id,
 		rarity = bfData.rarity,

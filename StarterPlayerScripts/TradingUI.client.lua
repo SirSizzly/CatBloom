@@ -10,14 +10,14 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local RequestTradeRemote = Remotes:WaitForChild("RequestTrade")
-local AcceptTradeRemote = Remotes:WaitForChild("AcceptTrade")
-local DeclineTradeRemote = Remotes:WaitForChild("DeclineTrade")
-local CancelTradeRemote = Remotes:WaitForChild("CancelTrade")
-local SetTradeItemsRemote = Remotes:WaitForChild("SetTradeItems")
-local ConfirmTradeRemote = Remotes:WaitForChild("ConfirmTrade")
-local TradeCompleteRemote = Remotes:WaitForChild("TradeComplete")
-local TradeUpdateRemote = Remotes:WaitForChild("TradeUpdate")
+-- Remote names match TradingSystem.server.lua. Most are used in both directions.
+local TradeRequestRemote = Remotes:WaitForChild("TradeRequest")
+local TradeResponseRemote = Remotes:WaitForChild("TradeResponse")
+local TradeAddItemRemote = Remotes:WaitForChild("TradeAddItem")
+local TradeRemoveItemRemote = Remotes:WaitForChild("TradeRemoveItem")
+local TradeConfirmRemote = Remotes:WaitForChild("TradeConfirm")
+local TradeCancelledRemote = Remotes:WaitForChild("TradeCancelled")
+local TradeCompletedRemote = Remotes:WaitForChild("TradeCompleted")
 local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
 
 local COLORS = SharedTypes.UIColors
@@ -361,8 +361,147 @@ end
 
 -- ===== EVENT HANDLERS =====
 
+local TRADE_CATEGORIES = { "flowers", "seeds", "butterflies" }
+local MAX_ITEMS = 6
+
+local function clearGrid(grid)
+	for _, child in ipairs(grid:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+-- Any change to either offer clears both confirmations on the server
+local function resetConfirmations()
+	myConfirmed = false
+	theirConfirmed = false
+	confirmTradeBtn.BackgroundColor3 = COLORS.accent
+	confirmTradeBtn.Text = "Confirm"
+	statusText.Text = "Add items, then confirm."
+end
+
+local function redrawMyItems()
+	clearGrid(myItemsGrid)
+	for index, item in ipairs(myItems) do
+		local card = createTradeItemCard(item)
+		card.Parent = myItemsGrid
+		-- Tap one of your own items to take it back out of the offer
+		local remove = Instance.new("TextButton")
+		remove.Size = UDim2.new(1, 0, 1, 0)
+		remove.BackgroundTransparency = 1
+		remove.Text = ""
+		remove.ZIndex = 46
+		remove.Parent = card
+		remove.MouseButton1Click:Connect(function()
+			table.remove(myItems, index)
+			TradeRemoveItemRemote:FireServer(index)
+			resetConfirmations()
+			redrawMyItems()
+		end)
+	end
+end
+
+local function redrawTheirItems()
+	clearGrid(theirItemsGrid)
+	for _, item in ipairs(theirItems) do
+		local card = createTradeItemCard(item)
+		card.Parent = theirItemsGrid
+	end
+end
+
+local function openTradePanel(partnerName)
+	inTrade = true
+	myItems, theirItems = {}, {}
+	redrawMyItems()
+	redrawTheirItems()
+	resetConfirmations()
+	tradeTitle.Text = "Trading with " .. (partnerName or "...")
+	tradePanel.Visible = true
+end
+
+-- Item picker: a simple list of what you can offer
+local pickerFrame = Instance.new("ScrollingFrame")
+pickerFrame.Name = "ItemPicker"
+pickerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+pickerFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+pickerFrame.Size = UDim2.new(0.8, 0, 0.5, 0)
+pickerFrame.BackgroundColor3 = COLORS.panel
+pickerFrame.ScrollBarThickness = 4
+pickerFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+pickerFrame.CanvasSize = UDim2.new()
+pickerFrame.Visible = false
+pickerFrame.ZIndex = 60
+pickerFrame.Parent = screenGui
+local pickerCorner = Instance.new("UICorner")
+pickerCorner.CornerRadius = UDim.new(0, 10)
+pickerCorner.Parent = pickerFrame
+local pickerLayout = Instance.new("UIListLayout")
+pickerLayout.Padding = UDim.new(0, 4)
+pickerLayout.Parent = pickerFrame
+
+local function addPickerRow(text, onClick)
+	local row = Instance.new("TextButton")
+	row.Size = UDim2.new(1, -8, 0, 40)
+	row.BackgroundColor3 = COLORS.background
+	row.Text = text
+	row.TextColor3 = COLORS.textPrimary
+	row.TextSize = 14
+	row.Font = Enum.Font.GothamBold
+	row.ZIndex = 61
+	row.Parent = pickerFrame
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 8)
+	rowCorner.Parent = row
+	row.MouseButton1Click:Connect(onClick)
+end
+
+local function openItemPicker()
+	clearGrid(pickerFrame)
+	addPickerRow("Close", function()
+		pickerFrame.Visible = false
+	end)
+
+	local data = GetPlayerDataRemote:InvokeServer()
+	local inventory = data and data.inventory or {}
+	local seen = {}
+	for _, offered in ipairs(myItems) do
+		seen[offered.category .. ":" .. offered.itemId] = true
+	end
+
+	for _, category in ipairs(TRADE_CATEGORIES) do
+		for _, entry in ipairs(inventory[category] or {}) do
+			local itemId = type(entry) == "table" and (entry.id or entry.species) or entry
+			local key = category .. ":" .. tostring(itemId)
+			if type(itemId) == "string" and not seen[key] then
+				seen[key] = true  -- One of each kind per trade, same as the server rule
+				local isTable = type(entry) == "table"
+				local name = isTable and entry.name or (string.gsub(string.gsub(itemId, "Seed$", " Seed"), "(%l)(%u)", "%1 %2"))
+				local rarity = isTable and entry.rarity or "Common"
+				addPickerRow(name .. "  (" .. rarity .. ")", function()
+					pickerFrame.Visible = false
+					if #myItems >= MAX_ITEMS then
+						return
+					end
+					table.insert(myItems, { category = category, itemId = itemId, name = name, rarity = rarity })
+					TradeAddItemRemote:FireServer({ category = category, itemId = itemId })
+					resetConfirmations()
+					redrawMyItems()
+				end)
+			end
+		end
+	end
+	pickerFrame.Visible = true
+end
+
+addMyItemBtn.MouseButton1Click:Connect(function()
+	if inTrade then
+		openItemPicker()
+	end
+end)
+
 -- Incoming trade request
-RequestTradeRemote.OnClientEvent:Connect(function(data)
+TradeRequestRemote.OnClientEvent:Connect(function(data)
 	if inTrade then
 		return
 	end
@@ -377,21 +516,31 @@ end)
 acceptBtn.MouseButton1Click:Connect(function()
 	requestPopup.Visible = false
 	requestPopup.Position = UDim2.new(0.5, 0, 0, -130)
-	AcceptTradeRemote:FireServer(tradePartnerId)
-	inTrade = true
-	tradeTitle.Text = "Trading..."
-	tradePanel.Visible = true
+	if tradePartnerId then
+		TradeResponseRemote:FireServer(tradePartnerId, true)
+	end
+	-- The panel opens when the server confirms the session (TradeResponse below)
 end)
 
 declineBtn.MouseButton1Click:Connect(function()
 	requestPopup.Visible = false
 	requestPopup.Position = UDim2.new(0.5, 0, 0, -130)
-	DeclineTradeRemote:FireServer(tradePartnerId)
+	if tradePartnerId then
+		TradeResponseRemote:FireServer(tradePartnerId, false)
+	end
 	tradePartnerId = nil
 end)
 
+-- Server says the trade session has started (sent to both players)
+TradeResponseRemote.OnClientEvent:Connect(function(data)
+	if data and data.accepted then
+		openTradePanel(data.partnerName)
+	end
+end)
+
 tradeCancelBtn.MouseButton1Click:Connect(function()
-	CancelTradeRemote:FireServer()
+	TradeCancelledRemote:FireServer()
+	pickerFrame.Visible = false
 	closeTrade()
 end)
 
@@ -400,7 +549,7 @@ confirmTradeBtn.MouseButton1Click:Connect(function()
 		myConfirmed = true
 		confirmTradeBtn.BackgroundColor3 = COLORS.streakGold
 		confirmTradeBtn.Text = "Waiting..."
-		ConfirmTradeRemote:FireServer()
+		TradeConfirmRemote:FireServer()
 
 		if theirConfirmed then
 			statusText.Text = "Both confirmed!"
@@ -410,51 +559,53 @@ confirmTradeBtn.MouseButton1Click:Connect(function()
 	end
 end)
 
--- Trade updates from server
-TradeUpdateRemote.OnClientEvent:Connect(function(data)
-	if data.type == "partnerConfirmed" then
-		theirConfirmed = true
-		if myConfirmed then
-			statusText.Text = "Both confirmed!"
-		else
-			statusText.Text = "They confirmed. Your turn!"
-		end
-	elseif data.type == "partnerItems" then
-		-- Clear and repopulate their items
-		for _, child in ipairs(theirItemsGrid:GetChildren()) do
-			if child:IsA("Frame") then
-				child:Destroy()
-			end
-		end
-		theirItems = data.items or {}
-		for _, item in ipairs(theirItems) do
-			local card = createTradeItemCard(item)
-			card.Parent = theirItemsGrid
-		end
-	elseif data.type == "cancelled" then
-		statusText.Text = "Trade cancelled."
-		task.wait(1)
+-- Partner confirmed
+TradeConfirmRemote.OnClientEvent:Connect(function(_data)
+	theirConfirmed = true
+	if myConfirmed then
+		statusText.Text = "Both confirmed!"
+	else
+		statusText.Text = "They confirmed. Your turn!"
+	end
+end)
+
+-- Partner added an item
+TradeAddItemRemote.OnClientEvent:Connect(function(data)
+	if not inTrade or not data or not data.item then
+		return
+	end
+	local item = data.item
+	table.insert(theirItems, { category = item.category, itemId = item.itemId, name = item.displayName, rarity = item.rarity })
+	resetConfirmations()
+	redrawTheirItems()
+end)
+
+-- Partner removed an item
+TradeRemoveItemRemote.OnClientEvent:Connect(function(data)
+	if not inTrade or not data or not data.removedIndex then
+		return
+	end
+	table.remove(theirItems, data.removedIndex)
+	resetConfirmations()
+	redrawTheirItems()
+end)
+
+-- Trade cancelled, or a request was refused
+TradeCancelledRemote.OnClientEvent:Connect(function(data)
+	pickerFrame.Visible = false
+	if inTrade then
+		statusText.Text = data and data.reason or "Trade cancelled."
+		task.wait(1.5)
 		closeTrade()
-	elseif data.type == "started" then
-		inTrade = true
-		tradeTitle.Text = "Trading with " .. (data.partnerName or "...")
-		tradePanel.Visible = true
 	end
 end)
 
 -- Trade complete
-TradeCompleteRemote.OnClientEvent:Connect(function(data)
+TradeCompletedRemote.OnClientEvent:Connect(function(_data)
+	pickerFrame.Visible = false
 	statusText.Text = "Trade complete!"
 	confirmTradeBtn.BackgroundColor3 = COLORS.completed
 	confirmTradeBtn.Text = "Done"
 	task.wait(2)
 	closeTrade()
-end)
-
--- Auto-dismiss request popup after 15 seconds
-task.spawn(function()
-	while true do
-		task.wait(1)
-		-- Could track a timer here if needed
-	end
 end)
