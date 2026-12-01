@@ -116,7 +116,9 @@ end)
 
 GetTutorialStateRemote.OnServerInvoke = function(player)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if not data or not data.tutorial or data.tutorial.completed then return { completed = true } end
+	-- Data may still be loading just after joining. Say so, and the client asks again.
+	if not data then return { loading = true } end
+	if not data.tutorial or data.tutorial.completed then return { completed = true } end
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
 	if not step then return { completed = true } end
 	return {
@@ -128,8 +130,13 @@ GetTutorialStateRemote.OnServerInvoke = function(player)
 end
 
 Players.PlayerAdded:Connect(function(player)
-	task.wait(3)
-	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	-- Wait for the player's data rather than guessing how long it takes to load
+	local data = nil
+	for _ = 1, 30 do
+		data = _G.PlayerData and _G.PlayerData.GetData(player)
+		if data or not player.Parent then break end
+		task.wait(1)
+	end
 	if not data or not data.tutorial then return end
 	if data.tutorial.completed then return end
 

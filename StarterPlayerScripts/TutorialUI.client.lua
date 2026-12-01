@@ -467,9 +467,16 @@ end)
 
 -- On join, check tutorial state and start if needed
 task.spawn(function()
-	task.wait(4)
-	local state = GetTutorialState:InvokeServer()
-	if state and not state.completed then
-		showStep(state)
+	task.wait(2)
+	for _ = 1, 20 do
+		local state = GetTutorialState:InvokeServer()
+		if state and state.loading then
+			task.wait(2)
+		else
+			if state and not state.completed and not isActive then
+				showStep(state)
+			end
+			break
+		end
 	end
 end)
