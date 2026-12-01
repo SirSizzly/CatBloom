@@ -297,8 +297,9 @@ task.spawn(function()
 		-- Wait for a quiet moment (between heartbeats)
 		task.wait(30)
 		local avgFrameTime = PerformanceMonitor.GetAverageFrameTime()
-		if avgFrameTime < 20 then -- Only if we have headroom
-			collectgarbage("step", 100)
+		-- Roblox does not allow manual garbage collection steps, so this only tracks memory
+		if avgFrameTime < 20 then
+			PerformanceMonitor.lastMemoryKb = gcinfo()
 		end
 	end
 end)
