@@ -407,7 +407,7 @@ _G.CatBloomDock.Achievements = function()
 end
 toggleBtn.Visible = false
 dockEvent.Event:Connect(function()
-	panelOpen = not panelOpen
+	panelOpen = not mainPanel.Visible
 	mainPanel.Visible = panelOpen
 	if panelOpen then
 		fetchData()

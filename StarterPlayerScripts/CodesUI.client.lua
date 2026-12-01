@@ -274,7 +274,7 @@ _G.CatBloomDock.Codes = function()
 end
 toggleButton.Visible = false
 dockEvent.Event:Connect(function()
-	panelOpen = not panelOpen
+	panelOpen = not mainPanel.Visible
 	mainPanel.Visible = panelOpen
 	if panelOpen then
 		-- Focus the input field

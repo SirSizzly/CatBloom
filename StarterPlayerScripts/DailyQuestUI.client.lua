@@ -368,7 +368,7 @@ _G.CatBloomDock.Quests = function()
 end
 toggleButton.Visible = false
 dockEvent.Event:Connect(function()
-	panelOpen = not panelOpen
+	panelOpen = not questPanel.Visible
 	questPanel.Visible = panelOpen
 	if panelOpen then
 		refreshQuestDisplay()

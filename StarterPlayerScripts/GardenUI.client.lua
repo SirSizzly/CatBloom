@@ -320,15 +320,17 @@ tabBar.Parent = inventoryPanel
 local tabLayout = Instance.new("UIListLayout")
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
 tabLayout.Padding = UDim.new(0, 4)
+tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Parent = tabBar
 
-local invTabs = { "Flowers", "Cats", "Butterflies", "Seeds", "Cosmetics", "Decor" }
-local activeTab = "Flowers"
+local invTabs = { "Seeds", "Flowers", "Cats", "Butterflies", "Decor", "Cosmetics" }
+local activeTab = "Seeds"
 
-for _, tabName in ipairs(invTabs) do
+for tabOrder, tabName in ipairs(invTabs) do
 	local tab = Instance.new("TextButton")
 	tab.Name = tabName .. "Tab"
-	tab.Size = UDim2.new(0, 54, 0, 28)
+	tab.Size = UDim2.new(0, 66, 0, 28)
+	tab.LayoutOrder = tabOrder
 	tab.BackgroundColor3 = tabName == activeTab and COLORS.accent or COLORS.panel
 	tab.Text = tabName
 	tab.TextColor3 = tabName == activeTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
@@ -598,19 +600,29 @@ collTabLayout.FillDirection = Enum.FillDirection.Horizontal
 collTabLayout.Padding = UDim.new(0, 4)
 collTabLayout.Parent = collTabBar
 
--- Create page tabs from CollectionBook.Pages
-for i, page in ipairs(CollectionBook.Pages) do
+-- Three pages. The server sends what is on each, so nothing is hard-coded here.
+local COLLECTION_PAGES = {
+	{ id = "flowers", name = "Flowers" },
+	{ id = "cats", name = "Cats" },
+	{ id = "butterflies", name = "Butterflies" },
+}
+local activeCollectionPage = "flowers"
+local collectionTabs = {}
+collTabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+for i, page in ipairs(COLLECTION_PAGES) do
 	local pageTab = Instance.new("TextButton")
 	pageTab.Name = page.id
-	pageTab.Size = UDim2.new(0, 80, 0, 26)
+	pageTab.LayoutOrder = i
+	pageTab.Size = UDim2.new(0, 96, 0, 26)
 	pageTab.BackgroundColor3 = i == 1 and COLORS.accent or COLORS.panel
 	pageTab.Text = page.name
 	pageTab.TextColor3 = i == 1 and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
-	pageTab.TextSize = 9
+	pageTab.TextSize = 11
 	pageTab.Font = Enum.Font.GothamBold
-	pageTab.TextWrapped = true
 	pageTab.ZIndex = 12
 	pageTab.Parent = collTabBar
+	collectionTabs[page.id] = pageTab
 
 	local pageTabCorner = Instance.new("UICorner")
 	pageTabCorner.CornerRadius = UDim.new(0, 6)
@@ -741,7 +753,7 @@ local function closeAllPanels()
 end
 
 local function togglePanel(panelName)
-	if activePanel == panelName then
+	if activePanel == panelName and panels[panelName] and panels[panelName].Visible then
 		closeAllPanels()
 	else
 		closeAllPanels()
@@ -756,6 +768,42 @@ local function togglePanel(panelName)
 	end
 end
 
+-- Fill the collection book from the server's record of what has been discovered
+local function refreshCollection()
+	for id, tab in pairs(collectionTabs) do
+		local active = id == activeCollectionPage
+		tab.BackgroundColor3 = active and COLORS.accent or COLORS.panel
+		tab.TextColor3 = active and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
+	end
+	local remote = Remotes:FindFirstChild("GetCollectionBook")
+	if not remote then
+		return
+	end
+	local ok, book = pcall(function()
+		return remote:InvokeServer()
+	end)
+	if not ok or type(book) ~= "table" or type(book.pages) ~= "table" then
+		return
+	end
+	overallProgressText.Text = (book.discovered or 0) .. " / " .. (book.total or 0) .. " discovered"
+	overallProgressFill.Size = UDim2.new((book.total or 0) > 0 and book.discovered / book.total or 0, 0, 1, 0)
+	for _, child in ipairs(collGrid:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	for order, entry in ipairs(book.pages[activeCollectionPage] or {}) do
+		createCollectionCard(entry, entry.discovered == true, order).Parent = collGrid
+	end
+end
+
+for id, tab in pairs(collectionTabs) do
+	tab.MouseButton1Click:Connect(function()
+		activeCollectionPage = id
+		refreshCollection()
+	end)
+end
+
 -- Connect bottom nav buttons
 local invBtn = bottomBar:FindFirstChild("InventoryBtn")
 if invBtn then
@@ -768,6 +816,9 @@ local collBtn = bottomBar:FindFirstChild("CollectionBtn")
 if collBtn then
 	collBtn.MouseButton1Click:Connect(function()
 		togglePanel("Collection")
+		if activePanel == "Collection" then
+			task.spawn(refreshCollection)
+		end
 		local tutorialRemote = Remotes:FindFirstChild("TutorialAction")
 		if tutorialRemote then
 			tutorialRemote:FireServer("opened_collection_book")

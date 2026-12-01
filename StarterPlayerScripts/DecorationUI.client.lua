@@ -543,7 +543,7 @@ dockEvent.Event:Connect(function()
 	if isPlacementMode then
 		return -- Do not toggle panel while placing
 	end
-	panelOpen = not panelOpen
+	panelOpen = not decoPanel.Visible
 	decoPanel.Visible = panelOpen
 	if panelOpen then
 		refreshItemGrid()

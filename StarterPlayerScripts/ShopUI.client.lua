@@ -91,12 +91,13 @@ tabBar.Parent = shopPanel
 local tabLayout = Instance.new("UIListLayout")
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
 tabLayout.Padding = UDim.new(0, 4)
+tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Parent = tabBar
 
 local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops" }
 local activeShopTab = "Seeds"
 
-for _, tabName in ipairs(shopTabs) do
+for tabOrder, tabName in ipairs(shopTabs) do
 	local tab = Instance.new("TextButton")
 	tab.Name = tabName .. "Tab"
 	tab.Size = UDim2.new(0, 62, 0, 28)
@@ -106,6 +107,7 @@ for _, tabName in ipairs(shopTabs) do
 	tab.TextSize = 10
 	tab.Font = Enum.Font.GothamBold
 	tab.ZIndex = 12
+	tab.LayoutOrder = tabOrder
 	tab.Parent = tabBar
 
 	local tCorner = Instance.new("UICorner")

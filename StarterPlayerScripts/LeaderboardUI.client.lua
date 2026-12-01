@@ -358,7 +358,7 @@ _G.CatBloomDock.Leaderboard = function()
 end
 toggleButton.Visible = false
 dockEvent.Event:Connect(function()
-	panelOpen = not panelOpen
+	panelOpen = not mainPanel.Visible
 	mainPanel.Visible = panelOpen
 	if panelOpen then
 		loadLeaderboard(currentCategory)

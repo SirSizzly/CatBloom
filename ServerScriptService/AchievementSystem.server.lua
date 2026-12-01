@@ -169,7 +169,16 @@ end
 ------------------------------------------------------------------------
 
 Players.PlayerAdded:Connect(function(player)
-	task.wait(3)
+	-- Wait for the player's data to load rather than guessing how long it takes
+	for _ = 1, 60 do
+		if (_G.PlayerData and _G.PlayerData.GetData(player)) or not player.Parent then
+			break
+		end
+		task.wait(0.5)
+	end
+	if not player.Parent then
+		return
+	end
 	fullScan(player)
 end)
 

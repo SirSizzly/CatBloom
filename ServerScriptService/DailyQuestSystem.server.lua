@@ -154,7 +154,11 @@ end
 
 GetQuestsRemote.OnServerInvoke = function(player)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if not data or not data.quests then return nil end
+	if not data then return nil end
+	if not data.quests or not data.quests.daily then
+		initializeQuests(player)
+	end
+	if not data.quests then return nil end
 	local q = data.quests
 	local nextMilestone = nil
 	for _, m in ipairs(QuestDatabase.StreakMilestones) do
@@ -213,7 +217,16 @@ ClaimQuestRewardRemote.OnServerInvoke = function(player, questId, isWeekly)
 end
 
 Players.PlayerAdded:Connect(function(player)
-	task.wait(2)
+	-- Wait for the player's data to load rather than guessing how long it takes
+	for _ = 1, 60 do
+		if (_G.PlayerData and _G.PlayerData.GetData(player)) or not player.Parent then
+			break
+		end
+		task.wait(0.5)
+	end
+	if not player.Parent then
+		return
+	end
 	initializeQuests(player)
 end)
 

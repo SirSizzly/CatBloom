@@ -23,10 +23,13 @@ local THEME = {
 
 -- Screens that manage their own layout and should be left alone
 local SKIP = {
-	GardenHUD = true, TutorialGui = true, NotificationGui = true, MuseumFade = true,
+	TutorialGui = true, NotificationGui = true, MuseumFade = true,
 	Chat = true, BubbleChat = true, Freecam = true, ButterflyCatchGui = true,
-	TouchGui = true, PlayerList = true,
+	TouchGui = true, PlayerList = true, SeedPickerGui = true,
 }
+-- Panels that stay where their script puts them (the decorating tray sits to
+-- one side so the garden stays visible while placing things)
+local SKIP_PANEL = { DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true }
 
 local BOLD_FONTS = {
 	[Enum.Font.GothamBold] = true, [Enum.Font.GothamBlack] = true, [Enum.Font.SourceSansBold] = true,
@@ -35,6 +38,9 @@ local BOLD_FONTS = {
 local BODY_FONTS = {
 	[Enum.Font.Gotham] = true, [Enum.Font.SourceSans] = true, [Enum.Font.Legacy] = true, [Enum.Font.Arial] = true,
 }
+
+local CENTER = UDim2.new(0.5, 0, 0.5, -24)
+local panels = {}   -- panel -> { screen = ScreenGui, shownBy = "Visible" or "Enabled" }
 
 local function styleText(item)
 	if BOLD_FONTS[item.Font] then
@@ -48,26 +54,81 @@ local function styleText(item)
 	end
 end
 
--- A panel is a top-level frame that was built to span most of the screen
-local function isBigPanel(frame)
-	return frame:IsA("Frame") and frame.Size.X.Scale >= 0.6 and frame.Size.Y.Scale + frame.Size.Y.Offset / 600 >= 0.35
+-- A panel is a top-level frame big enough to be a menu, however its size was written
+local function isPanel(frame)
+	if not frame:IsA("Frame") or SKIP_PANEL[frame.Name] then
+		return false
+	end
+	local size = frame.Size
+	local scaled = size.X.Scale >= 0.5 and size.Y.Scale >= 0.3
+	local fixed = size.X.Offset >= 240 and size.Y.Offset >= 180
+	return scaled or fixed
 end
 
-local function stylePanel(frame)
-	if frame:GetAttribute("Themed") then
+-- Room for a panel between the currency pills and the menu dock
+local function availableSize()
+	local camera = workspace.CurrentCamera
+	local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	return Vector2.new(math.max(view.X - 40, 240), math.max(view.Y - 190, 200))
+end
+
+local function fitPanel(frame)
+	local room = availableSize()
+	local size = frame.Size
+	if size.X.Scale > 0 or size.Y.Scale > 0 then
+		local limit = frame:FindFirstChild("ThemeLimit")
+		if limit then
+			limit.MaxSize = Vector2.new(math.min(THEME.maxPanelSize.X, room.X), math.min(THEME.maxPanelSize.Y, room.Y))
+		end
+	else
+		-- Built at a fixed pixel size: shrink the whole thing evenly if the screen is small
+		local scale = frame:FindFirstChild("ThemeScale")
+		if scale then
+			scale.Scale = math.min(1, room.X / size.X.Offset, room.Y / size.Y.Offset)
+		end
+	end
+end
+
+local function isShowing(frame)
+	local info = panels[frame]
+	return info ~= nil and frame.Visible and info.screen.Enabled
+end
+
+-- One menu at a time: opening one closes whichever was open
+local function closeOthers(opened)
+	for frame, info in pairs(panels) do
+		if frame ~= opened and isShowing(frame) then
+			if info.shownBy == "Enabled" then
+				info.screen.Enabled = false
+			else
+				frame.Visible = false
+			end
+		end
+	end
+end
+
+local function stylePanel(frame, screen)
+	if panels[frame] then
 		return
 	end
-	frame:SetAttribute("Themed", true)
+	panels[frame] = { screen = screen, shownBy = "Visible" }
 
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.new(0.5, 0, 0.5, -24)
+	frame.Position = CENTER
 	frame.BackgroundColor3 = THEME.panel
 	frame.BackgroundTransparency = 0
 	frame.BorderSizePixel = 0
 
-	local limit = frame:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
-	limit.MaxSize = THEME.maxPanelSize
-	limit.Parent = frame
+	if frame.Size.X.Scale > 0 or frame.Size.Y.Scale > 0 then
+		local limit = Instance.new("UISizeConstraint")
+		limit.Name = "ThemeLimit"
+		limit.Parent = frame
+	else
+		local scale = Instance.new("UIScale")
+		scale.Name = "ThemeScale"
+		scale.Parent = frame
+	end
+	fitPanel(frame)
 
 	local corner = frame:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	corner.CornerRadius = THEME.corner
@@ -81,9 +142,21 @@ local function stylePanel(frame)
 
 	-- Scripts that slide their panel in would drag it back off center
 	frame:GetPropertyChangedSignal("Position"):Connect(function()
-		local target = UDim2.new(0.5, 0, 0.5, -24)
-		if frame.Position ~= target then
-			frame.Position = target
+		if frame.Position ~= CENTER then
+			frame.Position = CENTER
+		end
+	end)
+
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if isShowing(frame) then
+			panels[frame].shownBy = "Visible"
+			closeOthers(frame)
+		end
+	end)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if isShowing(frame) then
+			panels[frame].shownBy = "Enabled"
+			closeOthers(frame)
 		end
 	end)
 end
@@ -99,8 +172,8 @@ local function watchScreen(screen)
 		return
 	end
 	local function checkChild(child)
-		if isBigPanel(child) then
-			stylePanel(child)
+		if isPanel(child) then
+			stylePanel(child, screen)
 		end
 	end
 	for _, child in ipairs(screen:GetChildren()) do
@@ -118,11 +191,28 @@ for _, screen in ipairs(playerGui:GetChildren()) do
 end
 playerGui.ChildAdded:Connect(watchScreen)
 
--- The HUD and tutorial keep their layout but share the fonts
-for _, name in ipairs({ "GardenHUD", "TutorialGui", "NotificationGui" }) do
+-- Refit every panel when the window or the phone's orientation changes
+local function refitAll()
+	for frame in pairs(panels) do
+		if frame.Parent then
+			fitPanel(frame)
+		end
+	end
+end
+local camera = workspace.CurrentCamera
+if camera then
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(refitAll)
+end
+
+-- The tutorial and notifications keep their layout but share the fonts.
+-- The tutorial box sits behind menus so it never covers what the player opened.
+for _, name in ipairs({ "TutorialGui", "NotificationGui" }) do
 	task.spawn(function()
 		local screen = playerGui:WaitForChild(name, 20)
 		if screen then
+			if name == "TutorialGui" then
+				screen.DisplayOrder = -1
+			end
 			for _, item in ipairs(screen:GetDescendants()) do
 				styleItem(item)
 			end
