@@ -82,7 +82,6 @@ local function refreshLandSign(lot, maxPlots, player)
 	local lotCfg = WorldConfig.Lot
 	local prompt = sign:FindFirstChildOfClass("ProximityPrompt")
 	local label = sign:FindFirstChild("Label", true)
-	local nextRow = math.floor(maxPlots / lotCfg.GridColumns) + 1
 	local data = player and _G.PlayerData and _G.PlayerData.GetData(player)
 	local landRows = data and data.garden and data.garden.landRows or 0
 	local price = lotCfg.LandRowPrices[landRows + 1]
@@ -101,23 +100,46 @@ local function refreshLandSign(lot, maxPlots, player)
 		return
 	end
 
-	local rowZ = WorldConfig.GetPlotLocalPosition((nextRow - 1) * lotCfg.GridColumns + 1).Z
+	-- Just inside the back hedge, where the wild land begins
+	local signZ = WorldConfig.GetGardenBackZ(maxPlots) - 2.2
 	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
-	sign.CFrame = base * CFrame.new(-17.5, 3.4, rowZ - 2)
+	sign.CFrame = base * CFrame.new(-16.5, 3.4, signZ)
 	local post = lot:FindFirstChild("LandSignPost")
 	if post then
-		post.CFrame = base * CFrame.new(-17.5, 1.5, rowZ - 1.6) * CFrame.Angles(0, 0, math.rad(90))
+		post.CFrame = base * CFrame.new(-16.5, 1.5, signZ + 0.4) * CFrame.Angles(0, 0, math.rad(90))
 	end
 	if label then
 		if price then
 			label.Text = "Clear this land\n" .. price .. " Petals"
 		else
-			label.Text = "More land with the\nExpanded Garden pass"
+			label.Text = "Your garden is\nfully grown"
 		end
 	end
 	if prompt and price then
 		prompt.ObjectText = "Wild land"
 		prompt.ActionText = "Clear for " .. price .. " Petals"
+	end
+end
+
+-- The hedges wrap only the land the owner has, and move out as they buy more
+local function shapeLot(lot, maxPlots)
+	local fence = lot:FindFirstChild("Fence")
+	if not fence then
+		return
+	end
+	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+	local width = WorldConfig.Lot.Width
+	local backZ = WorldConfig.GetGardenBackZ(maxPlots)
+	local sideIndex = 0
+	for _, piece in ipairs(fence:GetChildren()) do
+		if piece.Name == "HedgeBack" then
+			piece.CFrame = base * CFrame.new(0, piece.Size.Y / 2, backZ + 0.8)
+		elseif piece.Name == "HedgeSide" then
+			sideIndex = sideIndex + 1
+			local side = sideIndex == 1 and -1 or 1
+			piece.Size = Vector3.new(piece.Size.X, piece.Size.Y, backZ + 1.6)
+			piece.CFrame = base * CFrame.new(side * (width / 2 - 0.8), piece.Size.Y / 2, (backZ + 1.6) / 2)
+		end
 	end
 end
 
@@ -146,6 +168,7 @@ local function refreshPlots(lot, maxPlots, player)
 			setGroupVisible(decor:FindFirstChild("WildRow_" .. row), not unlocked)
 		end
 	end
+	shapeLot(lot, maxPlots)
 	refreshLandSign(lot, maxPlots, player)
 end
 
@@ -232,7 +255,7 @@ local function onLandPrompt(lot, player)
 	data.garden = data.garden or {}
 	local landRows = data.garden.landRows or 0
 	local price = WorldConfig.Lot.LandRowPrices[landRows + 1]
-	if not price then
+	if not price or getMaxPlots(player) >= WorldConfig.Lot.ExpandedPlots then
 		return
 	end
 	local petals = _G.PlayerData.GetCurrency(player, "petals") or 0

@@ -301,6 +301,19 @@ local function wedge(parent, name, size, cframe, material, color)
 	return p
 end
 
+-- Doors open with a prompt so nobody is whisked away by brushing against one
+local function doorPrompt(portal, actionText, objectText)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "DoorPrompt"
+	prompt.ActionText = actionText
+	prompt.ObjectText = objectText
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = portal
+	return prompt
+end
+
 -- A log lying on the ground. Runs along X unless alongZ is set.
 local function logPiece(parent, length, diameter, cframe, alongZ)
 	local turn = alongZ and CFrame.Angles(0, math.rad(90), 0) or CFrame.new()
@@ -326,9 +339,10 @@ local function buildLot(lotIndex)
 	-- Border: hedges on three sides, a white picket fence along the street
 	local fence = folder(lot, "Fence")
 	local hedgeH = 2.6
-	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, d - 0.8), Enum.Material.Grass, C.hedge)
+	local backZ = Config.GetGardenBackZ(lotCfg.BasePlots)
+	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, backZ + 0.8), Enum.Material.Grass, C.hedge)
 	for _, side in ipairs({ -1, 1 }) do
-		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, d - 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, d / 2 - 0.8),
+		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, backZ + 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, (backZ + 1.6) / 2),
 			Enum.Material.Grass, C.hedge)
 	end
 	local gateX, gateHalf = -9, 3
@@ -400,6 +414,7 @@ local function buildLot(lotIndex)
 	local portal = part(door, "Portal", Vector3.new(3.4, 6.6, 0.8), hc * CFrame.new(0, 3.9, frontZ - 0.8), Enum.Material.SmoothPlastic,
 		C.lavender, { Transparency = 1, CanCollide = false })
 	portal:SetAttribute("PortalType", "LotMuseum")
+	doorPrompt(portal, "Go inside", "Museum")
 	CollectionService:AddTag(portal, Config.Tags.Portal)
 
 	-- Paths: flagstones from the gate to the door, stepping stones around to the garden
@@ -484,7 +499,7 @@ local function buildLot(lotIndex)
 	-- "Clear this land" sign. GardenLotManager moves it beside the next row for sale.
 	local landZ = Config.GetPlotLocalPosition(lotCfg.BasePlots + 1).Z
 	pillar(lot, "LandSignPost", 0.45, 3, base * CFrame.new(-17.5, 1.5, landZ - 1.6), Enum.Material.Wood, C.darkWood).Transparency = 1
-	local landSign = part(lot, "LandSign", Vector3.new(6, 2.4, 0.3), base * CFrame.new(-17.5, 3.4, landZ - 2), Enum.Material.WoodPlanks, C.cream,
+	local landSign = part(lot, "LandSign", Vector3.new(6, 2.4, 0.3), base * CFrame.new(-16.5, 3.4, landZ - 2), Enum.Material.WoodPlanks, C.cream,
 		{ CanCollide = false, Transparency = 1 })
 	local landLabel = label(landSign, Enum.NormalId.Front, "Clear this land")
 	landLabel.Visible = false
@@ -654,6 +669,8 @@ part(museum, "DoorBacking", Vector3.new(20, doorHeight, 0.5), museumCF * CFrame.
 local museumPortal = part(museum, "EntrancePortal", Vector3.new(19, doorHeight - 0.4, 1), museumCF * CFrame.new(0, podium + doorHeight / 2, wallZ),
 	Enum.Material.Neon, C.lavender, { Transparency = 0.55, CanCollide = false })
 museumPortal:SetAttribute("PortalType", "MuseumEntrance")
+museumPortal.Transparency = 0.8
+doorPrompt(museumPortal, "Go inside", "Your Museum").MaxActivationDistance = 16
 CollectionService:AddTag(museumPortal, Config.Tags.Portal)
 
 for _, side in ipairs({ -1, 1 }) do
@@ -775,6 +792,8 @@ label(exitLintel, Enum.NormalId.Front, "Exit to Garden Street")
 local exitPortal = part(interior, "ExitPortal", Vector3.new(10.8, 13, 0.8), exitCF * CFrame.new(0, 6.5, 0), Enum.Material.Neon,
 	C.lavender, { Transparency = 0.55, CanCollide = false })
 exitPortal:SetAttribute("PortalType", "MuseumExit")
+exitPortal.Transparency = 0.8
+doorPrompt(exitPortal, "Leave", "Garden Street").MaxActivationDistance = 14
 CollectionService:AddTag(exitPortal, Config.Tags.Portal)
 
 ------------------------------------------------------------------------
@@ -823,7 +842,6 @@ colorCorrection.Parent = Lighting
 -- stands at the shop counter. Each faces along the -Z of the CFrame given.
 ------------------------------------------------------------------------
 local npcFolder = folder(World, "NPCs")
-local SKIN = Color3.fromRGB(246, 214, 186)
 local DARK = Color3.fromRGB(60, 48, 44)
 
 -- A part drawn as an ellipsoid, for round bodies that are not perfect spheres
@@ -892,38 +910,64 @@ local function buildOwl(name, displayName, cf)
 	return m
 end
 
-local function buildNpc(name, displayName, cf, style)
-	if style.look == "owl" then
-		return buildOwl(name, displayName, cf)
-	end
+-- Poppy the shopkeeper: a marmalade cat in a straw sun hat and a seed apron
+local function buildCatKeeper(name, displayName, cf)
 	local m = model(npcFolder, name)
 	local soft = { CanCollide = false }
 	local plastic = Enum.Material.SmoothPlastic
-	part(m, "Feet", Vector3.new(2.2, 0.5, 1.6), cf * CFrame.new(0, 0.25, 0), plastic, DARK, soft)
-	pillar(m, "Body", 2.6, 3, cf * CFrame.new(0, 2, 0), plastic, style.coat)
+	local fur = Color3.fromRGB(240, 170, 96)
+	local stripe = Color3.fromRGB(214, 132, 66)
+	local cream = Color3.fromRGB(252, 240, 220)
+
+	part(m, "Collider", Vector3.new(3, 5.6, 2.6), cf * CFrame.new(0, 2.8, 0), plastic, fur, { Transparency = 1 })
+	egg(m, "Body", Vector3.new(3, 3.6, 2.6), cf * CFrame.new(0, 2, 0), fur)
+	egg(m, "Chest", Vector3.new(1.8, 2, 0.8), cf * CFrame.new(0, 2.6, -1.05), cream)
+	part(m, "Apron", Vector3.new(2.2, 1.9, 0.25), cf * CFrame.new(0, 1.5, -1.3), Enum.Material.Fabric, C.leafLight, soft)
+	part(m, "ApronPocket", Vector3.new(1.1, 0.7, 0.15), cf * CFrame.new(0, 1.3, -1.46), Enum.Material.Fabric, C.cream, soft)
+	egg(m, "Tail", Vector3.new(0.7, 2.6, 0.7), cf * CFrame.new(1.2, 1.9, 1.5) * CFrame.Angles(math.rad(-30), 0, math.rad(-20)), stripe)
 	for _, side in ipairs({ -1, 1 }) do
-		ball(m, "Hand", 1, cf * CFrame.new(side * 1.55, 2.4, -0.2), plastic, style.coat, soft)
-		ball(m, "Eye", 0.34, cf * CFrame.new(side * 0.52, 4.7, -1.2), plastic, DARK, soft)
-		ball(m, "Cheek", 0.44, cf * CFrame.new(side * 0.9, 4.25, -1.02), plastic, C.blossom, soft)
+		egg(m, "Paw", Vector3.new(0.9, 1.6, 0.9), cf * CFrame.new(side * 1.45, 2.4, -0.5) * CFrame.Angles(math.rad(25), 0, 0), fur)
+		egg(m, "Foot", Vector3.new(1.1, 0.6, 1.4), cf * CFrame.new(side * 0.75, 0.3, -0.6), cream)
+		-- Pointed ears poking through the hat brim
+		wedge(m, "Ear", Vector3.new(0.5, 1.1, 0.9), cf * CFrame.new(side * 0.95, 6.35, 0) * CFrame.Angles(0, math.rad(side * 90), 0),
+			plastic, stripe).CanCollide = false
+		ball(m, "Eye", 0.42, cf * CFrame.new(side * 0.6, 5, -1.28), plastic, Color3.fromRGB(70, 110, 70), soft)
+		ball(m, "Shine", 0.15, cf * CFrame.new(side * 0.6 - 0.1, 5.1, -1.46), plastic, Color3.new(1, 1, 1), soft)
+		egg(m, "Cheek", Vector3.new(1, 0.8, 0.6), cf * CFrame.new(side * 0.45, 4.45, -1.25), cream)
+		for k = -1, 1, 2 do
+			part(m, "Whisker", Vector3.new(1.1, 0.05, 0.05), cf * CFrame.new(side * 1.25, 4.5 + k * 0.12, -1.2) * CFrame.Angles(0, 0, math.rad(side * k * 8)),
+				plastic, cream, soft)
+		end
 	end
-	local head = ball(m, "Head", 2.7, cf * CFrame.new(0, 4.6, 0), plastic, SKIN, soft)
+	ball(m, "Nose", 0.26, cf * CFrame.new(0, 4.66, -1.5), plastic, C.blossom, soft)
+	for _, sx in ipairs({ -0.5, 0, 0.5 }) do
+		part(m, "Stripe", Vector3.new(0.22, 0.12, 0.9), cf * CFrame.new(sx, 6.02 - math.abs(sx) * 0.2, -0.5), plastic, stripe, soft)
+	end
+	pillar(m, "HatBrim", 4.2, 0.2, cf * CFrame.new(0, 6.15, 0.2), plastic, C.sunny)
+	pillar(m, "HatCrown", 2.2, 0.9, cf * CFrame.new(0, 6.6, 0.2), plastic, C.sunny)
+	pillar(m, "HatBand", 2.3, 0.3, cf * CFrame.new(0, 6.4, 0.2), plastic, C.blossom)
+	local head = ball(m, "Head", 2.9, cf * CFrame.new(0, 4.9, 0), plastic, fur, soft)
 	m.PrimaryPart = head
-	pillar(m, "HatBrim", 4, 0.25, cf * CFrame.new(0, 5.7, 0), plastic, C.sunny)
-	pillar(m, "HatCrown", 2.2, 1, cf * CFrame.new(0, 6.2, 0), plastic, C.sunny)
-	part(m, "Apron", Vector3.new(1.8, 1.9, 0.2), cf * CFrame.new(0, 1.9, -1.28), Enum.Material.Fabric, C.cream, soft)
 	nameTag(head, displayName)
 	return m
 end
 
+local function buildNpc(name, displayName, cf, style)
+	if style.look == "owl" then
+		return buildOwl(name, displayName, cf)
+	end
+	return buildCatKeeper(name, displayName, cf)
+end
+
 local curatorStyle = { look = "owl" }
-local shopStyle = { look = "shopkeeper", coat = C.leafLight }
+local shopStyle = { look = "cat" }
 local turnAround = CFrame.Angles(0, math.pi, 0)
 -- Beside the path out of the spawn plaza, looking back at new arrivals
-local curator = buildNpc("Curator", "Curator", CFrame.new(Config.Spawn.Position + Vector3.new(11, 0.2, 7)) * CFrame.Angles(0, math.rad(90), 0),
+local curator = buildNpc("Curator", "Curator Bloom", CFrame.new(Config.Spawn.Position + Vector3.new(11, 0.2, 7)) * CFrame.Angles(0, math.rad(90), 0),
 	curatorStyle)
-buildNpc("CuratorAtDesk", "Curator", iCF * CFrame.new(0, 1, -3.5) * turnAround, curatorStyle)
-buildNpc("CuratorAtMuseum", "Curator", museumCF * CFrame.new(13, podium, wallZ + 5) * turnAround, curatorStyle)
-local shopkeeper = buildNpc("Shopkeeper", "Shopkeeper", shopCF * CFrame.new(0, 1, -6.5) * turnAround, shopStyle)
+buildNpc("CuratorAtDesk", "Curator Bloom", iCF * CFrame.new(0, 1, -3.5) * turnAround, curatorStyle)
+buildNpc("CuratorAtMuseum", "Curator Bloom", museumCF * CFrame.new(13, podium, wallZ + 5) * turnAround, curatorStyle)
+local shopkeeper = buildNpc("Shopkeeper", "Poppy the Shopkeeper", shopCF * CFrame.new(0, 1, -6.5) * turnAround, shopStyle)
 
 -- Copies for dialogue portraits, kept in ReplicatedStorage so every client has them
 local oldPortraits = ReplicatedStorage:FindFirstChild("NPCPortraits")

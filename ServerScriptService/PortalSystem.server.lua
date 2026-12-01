@@ -173,6 +173,18 @@ local function hookPortal(portal)
 	if not portal:IsA("BasePart") or connections[portal] then
 		return
 	end
+	-- A door with a prompt opens when the player chooses to, not when they brush past it
+	local prompt = portal:FindFirstChildOfClass("ProximityPrompt")
+	if prompt then
+		connections[portal] = prompt.Triggered:Connect(function(player)
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root then
+				onPortalTouched(portal, root)
+			end
+		end)
+		return
+	end
 	connections[portal] = portal.Touched:Connect(function(hit)
 		onPortalTouched(portal, hit)
 	end)

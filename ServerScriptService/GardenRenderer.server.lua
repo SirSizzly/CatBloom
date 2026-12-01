@@ -64,7 +64,10 @@ end
 
 -- Clone of the generated mesh, anchored and non-solid, standing on the plot
 local function placeMesh(parent, flower, base, scale)
-	local template = flower.meshName and ServerStorage:FindFirstChild(flower.meshName)
+	-- Generated meshes live in ReplicatedStorage.Assets so the museum displays can use them too
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	local template = flower.meshName
+		and ((assets and assets:FindFirstChild(flower.meshName)) or ServerStorage:FindFirstChild(flower.meshName))
 	if not template then
 		return false
 	end

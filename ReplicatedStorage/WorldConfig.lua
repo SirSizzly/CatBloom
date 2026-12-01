@@ -30,14 +30,15 @@ WorldConfig.Lot = {
 	Count = 8,
 	CentersX = { -100, -48, 48, 100 },
 	Width = 44,
-	Depth = 66,
+	Depth = 96,
 	FrontSetback = 12,       -- Street center line to the front edge of a lot
 
 	GridColumns = 4,         -- Plots per row. Slot numbers run left to right, front to back.
 	BasePlots = 8,           -- Two rows to start
-	LandRowPrices = { 500, 2000 },  -- Petals for each extra row of land the player clears
-	PassPlots = 8,           -- Two more rows with the Expanded Garden pass
-	ExpandedPlots = 24,      -- The most plots a lot can ever hold
+	-- Petals for each extra row of land the player clears. The garden grows one row at a time.
+	LandRowPrices = { 500, 2000, 6000, 15000, 35000, 75000, 150000, 300000 },
+	PassPlots = 8,           -- The Expanded Garden pass gives two rows straight away
+	ExpandedPlots = 40,      -- The most plots a lot can ever hold (10 rows)
 	PlotSize = 5.5,
 	PlotSpacing = 7,
 	FirstRowOffset = 26,     -- Lot front edge to the center of the first plot row (the cottage sits in front)
@@ -104,12 +105,19 @@ end
 -- Petals, plus the rows that come with the Expanded Garden pass
 function WorldConfig.GetMaxPlots(landRows, hasExpandedPass)
 	local lot = WorldConfig.Lot
-	local rows = math.clamp(landRows or 0, 0, #lot.LandRowPrices)
-	local total = lot.BasePlots + rows * lot.GridColumns
+	local total = lot.BasePlots + math.max(landRows or 0, 0) * lot.GridColumns
 	if hasExpandedPass then
 		total = total + lot.PassPlots
 	end
 	return math.min(total, lot.ExpandedPlots)
+end
+
+-- Distance from the lot's front edge to the back of the last row a player owns.
+-- The hedge is drawn here, so the garden is only as big as the land owned.
+function WorldConfig.GetGardenBackZ(maxPlots)
+	local lot = WorldConfig.Lot
+	local rows = math.max(1, math.ceil(maxPlots / lot.GridColumns))
+	return lot.FirstRowOffset + (rows - 1) * lot.PlotSpacing + lot.PlotSize / 2 + 2
 end
 
 -- Position of a plot inside its lot, in lot space
