@@ -826,29 +826,16 @@ local npcFolder = folder(World, "NPCs")
 local SKIN = Color3.fromRGB(246, 214, 186)
 local DARK = Color3.fromRGB(60, 48, 44)
 
-local function buildNpc(name, displayName, cf, style)
-	local m = model(npcFolder, name)
-	local soft = { CanCollide = false }
-	local plastic = Enum.Material.SmoothPlastic
-	part(m, "Feet", Vector3.new(2.2, 0.5, 1.6), cf * CFrame.new(0, 0.25, 0), plastic, DARK, soft)
-	pillar(m, "Body", 2.6, 3, cf * CFrame.new(0, 2, 0), plastic, style.coat)
-	for _, side in ipairs({ -1, 1 }) do
-		ball(m, "Hand", 1, cf * CFrame.new(side * 1.55, 2.4, -0.2), plastic, style.coat, soft)
-		ball(m, "Eye", 0.34, cf * CFrame.new(side * 0.52, 4.7, -1.2), plastic, DARK, soft)
-		ball(m, "Cheek", 0.44, cf * CFrame.new(side * 0.9, 4.25, -1.02), plastic, C.blossom, soft)
-	end
-	local head = ball(m, "Head", 2.7, cf * CFrame.new(0, 4.6, 0), plastic, SKIN, soft)
-	m.PrimaryPart = head
-	if style.look == "curator" then
-		ball(m, "Hair", 2.7, cf * CFrame.new(0, 5.05, 0.6), plastic, Color3.fromRGB(214, 210, 220), soft)
-		ball(m, "Bun", 1.2, cf * CFrame.new(0, 6.3, 0.5), plastic, Color3.fromRGB(214, 210, 220), soft)
-		part(m, "Glasses", Vector3.new(1.9, 0.14, 0.1), cf * CFrame.new(0, 4.72, -1.36), plastic, C.sunny, soft)
-		part(m, "Scarf", Vector3.new(2.2, 0.5, 2.2), cf * CFrame.new(0, 3.5, 0), Enum.Material.Fabric, C.cream, soft)
-	else
-		pillar(m, "HatBrim", 4, 0.25, cf * CFrame.new(0, 5.7, 0), plastic, C.sunny)
-		pillar(m, "HatCrown", 2.2, 1, cf * CFrame.new(0, 6.2, 0), plastic, C.sunny)
-		part(m, "Apron", Vector3.new(1.8, 1.9, 0.2), cf * CFrame.new(0, 1.9, -1.28), Enum.Material.Fabric, C.cream, soft)
-	end
+-- A part drawn as an ellipsoid, for round bodies that are not perfect spheres
+local function egg(parent, name, size, cframe, color)
+	local p = part(parent, name, size, cframe, Enum.Material.SmoothPlastic, color, { CanCollide = false })
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
+local function nameTag(head, displayName)
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
 	tag.Size = UDim2.fromOffset(160, 30)
@@ -864,10 +851,71 @@ local function buildNpc(name, displayName, cf, style)
 	text.TextScaled = true
 	text.Font = Enum.Font.FredokaOne
 	text.Parent = tag
+end
+
+-- The Curator is a round, bespectacled owl in a little bow tie
+local function buildOwl(name, displayName, cf)
+	local m = model(npcFolder, name)
+	local soft = { CanCollide = false }
+	local plastic = Enum.Material.SmoothPlastic
+	local feather = Color3.fromRGB(150, 112, 84)
+	local featherDark = Color3.fromRGB(118, 86, 64)
+	local belly = Color3.fromRGB(246, 232, 206)
+	local beak = Color3.fromRGB(240, 170, 80)
+
+	-- Unseen block so players cannot walk through her
+	part(m, "Collider", Vector3.new(3, 5.6, 2.6), cf * CFrame.new(0, 2.8, 0), plastic, feather, { Transparency = 1 })
+	egg(m, "Body", Vector3.new(3.6, 4, 3.2), cf * CFrame.new(0, 2.2, 0), feather)
+	egg(m, "Belly", Vector3.new(2.6, 3, 1.2), cf * CFrame.new(0, 2, -1.15), belly)
+	for _, side in ipairs({ -1, 1 }) do
+		egg(m, "Wing", Vector3.new(1, 2.8, 2.2), cf * CFrame.new(side * 1.75, 2.3, 0.1) * CFrame.Angles(0, 0, math.rad(side * 10)), featherDark)
+		egg(m, "Foot", Vector3.new(1, 0.5, 1.4), cf * CFrame.new(side * 0.7, 0.25, -0.7), beak)
+		-- Ear tufts
+		part(m, "Tuft", Vector3.new(0.5, 1.2, 0.5), cf * CFrame.new(side * 1.05, 6.2, 0) * CFrame.Angles(0, 0, math.rad(side * -24)),
+			plastic, featherDark, soft)
+		-- Big round eyes behind gold spectacles
+		egg(m, "EyeDisc", Vector3.new(1.3, 1.3, 0.5), cf * CFrame.new(side * 0.68, 5.05, -1.3), belly)
+		ball(m, "Pupil", 0.5, cf * CFrame.new(side * 0.68, 5.05, -1.5), plastic, DARK, soft)
+		ball(m, "Shine", 0.18, cf * CFrame.new(side * 0.68 - 0.12, 5.2, -1.72), plastic, Color3.new(1, 1, 1), soft)
+		part(m, "LensTop", Vector3.new(1.4, 0.1, 0.1), cf * CFrame.new(side * 0.68, 5.72, -1.6), plastic, C.sunny, soft)
+		part(m, "LensBottom", Vector3.new(1.4, 0.1, 0.1), cf * CFrame.new(side * 0.68, 4.38, -1.6), plastic, C.sunny, soft)
+		part(m, "LensSide", Vector3.new(0.1, 1.44, 0.1), cf * CFrame.new(side * 1.38, 5.05, -1.6), plastic, C.sunny, soft)
+		-- Bow tie halves
+		egg(m, "BowTie", Vector3.new(0.9, 0.7, 0.4), cf * CFrame.new(side * 0.5, 3.75, -1.5), C.lavender)
+	end
+	part(m, "Bridge", Vector3.new(0.3, 0.1, 0.1), cf * CFrame.new(0, 5.2, -1.6), plastic, C.sunny, soft)
+	ball(m, "BowKnot", 0.4, cf * CFrame.new(0, 3.75, -1.6), plastic, Color3.fromRGB(170, 148, 210), soft)
+	egg(m, "Beak", Vector3.new(0.5, 0.7, 0.7), cf * CFrame.new(0, 4.55, -1.5), beak)
+	local head = ball(m, "Head", 3, cf * CFrame.new(0, 5, 0), plastic, feather, soft)
+	m.PrimaryPart = head
+	nameTag(head, displayName)
 	return m
 end
 
-local curatorStyle = { look = "curator", coat = C.lavender }
+local function buildNpc(name, displayName, cf, style)
+	if style.look == "owl" then
+		return buildOwl(name, displayName, cf)
+	end
+	local m = model(npcFolder, name)
+	local soft = { CanCollide = false }
+	local plastic = Enum.Material.SmoothPlastic
+	part(m, "Feet", Vector3.new(2.2, 0.5, 1.6), cf * CFrame.new(0, 0.25, 0), plastic, DARK, soft)
+	pillar(m, "Body", 2.6, 3, cf * CFrame.new(0, 2, 0), plastic, style.coat)
+	for _, side in ipairs({ -1, 1 }) do
+		ball(m, "Hand", 1, cf * CFrame.new(side * 1.55, 2.4, -0.2), plastic, style.coat, soft)
+		ball(m, "Eye", 0.34, cf * CFrame.new(side * 0.52, 4.7, -1.2), plastic, DARK, soft)
+		ball(m, "Cheek", 0.44, cf * CFrame.new(side * 0.9, 4.25, -1.02), plastic, C.blossom, soft)
+	end
+	local head = ball(m, "Head", 2.7, cf * CFrame.new(0, 4.6, 0), plastic, SKIN, soft)
+	m.PrimaryPart = head
+	pillar(m, "HatBrim", 4, 0.25, cf * CFrame.new(0, 5.7, 0), plastic, C.sunny)
+	pillar(m, "HatCrown", 2.2, 1, cf * CFrame.new(0, 6.2, 0), plastic, C.sunny)
+	part(m, "Apron", Vector3.new(1.8, 1.9, 0.2), cf * CFrame.new(0, 1.9, -1.28), Enum.Material.Fabric, C.cream, soft)
+	nameTag(head, displayName)
+	return m
+end
+
+local curatorStyle = { look = "owl" }
 local shopStyle = { look = "shopkeeper", coat = C.leafLight }
 local turnAround = CFrame.Angles(0, math.pi, 0)
 -- Beside the path out of the spawn plaza, looking back at new arrivals
