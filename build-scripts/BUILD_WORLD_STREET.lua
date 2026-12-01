@@ -878,34 +878,50 @@ local function buildOwl(name, displayName, cf)
 	local m = model(npcFolder, name)
 	local soft = { CanCollide = false }
 	local plastic = Enum.Material.SmoothPlastic
-	local feather = Color3.fromRGB(150, 112, 84)
-	local featherDark = Color3.fromRGB(118, 86, 64)
-	local belly = Color3.fromRGB(246, 232, 206)
-	local beak = Color3.fromRGB(240, 170, 80)
+	local feather = Color3.fromRGB(156, 118, 90)
+	local featherDark = Color3.fromRGB(120, 88, 66)
+	local face = Color3.fromRGB(222, 190, 152)
+	local belly = Color3.fromRGB(248, 236, 212)
+	local beak = Color3.fromRGB(242, 172, 84)
+	local gold = Color3.fromRGB(232, 190, 92)
+	-- A flat disc facing forward (cylinders lie along X, so turn them to face -Z)
+	local function disc(discName, diameter, thickness, at, color, material)
+		return part(m, discName, Vector3.new(thickness, diameter, diameter), at * CFrame.Angles(0, math.rad(90), 0),
+			material or plastic, color, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+	end
 
 	-- Unseen block so players cannot walk through her
 	part(m, "Collider", Vector3.new(3, 5.6, 2.6), cf * CFrame.new(0, 2.8, 0), plastic, feather, { Transparency = 1 })
 	egg(m, "Body", Vector3.new(3.6, 4, 3.2), cf * CFrame.new(0, 2.2, 0), feather)
 	egg(m, "Belly", Vector3.new(2.6, 3, 1.2), cf * CFrame.new(0, 2, -1.15), belly)
+	egg(m, "Tail", Vector3.new(1.5, 0.5, 1.7), cf * CFrame.new(0, 0.7, 1.5), featherDark)
+	-- Little feather marks down the chest
+	for _, mark in ipairs({ { -0.5, 2.7 }, { 0.5, 2.7 }, { 0, 2.2 }, { -0.5, 1.7 }, { 0.5, 1.7 } }) do
+		egg(m, "ChestMark", Vector3.new(0.5, 0.3, 0.16), cf * CFrame.new(mark[1], mark[2], -1.72 + math.abs(mark[2] - 2.2) * 0.1), face)
+	end
 	for _, side in ipairs({ -1, 1 }) do
 		egg(m, "Wing", Vector3.new(1, 2.8, 2.2), cf * CFrame.new(side * 1.75, 2.3, 0.1) * CFrame.Angles(0, 0, math.rad(side * 10)), featherDark)
 		egg(m, "Foot", Vector3.new(1, 0.5, 1.4), cf * CFrame.new(side * 0.7, 0.25, -0.7), beak)
-		-- Ear tufts
-		part(m, "Tuft", Vector3.new(0.5, 1.2, 0.5), cf * CFrame.new(side * 1.05, 6.2, 0) * CFrame.Angles(0, 0, math.rad(side * -24)),
-			plastic, featherDark, soft)
-		-- Big round eyes behind gold spectacles
-		egg(m, "EyeDisc", Vector3.new(1.3, 1.3, 0.5), cf * CFrame.new(side * 0.68, 5.05, -1.3), belly)
-		ball(m, "Pupil", 0.5, cf * CFrame.new(side * 0.68, 5.05, -1.5), plastic, DARK, soft)
-		ball(m, "Shine", 0.18, cf * CFrame.new(side * 0.68 - 0.12, 5.2, -1.72), plastic, Color3.new(1, 1, 1), soft)
-		part(m, "LensTop", Vector3.new(1.4, 0.1, 0.1), cf * CFrame.new(side * 0.68, 5.72, -1.6), plastic, C.sunny, soft)
-		part(m, "LensBottom", Vector3.new(1.4, 0.1, 0.1), cf * CFrame.new(side * 0.68, 4.38, -1.6), plastic, C.sunny, soft)
-		part(m, "LensSide", Vector3.new(0.1, 1.44, 0.1), cf * CFrame.new(side * 1.38, 5.05, -1.6), plastic, C.sunny, soft)
+		-- Feathered ear tufts sweeping up and out
+		egg(m, "Tuft", Vector3.new(0.6, 1.5, 0.6), cf * CFrame.new(side * 1.1, 6.25, 0) * CFrame.Angles(0, 0, math.rad(side * -28)), featherDark)
+		-- Pale face discs, then round gold spectacles around big bright eyes
+		egg(m, "FaceDisc", Vector3.new(1.9, 1.9, 0.5), cf * CFrame.new(side * 0.72, 5.02, -1.14), face)
+		disc("GlassesRim", 1.56, 0.12, cf * CFrame.new(side * 0.72, 5.05, -1.44), gold, Enum.Material.Metal)
+		disc("EyeWhite", 1.3, 0.14, cf * CFrame.new(side * 0.72, 5.05, -1.47), Color3.fromRGB(255, 252, 244))
+		disc("Iris", 0.78, 0.1, cf * CFrame.new(side * 0.72, 5.05, -1.54), Color3.fromRGB(226, 160, 70))
+		disc("Pupil", 0.46, 0.1, cf * CFrame.new(side * 0.72, 5.05, -1.58), DARK)
+		ball(m, "Shine", 0.18, cf * CFrame.new(side * 0.72 - 0.14, 5.2, -1.64), plastic, Color3.new(1, 1, 1), soft)
+		-- Spectacle arms reaching back over the ears
+		part(m, "GlassesArm", Vector3.new(0.08, 0.08, 1.5), cf * CFrame.new(side * 1.5, 5.1, -0.72), Enum.Material.Metal, gold, soft)
 		-- Bow tie halves
 		egg(m, "BowTie", Vector3.new(0.9, 0.7, 0.4), cf * CFrame.new(side * 0.5, 3.75, -1.5), C.lavender)
 	end
-	part(m, "Bridge", Vector3.new(0.3, 0.1, 0.1), cf * CFrame.new(0, 5.2, -1.6), plastic, C.sunny, soft)
+	part(m, "GlassesBridge", Vector3.new(0.36, 0.1, 0.1), cf * CFrame.new(0, 5.2, -1.5), Enum.Material.Metal, gold, soft)
 	ball(m, "BowKnot", 0.4, cf * CFrame.new(0, 3.75, -1.6), plastic, Color3.fromRGB(170, 148, 210), soft)
-	egg(m, "Beak", Vector3.new(0.5, 0.7, 0.7), cf * CFrame.new(0, 4.55, -1.5), beak)
+	egg(m, "Beak", Vector3.new(0.46, 0.66, 0.6), cf * CFrame.new(0, 4.5, -1.5), beak)
+	-- She always has a book tucked under one wing
+	part(m, "BookPages", Vector3.new(0.3, 1.1, 0.9), cf * CFrame.new(1.72, 1.9, -0.95), plastic, C.cream, soft)
+	part(m, "BookCover", Vector3.new(0.4, 1.2, 0.86), cf * CFrame.new(1.72, 1.9, -0.9), plastic, C.lavender, soft)
 	local head = ball(m, "Head", 3, cf * CFrame.new(0, 5, 0), plastic, feather, soft)
 	m.PrimaryPart = head
 	nameTag(head, displayName)
