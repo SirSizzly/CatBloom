@@ -54,6 +54,17 @@ local C = {
 	window = Color3.fromRGB(170, 205, 235),
 	metal = Color3.fromRGB(70, 72, 78),
 	text = Color3.fromRGB(80, 60, 46),
+	plaster = Color3.fromRGB(250, 240, 220),
+	roofTile = Color3.fromRGB(204, 104, 90),
+	picket = Color3.fromRGB(250, 248, 240),
+	hedge = Color3.fromRGB(92, 150, 84),
+	bedSoil = Color3.fromRGB(128, 92, 62),
+	furrow = Color3.fromRGB(104, 74, 50),
+	stone = Color3.fromRGB(188, 182, 170),
+	brick = Color3.fromRGB(178, 112, 92),
+	mushroom = Color3.fromRGB(226, 98, 98),
+	wildGrass = Color3.fromRGB(110, 170, 92),
+	sunny = Color3.fromRGB(250, 214, 110),
 }
 
 ------------------------------------------------------------------------
@@ -277,69 +288,220 @@ end
 ------------------------------------------------------------------------
 local lotsFolder = folder(World, "GardenLots")
 
+local function wedge(parent, name, size, cframe, material, color)
+	local p = Instance.new("WedgePart")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Anchored = true
+	p.Material = material
+	p.Color = color
+	p.Parent = parent
+	return p
+end
+
+-- A log lying on the ground. Runs along X unless alongZ is set.
+local function logPiece(parent, length, diameter, cframe, alongZ)
+	local turn = alongZ and CFrame.Angles(0, math.rad(90), 0) or CFrame.new()
+	return part(parent, "Log", Vector3.new(length, diameter, diameter), cframe * turn, Enum.Material.Wood, C.wood,
+		{ Shape = Enum.PartType.Cylinder, CanCollide = false })
+end
+
+-- Each lot is a little homestead: a cottage by the street whose front door leads
+-- to the owner's museum, and a garden behind it. Rows the owner has not unlocked
+-- stay as wild meadow (GardenLotManager shows and hides them).
 local function buildLot(lotIndex)
 	local lot = model(lotsFolder, "Lot_" .. lotIndex)
 	lot:SetAttribute("LotIndex", lotIndex)
 	lot:SetAttribute("OwnerUserId", 0)
 	local base = Config.GetLotCFrame(lotIndex)
 	local w, d = lotCfg.Width, lotCfg.Depth
+	local rng = Random.new(lotIndex * 97)
+	local soft = { CanCollide = false }
 
 	local pad = part(lot, "Pad", Vector3.new(w, 0.2, d), base * CFrame.new(0, 0.1, d / 2), Enum.Material.Grass, C.lotGrass)
 	lot.PrimaryPart = pad
 
-	-- Garden path from the gate to the plots
-	part(lot, "Path", Vector3.new(4, 0.25, lotCfg.FirstRowOffset - 4), base * CFrame.new(0, 0.125, (lotCfg.FirstRowOffset - 4) / 2),
-		Enum.Material.Cobblestone, C.cobble)
-
-	-- Fence: back, two sides, and a front with a gate gap in the middle
+	-- Border: hedges on three sides, a white picket fence along the street
 	local fence = folder(lot, "Fence")
-	local railHeight, gate = 2.6, 10
-	part(fence, "Back", Vector3.new(w, railHeight, 0.5), base * CFrame.new(0, railHeight / 2, d), Enum.Material.WoodPlanks, C.wood)
+	local hedgeH = 2.6
+	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, d - 0.8), Enum.Material.Grass, C.hedge)
 	for _, side in ipairs({ -1, 1 }) do
-		part(fence, side == -1 and "Left" or "Right", Vector3.new(0.5, railHeight, d),
-			base * CFrame.new(side * w / 2, railHeight / 2, d / 2), Enum.Material.WoodPlanks, C.wood)
-		local frontLength = (w - gate) / 2
-		part(fence, side == -1 and "FrontLeft" or "FrontRight", Vector3.new(frontLength, railHeight, 0.5),
-			base * CFrame.new(side * (gate / 2 + frontLength / 2), railHeight / 2, 0), Enum.Material.WoodPlanks, C.wood)
-		pillar(fence, "GatePost", 1, railHeight + 1.4, base * CFrame.new(side * gate / 2, (railHeight + 1.4) / 2, 0),
-			Enum.Material.Wood, C.darkWood)
+		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, d - 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, d / 2 - 0.8),
+			Enum.Material.Grass, C.hedge)
+	end
+	local gateX, gateHalf = -9, 3
+	for x = -w / 2 + 1, w / 2 - 1, 2 do
+		if math.abs(x - gateX) > gateHalf then
+			part(fence, "Picket", Vector3.new(0.6, 2.4, 0.3), base * CFrame.new(x, 1.2, 0), Enum.Material.SmoothPlastic, C.picket)
+		end
+	end
+	local leftLen = (gateX - gateHalf) - (-w / 2)
+	local rightLen = (w / 2) - (gateX + gateHalf)
+	part(fence, "Rail", Vector3.new(leftLen, 0.35, 0.2), base * CFrame.new(-w / 2 + leftLen / 2, 1.6, 0.2), Enum.Material.SmoothPlastic, C.picket, soft)
+	part(fence, "Rail", Vector3.new(rightLen, 0.35, 0.2), base * CFrame.new(w / 2 - rightLen / 2, 1.6, 0.2), Enum.Material.SmoothPlastic, C.picket, soft)
+	for _, side in ipairs({ -1, 1 }) do
+		pillar(fence, "GatePost", 0.9, 3.4, base * CFrame.new(gateX + side * gateHalf, 1.7, 0), Enum.Material.Wood, C.darkWood)
+		ball(fence, "GatePostCap", 1.1, base * CFrame.new(gateX + side * gateHalf, 3.5, 0), Enum.Material.SmoothPlastic, C.picket, soft)
 	end
 
-	-- Name sign, faces the street. GardenLotManager writes the owner's name on it.
-	pillar(lot, "SignPost", 0.7, 5, base * CFrame.new(-11, 2.5, 3.6), Enum.Material.Wood, C.darkWood)
-	local sign = part(lot, "Sign", Vector3.new(9, 3, 0.4), base * CFrame.new(-11, 5.5, 3), Enum.Material.WoodPlanks, C.cream)
+	-- Name sign by the gate, faces the street. GardenLotManager writes the owner's name on it.
+	pillar(lot, "SignPost", 0.5, 3.4, base * CFrame.new(-2.5, 1.7, 2.5), Enum.Material.Wood, C.darkWood)
+	local sign = part(lot, "Sign", Vector3.new(7, 2.2, 0.35), base * CFrame.new(-2.5, 3.9, 2.2), Enum.Material.WoodPlanks, C.cream, soft)
 	label(sign, Enum.NormalId.Front, "Open Garden Lot")
 
-	-- Little museum door: a portal into the owner's museum
+	-- Cottage
+	local house = model(lot, "Cottage")
+	local hw, hd, wallH, roofH = 18, 12, 9, 5.5
+	local hc = base * CFrame.new(gateX, 0, 13)
+	local frontZ = -hd / 2
+	part(house, "Foundation", Vector3.new(hw + 1, 0.8, hd + 1), hc * CFrame.new(0, 0.4, 0), Enum.Material.Cobblestone, C.stone)
+	part(house, "Walls", Vector3.new(hw, wallH, hd), hc * CFrame.new(0, wallH / 2 + 0.4, 0), Enum.Material.SmoothPlastic, C.plaster)
+	for _, x in ipairs({ -hw / 2, hw / 2 }) do
+		part(house, "CornerBeam", Vector3.new(0.8, wallH, 0.8), hc * CFrame.new(x, wallH / 2 + 0.4, frontZ), Enum.Material.Wood, C.darkWood, soft)
+	end
+	local roofY = wallH + 0.4 + roofH / 2
+	wedge(house, "RoofFront", Vector3.new(hw + 2.4, roofH, hd / 2 + 1.4), hc * CFrame.new(0, roofY, -(hd / 4 + 0.7)),
+		Enum.Material.Slate, C.roofTile)
+	wedge(house, "RoofBack", Vector3.new(hw + 2.4, roofH, hd / 2 + 1.4), hc * CFrame.new(0, roofY, hd / 4 + 0.7) * CFrame.Angles(0, math.pi, 0),
+		Enum.Material.Slate, C.roofTile)
+	part(house, "Chimney", Vector3.new(2.2, 6, 2.2), hc * CFrame.new(5.5, wallH + 3.2, 2.5), Enum.Material.Brick, C.brick)
+	part(house, "ChimneyCap", Vector3.new(2.8, 0.5, 2.8), hc * CFrame.new(5.5, wallH + 6.4, 2.5), Enum.Material.Cobblestone, C.stone, soft)
+
+	-- Windows with flower boxes
+	local blooms = { C.blossom, C.lavender, C.sunny }
+	for _, x in ipairs({ -5.6, 5.6 }) do
+		part(house, "WindowFrame", Vector3.new(3.8, 3.8, 0.3), hc * CFrame.new(x, 5.4, frontZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
+		local glass = part(house, "Window", Vector3.new(3, 3, 0.2), hc * CFrame.new(x, 5.4, frontZ - 0.25), Enum.Material.Neon, C.lamp, soft)
+		glass.Transparency = 0.15
+		part(house, "WindowBar", Vector3.new(0.25, 3, 0.1), hc * CFrame.new(x, 5.4, frontZ - 0.38), Enum.Material.Wood, C.darkWood, soft)
+		part(house, "FlowerBox", Vector3.new(3.8, 0.8, 1), hc * CFrame.new(x, 3.2, frontZ - 0.6), Enum.Material.WoodPlanks, C.wood, soft)
+		for k = -1, 1 do
+			ball(house, "BoxBloom", 0.9, hc * CFrame.new(x + k * 1.1, 3.9, frontZ - 0.6), Enum.Material.SmoothPlastic, blooms[k + 2], soft)
+		end
+	end
+
+	-- Front door. Walking into it takes the owner into their museum; visitors ask to come in.
 	local door = model(lot, "MuseumDoor")
-	local doorBase = base * CFrame.new(13, 0, 5)
-	part(door, "PostL", Vector3.new(1, 9, 1), doorBase * CFrame.new(-3.2, 4.5, 0), Enum.Material.Marble, C.marble)
-	part(door, "PostR", Vector3.new(1, 9, 1), doorBase * CFrame.new(3.2, 4.5, 0), Enum.Material.Marble, C.marble)
-	local lintel = part(door, "Lintel", Vector3.new(8.4, 1.6, 1.2), doorBase * CFrame.new(0, 9.6, 0), Enum.Material.Marble, C.marble)
-	label(lintel, Enum.NormalId.Front, "Museum")
-	part(door, "Backing", Vector3.new(5.4, 8.6, 0.3), doorBase * CFrame.new(0, 4.5, 0.5), Enum.Material.SmoothPlastic,
-		Color3.fromRGB(60, 50, 80))
-	local portal = part(door, "Portal", Vector3.new(5.4, 8.6, 0.6), doorBase * CFrame.new(0, 4.5, 0), Enum.Material.Neon,
-		C.lavender, { Transparency = 0.55, CanCollide = false })
+	part(door, "Frame", Vector3.new(4.6, 7.4, 0.4), hc * CFrame.new(0, 4.1, frontZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
+	part(door, "Door", Vector3.new(3.8, 6.8, 0.3), hc * CFrame.new(0, 3.8, frontZ - 0.25), Enum.Material.WoodPlanks, C.lavender, soft)
+	ball(door, "Knob", 0.5, hc * CFrame.new(1.3, 3.8, frontZ - 0.5), Enum.Material.Metal, C.sunny, soft)
+	local plaque = part(door, "Plaque", Vector3.new(5, 1.3, 0.25), hc * CFrame.new(0, 8.4, frontZ - 0.2), Enum.Material.WoodPlanks, C.cream, soft)
+	label(plaque, Enum.NormalId.Front, "Museum")
+	part(door, "Step", Vector3.new(5.6, 0.5, 2.4), hc * CFrame.new(0, 0.25, frontZ - 1.6), Enum.Material.Cobblestone, C.stone)
+	part(door, "Doormat", Vector3.new(3.6, 0.1, 1.6), hc * CFrame.new(0, 0.55, frontZ - 1.5), Enum.Material.Fabric, C.blossom, soft)
+	local lantern = ball(door, "Lantern", 0.9, hc * CFrame.new(-3, 6.6, frontZ - 0.6), Enum.Material.Neon, C.lamp, soft)
+	local lanternLight = Instance.new("PointLight")
+	lanternLight.Range = 14
+	lanternLight.Brightness = 0.8
+	lanternLight.Color = C.lamp
+	lanternLight.Parent = lantern
+	local portal = part(door, "Portal", Vector3.new(3.4, 6.6, 0.8), hc * CFrame.new(0, 3.9, frontZ - 0.8), Enum.Material.SmoothPlastic,
+		C.lavender, { Transparency = 1, CanCollide = false })
 	portal:SetAttribute("PortalType", "LotMuseum")
 	CollectionService:AddTag(portal, Config.Tags.Portal)
 
-	-- Plots. Slots above BasePlots start locked (Expanded Garden pass).
-	local plots = folder(lot, "Plots")
-	for slotIndex = 1, lotCfg.ExpandedPlots do
-		local locked = slotIndex > lotCfg.BasePlots
-		local plot = part(plots, "Plot_" .. slotIndex, Vector3.new(lotCfg.PlotSize, 0.8, lotCfg.PlotSize),
-			base * CFrame.new(Config.GetPlotLocalPosition(slotIndex)) * CFrame.new(0, 0.4, 0),
-			Enum.Material.Ground, C.soil, { Transparency = locked and 0.7 or 0 })
-		plot:SetAttribute("SlotIndex", slotIndex)
-		plot:SetAttribute("Locked", locked)
+	-- Paths: flagstones from the gate to the door, stepping stones around to the garden
+	local paths = folder(lot, "Path")
+	part(paths, "FrontWalk", Vector3.new(4, 0.3, 5), base * CFrame.new(gateX, 0.15, 2.5), Enum.Material.Cobblestone, C.cobble)
+	local stones = { { -5, 3.2 }, { -2, 4.4 }, { 1.2, 4 }, { 4, 5.4 }, { 6, 8 }, { 6.8, 11 }, { 6.4, 14 }, { 7, 17 }, { 6, 20 } }
+	for _, point in ipairs(stones) do
+		pillar(paths, "SteppingStone", rng:NextNumber(2.2, 3), 0.3,
+			base * CFrame.new(point[1] + rng:NextNumber(-0.3, 0.3), 0.2, point[2]), Enum.Material.Slate, C.stone)
 	end
+
+	-- Yard details
+	tree(lot, (base * CFrame.new(16, 0, 9)).Position, 0.8, lotIndex % 2 == 0 and C.blossom or C.leafLight)
+	local barrel = model(lot, "RainBarrel")
+	pillar(barrel, "Barrel", 3, 2.6, base * CFrame.new(15.5, 1.3, 20), Enum.Material.WoodPlanks, C.wood)
+	pillar(barrel, "Water", 2.5, 0.2, base * CFrame.new(15.5, 2.62, 20), Enum.Material.SmoothPlastic, C.water)
+
+	-- The garden fairy will live here
+	local fairyHome = model(lot, "FairyHome")
+	pillar(fairyHome, "Stem", 1.8, 2.4, base * CFrame.new(-17, 1.2, 21.5), Enum.Material.SmoothPlastic, C.cream)
+	ball(fairyHome, "Cap", 4.4, base * CFrame.new(-17, 2.9, 21.5), Enum.Material.SmoothPlastic, C.mushroom, soft)
+	for _, spot in ipairs({ { 1.2, 1.4, 0.6 }, { -1.3, 1.2, -0.4 }, { 0.2, 2.1, -0.9 } }) do
+		ball(fairyHome, "Spot", 0.8, base * CFrame.new(-17 + spot[1], 2.9 + spot[2], 21.5 + spot[3]), Enum.Material.SmoothPlastic, C.picket, soft)
+	end
+	part(fairyHome, "TinyDoor", Vector3.new(0.7, 1.2, 0.15), base * CFrame.new(-17, 0.7, 20.6), Enum.Material.Wood, C.darkWood, soft)
+
+	-- Garden plots: soil beds edged with logs. All 24 are built; the owner's
+	-- allowance decides which rows show as beds and which stay wild.
+	local plots = folder(lot, "Plots")
+	local decor = folder(lot, "PlotDecor")
+	local size = lotCfg.PlotSize
+	local rows = lotCfg.ExpandedPlots / lotCfg.GridColumns
+	for row = 1, rows do
+		local bedRow = model(decor, "BedRow_" .. row)
+		local wildRow = model(decor, "WildRow_" .. row)
+		for column = 1, lotCfg.GridColumns do
+			local slotIndex = (row - 1) * lotCfg.GridColumns + column
+			local locked = slotIndex > lotCfg.BasePlots
+			local center = base * CFrame.new(Config.GetPlotLocalPosition(slotIndex))
+			local plot = part(plots, "Plot_" .. slotIndex, Vector3.new(size - 0.6, 0.6, size - 0.6), center * CFrame.new(0, 0.3, 0),
+				Enum.Material.Ground, C.bedSoil, { Transparency = locked and 1 or 0, CanCollide = not locked })
+			plot:SetAttribute("SlotIndex", slotIndex)
+			plot:SetAttribute("Locked", locked)
+
+			-- Log edging and two furrows
+			local half = size / 2 - 0.25
+			logPiece(bedRow, size, 0.7, center * CFrame.new(0, 0.35, -half), false)
+			logPiece(bedRow, size, 0.7, center * CFrame.new(0, 0.35, half), false)
+			logPiece(bedRow, size, 0.7, center * CFrame.new(-half, 0.35, 0), true)
+			logPiece(bedRow, size, 0.7, center * CFrame.new(half, 0.35, 0), true)
+			for _, fz in ipairs({ -1.1, 1.1 }) do
+				part(bedRow, "Furrow", Vector3.new(size - 1.6, 0.14, 0.5), center * CFrame.new(0, 0.64, fz), Enum.Material.Ground, C.furrow, soft)
+			end
+
+			-- Wild meadow for rows not cleared yet
+			for _ = 1, 3 do
+				local h = rng:NextNumber(1.2, 2.4)
+				part(wildRow, "Tuft", Vector3.new(0.5, h, 0.5),
+					center * CFrame.new(rng:NextNumber(-2.2, 2.2), h / 2, rng:NextNumber(-2.2, 2.2))
+						* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), rng:NextNumber(-0.2, 0.2)),
+					Enum.Material.Grass, C.wildGrass, soft)
+			end
+			if rng:NextNumber() < 0.6 then
+				ball(wildRow, "Rock", rng:NextNumber(1, 1.8), center * CFrame.new(rng:NextNumber(-2, 2), 0.3, rng:NextNumber(-2, 2)),
+					Enum.Material.Slate, C.stone, soft)
+			end
+			local fx, fz = rng:NextNumber(-2, 2), rng:NextNumber(-2, 2)
+			part(wildRow, "WildStem", Vector3.new(0.15, 1.4, 0.15), center * CFrame.new(fx, 0.7, fz), Enum.Material.Grass, C.leaf, soft)
+			ball(wildRow, "WildBloom", 0.7, center * CFrame.new(fx, 1.5, fz), Enum.Material.SmoothPlastic, blooms[rng:NextInteger(1, 3)], soft)
+		end
+		if row * lotCfg.GridColumns <= lotCfg.BasePlots then
+			for _, item in ipairs(wildRow:GetChildren()) do
+				item.Transparency = 1
+			end
+		else
+			for _, item in ipairs(bedRow:GetChildren()) do
+				item.Transparency = 1
+			end
+		end
+	end
+
+	-- "Clear this land" sign. GardenLotManager moves it beside the next row for sale.
+	local landZ = Config.GetPlotLocalPosition(lotCfg.BasePlots + 1).Z
+	pillar(lot, "LandSignPost", 0.45, 3, base * CFrame.new(-17.5, 1.5, landZ - 1.6), Enum.Material.Wood, C.darkWood).Transparency = 1
+	local landSign = part(lot, "LandSign", Vector3.new(6, 2.4, 0.3), base * CFrame.new(-17.5, 3.4, landZ - 2), Enum.Material.WoodPlanks, C.cream,
+		{ CanCollide = false, Transparency = 1 })
+	local landLabel = label(landSign, Enum.NormalId.Front, "Clear this land")
+	landLabel.Visible = false
+	local landPrompt = Instance.new("ProximityPrompt")
+	landPrompt.ObjectText = "Wild land"
+	landPrompt.ActionText = "Clear"
+	landPrompt.HoldDuration = 0.6
+	landPrompt.MaxActivationDistance = 10
+	landPrompt.RequiresLineOfSight = false
+	landPrompt.Enabled = false
+	landPrompt.Parent = landSign
 
 	return lot
 end
 
 for lotIndex = 1, lotCfg.Count do
 	buildLot(lotIndex)
+	task.wait()
 end
 
 ------------------------------------------------------------------------

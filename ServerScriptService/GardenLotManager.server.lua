@@ -55,14 +55,75 @@ end
 
 local function getMaxPlots(player)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if data and data.gamePasses and data.gamePasses.ExpandedGarden then
-		return WorldConfig.Lot.ExpandedPlots
+	if not data then
+		return WorldConfig.Lot.BasePlots
 	end
-	return WorldConfig.Lot.BasePlots
+	local hasPass = data.gamePasses and data.gamePasses.ExpandedGarden
+	return WorldConfig.GetMaxPlots(data.garden and data.garden.landRows, hasPass)
 end
 
--- Show which plots the owner can use. Locked plots stay visible but faded.
-local function refreshPlots(lot, maxPlots)
+local function setGroupVisible(group, visible)
+	if not group then
+		return
+	end
+	for _, item in ipairs(group:GetDescendants()) do
+		if item:IsA("BasePart") then
+			item.Transparency = visible and 0 or 1
+		end
+	end
+end
+
+-- The "clear this land" sign stands beside the next row the owner can buy
+local function refreshLandSign(lot, maxPlots, player)
+	local sign = lot:FindFirstChild("LandSign")
+	if not sign then
+		return
+	end
+	local lotCfg = WorldConfig.Lot
+	local prompt = sign:FindFirstChildOfClass("ProximityPrompt")
+	local label = sign:FindFirstChild("Label", true)
+	local nextRow = math.floor(maxPlots / lotCfg.GridColumns) + 1
+	local data = player and _G.PlayerData and _G.PlayerData.GetData(player)
+	local landRows = data and data.garden and data.garden.landRows or 0
+	local price = lotCfg.LandRowPrices[landRows + 1]
+	local show = player ~= nil and maxPlots < lotCfg.ExpandedPlots
+
+	for _, piece in ipairs({ sign, lot:FindFirstChild("LandSignPost") }) do
+		piece.Transparency = show and 0 or 1
+	end
+	if label then
+		label.Visible = show
+	end
+	if prompt then
+		prompt.Enabled = show and price ~= nil
+	end
+	if not show then
+		return
+	end
+
+	local rowZ = WorldConfig.GetPlotLocalPosition((nextRow - 1) * lotCfg.GridColumns + 1).Z
+	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+	sign.CFrame = base * CFrame.new(-17.5, 3.4, rowZ - 2)
+	local post = lot:FindFirstChild("LandSignPost")
+	if post then
+		post.CFrame = base * CFrame.new(-17.5, 1.5, rowZ - 1.6) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	if label then
+		if price then
+			label.Text = "Clear this land\n" .. price .. " Petals"
+		else
+			label.Text = "More land with the\nExpanded Garden pass"
+		end
+	end
+	if prompt and price then
+		prompt.ObjectText = "Wild land"
+		prompt.ActionText = "Clear for " .. price .. " Petals"
+	end
+end
+
+-- Usable rows show tidy soil beds. Rows the owner has not unlocked yet stay as
+-- wild meadow until they clear the land.
+local function refreshPlots(lot, maxPlots, player)
 	local plots = lot:FindFirstChild("Plots")
 	if not plots then
 		return
@@ -72,9 +133,20 @@ local function refreshPlots(lot, maxPlots)
 		if slotIndex then
 			local locked = slotIndex > maxPlots
 			plot:SetAttribute("Locked", locked)
-			plot.Transparency = locked and LOCKED_PLOT_TRANSPARENCY or 0
+			plot.Transparency = locked and 1 or 0
+			plot.CanCollide = not locked
 		end
 	end
+	local decor = lot:FindFirstChild("PlotDecor")
+	if decor then
+		local columns = WorldConfig.Lot.GridColumns
+		for row = 1, WorldConfig.Lot.ExpandedPlots / columns do
+			local unlocked = row * columns <= maxPlots
+			setGroupVisible(decor:FindFirstChild("BedRow_" .. row), unlocked)
+			setGroupVisible(decor:FindFirstChild("WildRow_" .. row), not unlocked)
+		end
+	end
+	refreshLandSign(lot, maxPlots, player)
 end
 
 local function releaseLot(userId)
@@ -98,7 +170,7 @@ local function claimLot(player)
 			lot:SetAttribute("OwnerUserId", player.UserId)
 			lotByUserId[player.UserId] = lot
 			setSignText(lot, player.DisplayName .. "'s Garden")
-			refreshPlots(lot, getMaxPlots(player))
+			refreshPlots(lot, getMaxPlots(player), player)
 			return lot
 		end
 	end
@@ -133,8 +205,52 @@ end
 _G.RefreshPlayerLot = function(player)
 	local lot = lotByUserId[player.UserId]
 	if lot then
-		refreshPlots(lot, getMaxPlots(player))
+		refreshPlots(lot, getMaxPlots(player), player)
 	end
+end
+
+_G.GetMaxPlots = getMaxPlots
+
+------------------------------------------------------------------------
+-- Buying land: the owner clears the next wild row with Petals
+------------------------------------------------------------------------
+
+local function tell(player, title, message)
+	if _G.Notify then
+		_G.Notify(player, { type = "info", title = title, message = message, priority = 1 })
+	end
+end
+
+local function onLandPrompt(lot, player)
+	if lot:GetAttribute("OwnerUserId") ~= player.UserId then
+		return
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return
+	end
+	data.garden = data.garden or {}
+	local landRows = data.garden.landRows or 0
+	local price = WorldConfig.Lot.LandRowPrices[landRows + 1]
+	if not price then
+		return
+	end
+	local petals = _G.PlayerData.GetCurrency(player, "petals") or 0
+	if petals < price then
+		tell(player, "Not enough Petals", "Clearing this land costs " .. price .. " Petals. You have " .. petals .. ".")
+		return
+	end
+	_G.PlayerData.RemoveCurrency(player, "petals", price)
+	data.garden.landRows = landRows + 1
+	refreshPlots(lot, getMaxPlots(player), player)
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("LandCleared", player, { row = landRows + 1, price = price })
+	end
+	tell(player, "Land cleared", "Four new plots are ready for planting.")
+	_G.PlayerData.SaveData(player)
 end
 
 ------------------------------------------------------------------------
@@ -157,7 +273,7 @@ local function onPlayerAdded(player)
 			task.wait(0.5)
 		end
 		if player.Parent and lotByUserId[player.UserId] == lot then
-			refreshPlots(lot, getMaxPlots(player))
+			refreshPlots(lot, getMaxPlots(player), player)
 		end
 	end)
 end
@@ -171,6 +287,15 @@ end)
 for _, lot in ipairs(getLots()) do
 	lot:SetAttribute("OwnerUserId", 0)
 	setSignText(lot, OPEN_LOT_TEXT)
+
+	local landSign = lot:FindFirstChild("LandSign")
+	local landPrompt = landSign and landSign:FindFirstChildOfClass("ProximityPrompt")
+	if landPrompt then
+		landPrompt.Triggered:Connect(function(player)
+			onLandPrompt(lot, player)
+		end)
+	end
+	refreshPlots(lot, WorldConfig.Lot.BasePlots, nil)
 
 	-- Stepping onto your own lot completes the tutorial's "walk to your garden" step
 	local pad = lot:FindFirstChild("Pad")

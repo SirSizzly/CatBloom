@@ -266,13 +266,12 @@ local function getHybridChance(player, data, recipe, slots)
 end
 
 local function getMaxPlots(player)
-	-- Check for expanded garden game pass
-	-- In production, check MarketplaceService:UserOwnsGamePassAsync
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if data and data.gamePasses and data.gamePasses.ExpandedGarden then
-		return MAX_PLOTS_EXPANDED
+	if not data then
+		return MAX_PLOTS_DEFAULT
 	end
-	return MAX_PLOTS_DEFAULT
+	local hasPass = data.gamePasses and data.gamePasses.ExpandedGarden
+	return WorldConfig.GetMaxPlots(data.garden and data.garden.landRows, hasPass)
 end
 
 ------------------------------------------------------------------------

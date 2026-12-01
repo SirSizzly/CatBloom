@@ -34,11 +34,13 @@ WorldConfig.Lot = {
 	FrontSetback = 12,       -- Street center line to the front edge of a lot
 
 	GridColumns = 4,         -- Plots per row. Slot numbers run left to right, front to back.
-	BasePlots = 12,
-	ExpandedPlots = 24,      -- With the Expanded Garden pass
-	PlotSize = 6,
-	PlotSpacing = 8,
-	FirstRowOffset = 14,     -- Lot front edge to the center of the first plot row
+	BasePlots = 8,           -- Two rows to start
+	LandRowPrices = { 500, 2000 },  -- Petals for each extra row of land the player clears
+	PassPlots = 8,           -- Two more rows with the Expanded Garden pass
+	ExpandedPlots = 24,      -- The most plots a lot can ever hold
+	PlotSize = 5.5,
+	PlotSpacing = 7,
+	FirstRowOffset = 26,     -- Lot front edge to the center of the first plot row (the cottage sits in front)
 }
 
 WorldConfig.Spawn = {
@@ -96,6 +98,18 @@ function WorldConfig.GetLotCFrame(lotIndex)
 		return CFrame.new(lot.CentersX[lotIndex], 0, lot.FrontSetback)
 	end
 	return CFrame.new(lot.CentersX[lotIndex - perSide], 0, -lot.FrontSetback) * CFrame.Angles(0, math.pi, 0)
+end
+
+-- How many plots a player may use: the starting rows, plus rows bought with
+-- Petals, plus the rows that come with the Expanded Garden pass
+function WorldConfig.GetMaxPlots(landRows, hasExpandedPass)
+	local lot = WorldConfig.Lot
+	local rows = math.clamp(landRows or 0, 0, #lot.LandRowPrices)
+	local total = lot.BasePlots + rows * lot.GridColumns
+	if hasExpandedPass then
+		total = total + lot.PassPlots
+	end
+	return math.min(total, lot.ExpandedPlots)
 end
 
 -- Position of a plot inside its lot, in lot space
