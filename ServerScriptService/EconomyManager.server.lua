@@ -5,8 +5,23 @@ local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ServerStorage = game:GetService("ServerStorage")
 
-local economyStore = DataStoreService:GetOrderedDataStore("WildbloomEconomy_v1")
-local snapshotStore = DataStoreService:GetDataStore("WildbloomEconomySnapshots_v1")
+-- An unpublished place has no DataStore access. This stand-in fails every call so the
+-- existing pcall paths handle it and the script keeps running.
+local function openStore(getter, label)
+	local ok, store = pcall(getter)
+	if ok and store then
+		return store
+	end
+	warn("[" .. label .. "] DataStore unavailable: " .. tostring(store))
+	return setmetatable({}, { __index = function()
+		return function()
+			error("DataStore unavailable", 2)
+		end
+	end })
+end
+
+local economyStore = openStore(function() return DataStoreService:GetOrderedDataStore("WildbloomEconomy_v1") end, "Economy")
+local snapshotStore = openStore(function() return DataStoreService:GetDataStore("WildbloomEconomySnapshots_v1") end, "Economy")
 
 -- Economy state (server-wide, refreshed periodically)
 local economyState = {

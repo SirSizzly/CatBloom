@@ -5,7 +5,22 @@ local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local giftStore = DataStoreService:GetDataStore("WildbloomGifts_v1")
+-- An unpublished place has no DataStore access. This stand-in fails every call so the
+-- existing pcall paths handle it and the script keeps running.
+local function openStore(getter, label)
+	local ok, store = pcall(getter)
+	if ok and store then
+		return store
+	end
+	warn("[" .. label .. "] DataStore unavailable: " .. tostring(store))
+	return setmetatable({}, { __index = function()
+		return function()
+			error("DataStore unavailable", 2)
+		end
+	end })
+end
+
+local giftStore = openStore(function() return DataStoreService:GetDataStore("WildbloomGifts_v1") end, "Gifting")
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 

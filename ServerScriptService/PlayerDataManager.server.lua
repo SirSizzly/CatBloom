@@ -15,7 +15,22 @@ local SESSION_LOCK_TIMEOUT = 900     -- A lock older than 15 minutes belongs to 
 local SESSION_CLAIM_ATTEMPTS = 6     -- How many times to wait for another server to finish saving
 local SESSION_CLAIM_DELAY = 4
 
-local dataStore = DataStoreService:GetDataStore(DATA_STORE_NAME)
+-- An unpublished place has no DataStore access. This stand-in fails every call so the
+-- existing pcall paths handle it and the script keeps running.
+local function openStore(getter, label)
+	local ok, store = pcall(getter)
+	if ok and store then
+		return store
+	end
+	warn("[" .. label .. "] DataStore unavailable: " .. tostring(store))
+	return setmetatable({}, { __index = function()
+		return function()
+			error("DataStore unavailable", 2)
+		end
+	end })
+end
+
+local dataStore = openStore(function() return DataStoreService:GetDataStore(DATA_STORE_NAME) end, "PlayerData")
 
 -- In-memory cache of loaded player data
 local playerDataCache = {}

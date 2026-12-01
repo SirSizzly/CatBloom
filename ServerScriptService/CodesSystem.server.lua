@@ -345,4 +345,8 @@ _G.DeactivateCode = function(codeKey)
 	return false
 end
 
-print("[Wildbloom] CodesSystem initialized with " .. tostring(#(function() local c=0; for _ in pairs(codeTable) do c=c+1 end; return c end)()) .. " codes")
+local codeCount = 0
+for _ in pairs(codeTable) do
+	codeCount = codeCount + 1
+end
+print("[CatBloom] CodesSystem initialized with " .. codeCount .. " codes")
