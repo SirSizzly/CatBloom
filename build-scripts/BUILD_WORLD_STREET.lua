@@ -840,7 +840,7 @@ local function buildNpc(name, displayName, cf, style)
 	local head = ball(m, "Head", 2.7, cf * CFrame.new(0, 4.6, 0), plastic, SKIN, soft)
 	m.PrimaryPart = head
 	if style.look == "curator" then
-		ball(m, "Hair", 2.8, cf * CFrame.new(0, 4.95, 0.4), plastic, Color3.fromRGB(214, 210, 220), soft)
+		ball(m, "Hair", 2.7, cf * CFrame.new(0, 5.05, 0.6), plastic, Color3.fromRGB(214, 210, 220), soft)
 		ball(m, "Bun", 1.2, cf * CFrame.new(0, 6.3, 0.5), plastic, Color3.fromRGB(214, 210, 220), soft)
 		part(m, "Glasses", Vector3.new(1.9, 0.14, 0.1), cf * CFrame.new(0, 4.72, -1.36), plastic, C.sunny, soft)
 		part(m, "Scarf", Vector3.new(2.2, 0.5, 2.2), cf * CFrame.new(0, 3.5, 0), Enum.Material.Fabric, C.cream, soft)
