@@ -25,7 +25,8 @@ local Workspace = game:GetService("Workspace")
 
 local configModule = ReplicatedStorage:FindFirstChild("WorldConfig")
 assert(configModule, "WorldConfig is missing from ReplicatedStorage. Import the scripts first.")
-local Config = require(configModule)
+-- Require a copy so an edit to WorldConfig made this session is picked up (Studio caches modules)
+local Config = require(configModule:Clone())
 
 ChangeHistoryService:SetWaypoint("Before CatBloom world build")
 
