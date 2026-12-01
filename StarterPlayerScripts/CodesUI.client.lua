@@ -266,7 +266,14 @@ codeInput.FocusLost:Connect(function(enterPressed)
 end)
 
 -- Toggle panel
-toggleButton.MouseButton1Click:Connect(function()
+-- Opened from the menu dock in GardenUI, so this script's own button stays hidden
+local dockEvent = Instance.new("BindableEvent")
+_G.CatBloomDock = _G.CatBloomDock or {}
+_G.CatBloomDock.Codes = function()
+	dockEvent:Fire()
+end
+toggleButton.Visible = false
+dockEvent.Event:Connect(function()
 	panelOpen = not panelOpen
 	mainPanel.Visible = panelOpen
 	if panelOpen then

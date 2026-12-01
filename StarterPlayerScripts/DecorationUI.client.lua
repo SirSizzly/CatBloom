@@ -532,7 +532,14 @@ toggleCorner.CornerRadius = UDim.new(0, 25)
 toggleCorner.Parent = toggleBtn
 
 local panelOpen = false
-toggleBtn.MouseButton1Click:Connect(function()
+-- Opened from the menu dock in GardenUI, so this script's own button stays hidden
+local dockEvent = Instance.new("BindableEvent")
+_G.CatBloomDock = _G.CatBloomDock or {}
+_G.CatBloomDock.Decorate = function()
+	dockEvent:Fire()
+end
+toggleBtn.Visible = false
+dockEvent.Event:Connect(function()
 	if isPlacementMode then
 		return -- Do not toggle panel while placing
 	end

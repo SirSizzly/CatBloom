@@ -360,7 +360,14 @@ end
 
 -- Toggle panel visibility
 local panelOpen = false
-toggleButton.MouseButton1Click:Connect(function()
+-- Opened from the menu dock in GardenUI, so this script's own button stays hidden
+local dockEvent = Instance.new("BindableEvent")
+_G.CatBloomDock = _G.CatBloomDock or {}
+_G.CatBloomDock.Quests = function()
+	dockEvent:Fire()
+end
+toggleButton.Visible = false
+dockEvent.Event:Connect(function()
 	panelOpen = not panelOpen
 	questPanel.Visible = panelOpen
 	if panelOpen then

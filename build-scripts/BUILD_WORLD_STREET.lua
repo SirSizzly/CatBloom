@@ -819,6 +819,79 @@ colorCorrection.TintColor = Color3.fromRGB(255, 247, 238)
 colorCorrection.Parent = Lighting
 
 ------------------------------------------------------------------------
+-- NPCs: the Curator greets new players and runs the museum, the Shopkeeper
+-- stands at the shop counter. Each faces along the -Z of the CFrame given.
+------------------------------------------------------------------------
+local npcFolder = folder(World, "NPCs")
+local SKIN = Color3.fromRGB(246, 214, 186)
+local DARK = Color3.fromRGB(60, 48, 44)
+
+local function buildNpc(name, displayName, cf, style)
+	local m = model(npcFolder, name)
+	local soft = { CanCollide = false }
+	local plastic = Enum.Material.SmoothPlastic
+	part(m, "Feet", Vector3.new(2.2, 0.5, 1.6), cf * CFrame.new(0, 0.25, 0), plastic, DARK, soft)
+	pillar(m, "Body", 2.6, 3, cf * CFrame.new(0, 2, 0), plastic, style.coat)
+	for _, side in ipairs({ -1, 1 }) do
+		ball(m, "Hand", 1, cf * CFrame.new(side * 1.55, 2.4, -0.2), plastic, style.coat, soft)
+		ball(m, "Eye", 0.34, cf * CFrame.new(side * 0.52, 4.7, -1.2), plastic, DARK, soft)
+		ball(m, "Cheek", 0.44, cf * CFrame.new(side * 0.9, 4.25, -1.02), plastic, C.blossom, soft)
+	end
+	local head = ball(m, "Head", 2.7, cf * CFrame.new(0, 4.6, 0), plastic, SKIN, soft)
+	m.PrimaryPart = head
+	if style.look == "curator" then
+		ball(m, "Hair", 2.8, cf * CFrame.new(0, 4.95, 0.4), plastic, Color3.fromRGB(214, 210, 220), soft)
+		ball(m, "Bun", 1.2, cf * CFrame.new(0, 6.3, 0.5), plastic, Color3.fromRGB(214, 210, 220), soft)
+		part(m, "Glasses", Vector3.new(1.9, 0.14, 0.1), cf * CFrame.new(0, 4.72, -1.36), plastic, C.sunny, soft)
+		part(m, "Scarf", Vector3.new(2.2, 0.5, 2.2), cf * CFrame.new(0, 3.5, 0), Enum.Material.Fabric, C.cream, soft)
+	else
+		pillar(m, "HatBrim", 4, 0.25, cf * CFrame.new(0, 5.7, 0), plastic, C.sunny)
+		pillar(m, "HatCrown", 2.2, 1, cf * CFrame.new(0, 6.2, 0), plastic, C.sunny)
+		part(m, "Apron", Vector3.new(1.8, 1.9, 0.2), cf * CFrame.new(0, 1.9, -1.28), Enum.Material.Fabric, C.cream, soft)
+	end
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.fromOffset(160, 30)
+	tag.StudsOffset = Vector3.new(0, 3, 0)
+	tag.MaxDistance = 60
+	tag.Parent = head
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = displayName
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeTransparency = 0.4
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.Parent = tag
+	return m
+end
+
+local curatorStyle = { look = "curator", coat = C.lavender }
+local shopStyle = { look = "shopkeeper", coat = C.leafLight }
+local turnAround = CFrame.Angles(0, math.pi, 0)
+-- Beside the path out of the spawn plaza, looking back at new arrivals
+local curator = buildNpc("Curator", "Curator", CFrame.new(Config.Spawn.Position + Vector3.new(11, 0.2, 7)) * CFrame.Angles(0, math.rad(90), 0),
+	curatorStyle)
+buildNpc("CuratorAtDesk", "Curator", iCF * CFrame.new(0, 1, -3.5) * turnAround, curatorStyle)
+buildNpc("CuratorAtMuseum", "Curator", museumCF * CFrame.new(13, podium, wallZ + 5) * turnAround, curatorStyle)
+local shopkeeper = buildNpc("Shopkeeper", "Shopkeeper", shopCF * CFrame.new(0, 1, -6.5) * turnAround, shopStyle)
+
+-- Copies for dialogue portraits, kept in ReplicatedStorage so every client has them
+local oldPortraits = ReplicatedStorage:FindFirstChild("NPCPortraits")
+if oldPortraits then
+	oldPortraits:Destroy()
+end
+local portraits = Instance.new("Folder")
+portraits.Name = "NPCPortraits"
+for _, source in ipairs({ curator, shopkeeper }) do
+	local copy = source:Clone()
+	copy:PivotTo(CFrame.new())
+	copy.Parent = portraits
+end
+portraits.Parent = ReplicatedStorage
+
+------------------------------------------------------------------------
 -- Report
 ------------------------------------------------------------------------
 local partCount = 0

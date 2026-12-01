@@ -35,13 +35,13 @@ topBar.Name = "TopBar"
 topBar.Size = UDim2.new(1, 0, 0, 50)
 topBar.Position = UDim2.new(0, 0, 0, 0)
 topBar.BackgroundColor3 = COLORS.panel
-topBar.BackgroundTransparency = 0.1
+topBar.BackgroundTransparency = 1   -- No bar, just the small pills floating over the world
 topBar.BorderSizePixel = 0
 topBar.Parent = screenGui
 
 local topBarStroke = Instance.new("UIStroke")
 topBarStroke.Color = Color3.fromRGB(230, 225, 215)
-topBarStroke.Thickness = 1
+topBarStroke.Thickness = 0
 topBarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 topBarStroke.Parent = topBar
 
@@ -64,7 +64,7 @@ petalsIcon.Size = UDim2.new(0, 24, 0, 24)
 petalsIcon.Position = UDim2.new(0, 6, 0.5, 0)
 petalsIcon.AnchorPoint = Vector2.new(0, 0.5)
 petalsIcon.BackgroundTransparency = 1
-petalsIcon.Text = "P"
+petalsIcon.Text = "🌸"
 petalsIcon.TextColor3 = COLORS.accentDark
 petalsIcon.TextSize = 16
 petalsIcon.Font = Enum.Font.GothamBold
@@ -101,7 +101,7 @@ dewIcon.Size = UDim2.new(0, 24, 0, 24)
 dewIcon.Position = UDim2.new(0, 6, 0.5, 0)
 dewIcon.AnchorPoint = Vector2.new(0, 0.5)
 dewIcon.BackgroundTransparency = 1
-dewIcon.Text = "D"
+dewIcon.Text = "💧"
 dewIcon.TextColor3 = Color3.fromRGB(100, 150, 220)
 dewIcon.TextSize = 16
 dewIcon.Font = Enum.Font.GothamBold
@@ -170,12 +170,22 @@ weatherLabel.Parent = weatherFrame
 -- ===== BOTTOM NAV BAR =====
 local bottomBar = Instance.new("Frame")
 bottomBar.Name = "BottomBar"
-bottomBar.Size = UDim2.new(1, 0, 0, 60)
-bottomBar.Position = UDim2.new(0, 0, 1, 0)
-bottomBar.AnchorPoint = Vector2.new(0, 1)
+-- A compact dock in the bottom center, not a bar across the whole screen
+bottomBar.Size = UDim2.new(0, 372, 0, 62)
+bottomBar.Position = UDim2.new(0.5, 0, 1, -8)
+bottomBar.AnchorPoint = Vector2.new(0.5, 1)
+bottomBar.BackgroundTransparency = 0.08
 bottomBar.BackgroundColor3 = COLORS.panel
 bottomBar.BorderSizePixel = 0
 bottomBar.Parent = screenGui
+
+local bottomCorner = Instance.new("UICorner")
+bottomCorner.CornerRadius = UDim.new(0, 18)
+bottomCorner.Parent = bottomBar
+
+local bottomScale = Instance.new("UISizeConstraint")
+bottomScale.MaxSize = Vector2.new(372, 62)
+bottomScale.Parent = bottomBar
 
 local bottomStroke = Instance.new("UIStroke")
 bottomStroke.Color = Color3.fromRGB(230, 225, 215)
@@ -192,12 +202,12 @@ bottomLayout.Parent = bottomBar
 
 -- Nav button definitions
 local navButtons = {
-	{ name = "Inventory", label = "Bag", icon = "I" },
-	{ name = "Collection", label = "Book", icon = "C" },
-	{ name = "Museum", label = "Museum", icon = "M" },
-	{ name = "Quests", label = "Quests", icon = "Q" },
-	{ name = "Shop", label = "Shop", icon = "S" },
-	{ name = "Settings", label = "More", icon = "..." },
+	{ name = "Inventory", label = "Bag", icon = "🎒" },
+	{ name = "Collection", label = "Book", icon = "📖" },
+	{ name = "Museum", label = "Museum", icon = "🏛" },
+	{ name = "Quests", label = "Quests", icon = "📜" },
+	{ name = "Shop", label = "Shop", icon = "🛒" },
+	{ name = "Settings", label = "More", icon = "☰" },
 }
 
 local activePanel = nil
@@ -207,8 +217,9 @@ local function createNavButton(info)
 	btn.Name = info.name .. "Btn"
 	btn.Size = UDim2.new(0, 56, 0, 50)
 	btn.BackgroundColor3 = COLORS.background
-	btn.BackgroundTransparency = 0.5
+	btn.BackgroundTransparency = 1
 	btn.Text = ""
+	btn.LayoutOrder = info.order or 0
 	btn.Parent = bottomBar
 
 	local btnCorner = Instance.new("UICorner")
@@ -233,14 +244,16 @@ local function createNavButton(info)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = info.label
 	nameLabel.TextColor3 = COLORS.textSecondary
-	nameLabel.TextSize = 9
-	nameLabel.Font = Enum.Font.Gotham
+	nameLabel.TextSize = 10
+	nameLabel.Font = Enum.Font.GothamMedium
 	nameLabel.Parent = btn
 
 	return btn
 end
 
-for _, navInfo in ipairs(navButtons) do
+bottomLayout.SortOrder = Enum.SortOrder.LayoutOrder
+for order, navInfo in ipairs(navButtons) do
+	navInfo.order = order
 	createNavButton(navInfo)
 end
 
@@ -761,6 +774,103 @@ if collBtn then
 		end
 	end)
 end
+
+-- The rest of the dock opens panels owned by other scripts
+local function openPanel(dockName, globalName)
+	closeAllPanels()
+	local dock = _G.CatBloomDock
+	if dock and dock[dockName] then
+		dock[dockName]()
+	elseif globalName and _G[globalName] then
+		_G[globalName]()
+	end
+end
+
+local function wireDock(buttonName, callback)
+	local button = bottomBar:FindFirstChild(buttonName)
+	if button then
+		button.MouseButton1Click:Connect(callback)
+	end
+end
+
+-- "More" menu: everything that used to be a loose button on the screen
+local moreItems = {
+	{ text = "🏆  Leaderboard", dock = "Leaderboard" },
+	{ text = "⭐  Achievements", dock = "Achievements" },
+	{ text = "🏛  Visit museums", dock = "VisitMuseums" },
+	{ text = "🪑  Decorate", dock = "Decorate" },
+	{ text = "🎁  Codes", dock = "Codes" },
+	{ text = "👥  Friends", global = "ToggleFriendActivity" },
+	{ text = "⚙  Settings", global = "ToggleSettings" },
+}
+
+local moreMenu = Instance.new("Frame")
+moreMenu.Name = "MoreMenu"
+moreMenu.AnchorPoint = Vector2.new(0.5, 1)
+moreMenu.Position = UDim2.new(0.5, 96, 1, -78)
+moreMenu.Size = UDim2.new(0, 190, 0, #moreItems * 40 + 12)
+moreMenu.BackgroundColor3 = COLORS.panel
+moreMenu.BackgroundTransparency = 0.04
+moreMenu.Visible = false
+moreMenu.ZIndex = 20
+moreMenu.Parent = screenGui
+
+local moreCorner = Instance.new("UICorner")
+moreCorner.CornerRadius = UDim.new(0, 14)
+moreCorner.Parent = moreMenu
+
+local morePadding = Instance.new("UIPadding")
+morePadding.PaddingTop = UDim.new(0, 6)
+morePadding.PaddingLeft = UDim.new(0, 6)
+morePadding.PaddingRight = UDim.new(0, 6)
+morePadding.Parent = moreMenu
+
+local moreLayout = Instance.new("UIListLayout")
+moreLayout.Padding = UDim.new(0, 2)
+moreLayout.SortOrder = Enum.SortOrder.LayoutOrder
+moreLayout.Parent = moreMenu
+
+for order, item in ipairs(moreItems) do
+	local row = Instance.new("TextButton")
+	row.Name = "Row" .. order
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, 38)
+	row.BackgroundColor3 = COLORS.background
+	row.BackgroundTransparency = 0.3
+	row.Text = item.text
+	row.TextColor3 = COLORS.textPrimary
+	row.TextSize = 14
+	row.Font = Enum.Font.GothamMedium
+	row.TextXAlignment = Enum.TextXAlignment.Left
+	row.ZIndex = 21
+	row.Parent = moreMenu
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 10)
+	rowCorner.Parent = row
+	local rowPadding = Instance.new("UIPadding")
+	rowPadding.PaddingLeft = UDim.new(0, 10)
+	rowPadding.Parent = row
+	row.MouseButton1Click:Connect(function()
+		moreMenu.Visible = false
+		openPanel(item.dock, item.global)
+	end)
+end
+
+wireDock("MuseumBtn", function()
+	moreMenu.Visible = false
+	openPanel("Museum", "OpenMuseum")
+end)
+wireDock("QuestsBtn", function()
+	moreMenu.Visible = false
+	openPanel("Quests")
+end)
+wireDock("ShopBtn", function()
+	moreMenu.Visible = false
+	openPanel("Shop", "OpenShop")
+end)
+wireDock("SettingsBtn", function()
+	moreMenu.Visible = not moreMenu.Visible
+end)
 
 -- Close buttons
 invClose.MouseButton1Click:Connect(function()

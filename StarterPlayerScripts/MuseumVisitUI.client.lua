@@ -283,7 +283,14 @@ end
 -- Wiring
 ------------------------------------------------------------------------
 
-openButton.MouseButton1Click:Connect(function()
+-- Opened from the menu dock in GardenUI, so this script's own button stays hidden
+local dockEvent = Instance.new("BindableEvent")
+_G.CatBloomDock = _G.CatBloomDock or {}
+_G.CatBloomDock.VisitMuseums = function()
+	dockEvent:Fire()
+end
+openButton.Visible = false
+dockEvent.Event:Connect(function()
 	panel.Visible = not panel.Visible
 	if panel.Visible then
 		refreshList()

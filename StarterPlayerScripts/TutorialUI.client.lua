@@ -31,7 +31,7 @@ local COLORS = {
 	portraitBg = Color3.fromRGB(230, 245, 220),
 }
 
-local OVERLAY_TRANSPARENCY = 0.4
+local OVERLAY_TRANSPARENCY = 1   -- The world stays fully visible during the tutorial
 local TOTAL_STEPS = 12
 
 -- State
@@ -93,12 +93,16 @@ end
 -- Dialogue box (bottom of screen)
 local dialogueFrame = Instance.new("Frame")
 dialogueFrame.Name = "DialogueBox"
-dialogueFrame.Size = UDim2.new(0.9, 0, 0, 120)
+dialogueFrame.Size = UDim2.new(0.9, 0, 0, 96)
 dialogueFrame.Position = UDim2.new(0.5, 0, 1, 10)
 dialogueFrame.AnchorPoint = Vector2.new(0.5, 1)
 dialogueFrame.BackgroundColor3 = COLORS.dialogueBg
 dialogueFrame.ZIndex = 10
 dialogueFrame.Parent = screenGui
+
+local dialogueLimit = Instance.new("UISizeConstraint")
+dialogueLimit.MaxSize = Vector2.new(440, 96)
+dialogueLimit.Parent = dialogueFrame
 
 local dialogueCorner = Instance.new("UICorner")
 dialogueCorner.CornerRadius = UDim.new(0, 14)
@@ -112,8 +116,8 @@ dialogueStroke.Parent = dialogueFrame
 -- Curator portrait area (left side of dialogue)
 local portraitFrame = Instance.new("Frame")
 portraitFrame.Name = "Portrait"
-portraitFrame.Size = UDim2.new(0, 70, 0, 70)
-portraitFrame.Position = UDim2.new(0, 15, 0.5, 0)
+portraitFrame.Size = UDim2.new(0, 64, 0, 64)
+portraitFrame.Position = UDim2.new(0, 12, 0.5, 0)
 portraitFrame.AnchorPoint = Vector2.new(0, 0.5)
 portraitFrame.BackgroundColor3 = COLORS.portraitBg
 portraitFrame.ZIndex = 11
@@ -135,11 +139,45 @@ portraitIcon.Font = Enum.Font.GothamBold
 portraitIcon.ZIndex = 12
 portraitIcon.Parent = portraitFrame
 
+-- The Curator herself, shown in the portrait box
+local portraitView = Instance.new("ViewportFrame")
+portraitView.Name = "CuratorView"
+portraitView.Size = UDim2.new(1, 0, 1, 0)
+portraitView.BackgroundTransparency = 1
+portraitView.Ambient = Color3.fromRGB(200, 200, 200)
+portraitView.LightColor = Color3.fromRGB(255, 255, 255)
+portraitView.ZIndex = 12
+portraitView.Parent = portraitFrame
+
+task.spawn(function()
+	local portraits = ReplicatedStorage:WaitForChild("NPCPortraits", 15)
+	local source = portraits and portraits:FindFirstChild("Curator")
+	if not source then
+		return
+	end
+	local figure = source:Clone()
+	for _, item in ipairs(figure:GetDescendants()) do
+		if item:IsA("BillboardGui") then
+			item:Destroy()
+		end
+	end
+	figure.Parent = portraitView
+	local head = figure:FindFirstChild("Head")
+	local focus = head and head.Position or figure:GetPivot().Position
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	-- The figure faces -Z, so the camera stands in front of her on that side
+	camera.CFrame = CFrame.new(focus + Vector3.new(0, 0.4, -8.5), focus + Vector3.new(0, 0.1, 0))
+	camera.Parent = portraitView
+	portraitView.CurrentCamera = camera
+	portraitIcon.Visible = false
+end)
+
 -- Curator name label
 local nameLabel = Instance.new("TextLabel")
 nameLabel.Name = "CuratorName"
 nameLabel.Size = UDim2.new(0, 100, 0, 18)
-nameLabel.Position = UDim2.new(0, 95, 0, 10)
+nameLabel.Position = UDim2.new(0, 86, 0, 8)
 nameLabel.BackgroundTransparency = 1
 nameLabel.Text = "Curator"
 nameLabel.TextColor3 = COLORS.curatorName
@@ -152,8 +190,8 @@ nameLabel.Parent = dialogueFrame
 -- Dialogue text
 local dialogueText = Instance.new("TextLabel")
 dialogueText.Name = "DialogueText"
-dialogueText.Size = UDim2.new(1, -170, 0, 70)
-dialogueText.Position = UDim2.new(0, 95, 0, 28)
+dialogueText.Size = UDim2.new(1, -160, 0, 62)
+dialogueText.Position = UDim2.new(0, 86, 0, 26)
 dialogueText.BackgroundTransparency = 1
 dialogueText.Text = ""
 dialogueText.TextColor3 = COLORS.textPrimary
@@ -282,7 +320,7 @@ local function showStep(stepData)
 
 	-- Slide dialogue box up into view
 	TweenService:Create(dialogueFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), {
-		Position = UDim2.new(0.5, 0, 1, -20)
+		Position = UDim2.new(0.5, 0, 1, -84)   -- Sits just above the menu dock
 	}):Play()
 
 	-- Update dots
