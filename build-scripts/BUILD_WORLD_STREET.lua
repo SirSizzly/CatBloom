@@ -306,7 +306,7 @@ local function buildLot(lotIndex)
 	end
 
 	-- Name sign, faces the street. GardenLotManager writes the owner's name on it.
-	pillar(lot, "SignPost", 0.7, 5, base * CFrame.new(-11, 2.5, 3), Enum.Material.Wood, C.darkWood)
+	pillar(lot, "SignPost", 0.7, 5, base * CFrame.new(-11, 2.5, 3.6), Enum.Material.Wood, C.darkWood)
 	local sign = part(lot, "Sign", Vector3.new(9, 3, 0.4), base * CFrame.new(-11, 5.5, 3), Enum.Material.WoodPlanks, C.cream)
 	label(sign, Enum.NormalId.Front, "Open Garden Lot")
 
@@ -456,7 +456,8 @@ end
 local doorHeight = 15
 local header = part(museum, "EntranceHeader", Vector3.new(20, H - doorHeight, 2),
 	museumCF * CFrame.new(0, podium + doorHeight + (H - doorHeight) / 2, wallZ), Enum.Material.Limestone, C.cream)
-local museumSign = part(museum, "Sign", Vector3.new(18, 4, 0.4), museumCF * CFrame.new(0, podium + doorHeight + 4, wallZ + 1.2),
+-- The sign sits on the front of the pediment, above the columns, so nothing hides it
+local museumSign = part(museum, "Sign", Vector3.new(46, 4.4, 0.4), museumCF * CFrame.new(0, podium + H + 5.4, -0.8),
 	Enum.Material.Marble, C.marble)
 label(museumSign, Enum.NormalId.Back, "CATBLOOM MUSEUM")
 part(museum, "BackWall", Vector3.new(W, H, 2), museumCF * CFrame.new(0, wallY, wallZ - D), Enum.Material.Limestone, C.cream)
@@ -511,7 +512,7 @@ local iCF = CFrame.new(I.Origin)
 local iw, ih, id = I.Size.X, I.Size.Y, I.Size.Z
 
 part(interior, "Floor", Vector3.new(iw, 1, id), iCF * CFrame.new(0, 0.5, 0), Enum.Material.Marble, C.marble)
-part(interior, "Ceiling", Vector3.new(iw, 1, id), iCF * CFrame.new(0, 1 + ih + 0.5, 0), Enum.Material.SmoothPlastic, C.cream)
+part(interior, "Ceiling", Vector3.new(iw, 1, id), iCF * CFrame.new(0, 1 + ih + 0.5, 0), Enum.Material.SmoothPlastic, Color3.fromRGB(214, 206, 190))
 part(interior, "WallNorth", Vector3.new(iw, ih, 2), iCF * CFrame.new(0, 1 + ih / 2, -id / 2), Enum.Material.Limestone, C.cream)
 part(interior, "WallSouth", Vector3.new(iw, ih, 2), iCF * CFrame.new(0, 1 + ih / 2, id / 2), Enum.Material.Limestone, C.cream)
 part(interior, "WallWest", Vector3.new(2, ih, id), iCF * CFrame.new(-iw / 2, 1 + ih / 2, 0), Enum.Material.Limestone, C.cream)
@@ -521,10 +522,11 @@ part(interior, "CrossAisle", Vector3.new(iw - 4, 0.1, 8), iCF * CFrame.new(0, 1.
 
 for x = -iw / 2 + 20, iw / 2 - 20, 30 do
 	for z = -id / 2 + 20, id / 2 - 20, 30 do
-		local panel = part(interior, "LightPanel", Vector3.new(8, 0.4, 8), iCF * CFrame.new(x, 1 + ih - 0.2, z), Enum.Material.Neon, C.lamp)
+		local panel = part(interior, "LightPanel", Vector3.new(8, 0.4, 8), iCF * CFrame.new(x, 1 + ih - 0.2, z), Enum.Material.SmoothPlastic,
+			Color3.fromRGB(255, 244, 214))
 		local light = Instance.new("PointLight")
-		light.Range = 40
-		light.Brightness = 1.4
+		light.Range = 34
+		light.Brightness = 0.45
 		light.Color = C.lamp
 		light.Parent = panel
 	end
@@ -553,7 +555,10 @@ for _, wing in ipairs(wingLayout) do
 	local wingFolder = folder(interior, wing.id)
 	local center = iCF * CFrame.new(wing.sx * (4 + quadW / 2), 0, wing.sz * (4 + quadD / 2))
 	part(wingFolder, "WingFloor", Vector3.new(quadW, 0.1, quadD), center * CFrame.new(0, 1.05, 0), Enum.Material.Marble, wing.tint)
-	local sign = part(wingFolder, "WingSign", Vector3.new(22, 3.5, 0.5), center * CFrame.new(0, 14, -wing.sz * (quadD / 2 - 1)),
+	-- North wings: sign on the far wall. South wings: sign hanging over the far edge of the wing.
+	-- Both face the entrance, at different heights so neither hides the other.
+	local signOffset = wing.sz == -1 and CFrame.new(0, 17, -(quadD / 2 + 2.4)) or CFrame.new(0, 11, -(quadD / 2 - 1))
+	local sign = part(wingFolder, "WingSign", Vector3.new(22, 3.5, 0.5), center * signOffset,
 		Enum.Material.WoodPlanks, C.darkWood)
 	label(sign, Enum.NormalId.Back, wing.title, C.cream)
 
