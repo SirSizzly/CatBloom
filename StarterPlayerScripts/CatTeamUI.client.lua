@@ -139,25 +139,10 @@ end
 
 local render   -- Defined below
 
-local function toggle(species)
-	if busy or not state then
+-- Sends a new team to the server. Keeps the panel usable while it waits.
+local function setTeam(wanted)
+	if busy then
 		return
-	end
-	local wanted = {}
-	local removing = false
-	for _, onTeam in ipairs(state.team) do
-		if onTeam == species then
-			removing = true
-		else
-			table.insert(wanted, onTeam)
-		end
-	end
-	if not removing then
-		if #state.team >= state.limit then
-			summary.Text = "Your team is full (" .. state.limit .. " cats). Tap a cat on the team to rest it, then pick this one."
-			return
-		end
-		table.insert(wanted, species)
 	end
 	busy = true
 	local ok, result = pcall(function()
@@ -173,6 +158,180 @@ local function toggle(species)
 	end
 end
 
+local function restCat(species)
+	local wanted = {}
+	for _, onTeam in ipairs(state.team) do
+		if onTeam ~= species then
+			table.insert(wanted, onTeam)
+		end
+	end
+	setTeam(wanted)
+end
+
+local function useCat(species)
+	if #state.team >= state.limit then
+		summary.Text = "Your team is full. Tap Rest on a cat above to make room for this one."
+		return
+	end
+	local wanted = table.clone(state.team)
+	table.insert(wanted, species)
+	setTeam(wanted)
+end
+
+local function details(species)
+	if _G.CatBloomSpeciesCard then
+		_G.CatBloomSpeciesCard.Show("cats", species)
+	end
+end
+
+local function catBySpecies(species)
+	for _, cat in ipairs(state.cats) do
+		if cat.species == species then
+			return cat
+		end
+	end
+	return nil
+end
+
+-- The team across the top: one box per slot, so it is clear at a glance how
+-- many cats are working and how many places are free.
+local function buildTeamStrip()
+	local strip = Instance.new("Frame")
+	strip.Name = "TeamStrip"
+	strip.Size = UDim2.new(1, 0, 0, 74)
+	strip.BackgroundTransparency = 1
+	local stripLayout = Instance.new("UIListLayout")
+	stripLayout.FillDirection = Enum.FillDirection.Horizontal
+	stripLayout.Padding = UDim.new(0, 6)
+	stripLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	stripLayout.Parent = strip
+
+	for slot = 1, state.limit do
+		local species = state.team[slot]
+		local cat = species and catBySpecies(species)
+		local box = Instance.new("TextButton")
+		box.Name = "Slot" .. slot
+		box.LayoutOrder = slot
+		box.Size = UDim2.new(1 / state.limit, -6, 1, 0)
+		box.BackgroundColor3 = cat and ROW_ON or ROW
+		box.AutoButtonColor = cat ~= nil
+		box.Text = ""
+		box.Parent = strip
+		corner(box, 10)
+		if cat then
+			local dot = Instance.new("Frame")
+			dot.AnchorPoint = Vector2.new(0.5, 0)
+			dot.Position = UDim2.new(0.5, 0, 0, 7)
+			dot.Size = UDim2.new(0, 26, 0, 26)
+			dot.BackgroundColor3 = RARITY_COLORS[cat.rarity] or RARITY_COLORS.Common
+			dot.BorderSizePixel = 0
+			dot.Parent = box
+			corner(dot, 13)
+
+			local name = Instance.new("TextLabel")
+			name.BackgroundTransparency = 1
+			name.Position = UDim2.new(0, 2, 0, 35)
+			name.Size = UDim2.new(1, -4, 0, 22)
+			name.Font = Enum.Font.GothamBold
+			name.TextSize = 11
+			name.TextColor3 = TEXT
+			name.TextWrapped = true
+			name.Text = cat.name
+			name.Parent = box
+
+			local rest = Instance.new("TextLabel")
+			rest.BackgroundTransparency = 1
+			rest.Position = UDim2.new(0, 0, 1, -18)
+			rest.Size = UDim2.new(1, 0, 0, 16)
+			rest.Font = Enum.Font.GothamBold
+			rest.TextSize = 11
+			rest.TextColor3 = SOFT_TEXT
+			rest.Text = "Tap to rest"
+			rest.Parent = box
+
+			box.Activated:Connect(function()
+				restCat(cat.species)
+			end)
+		else
+			local empty = Instance.new("TextLabel")
+			empty.BackgroundTransparency = 1
+			empty.Size = UDim2.new(1, 0, 1, 0)
+			empty.Font = Enum.Font.GothamBold
+			empty.TextSize = 12
+			empty.TextColor3 = SOFT_TEXT
+			empty.TextWrapped = true
+			empty.Text = "Free\nslot"
+			empty.Parent = box
+		end
+	end
+	return strip
+end
+
+local function buildRow(cat, index)
+	local row = Instance.new("TextButton")
+	row.Name = "Cat_" .. cat.species
+	row.LayoutOrder = index
+	row.Size = UDim2.new(1, 0, 0, 58)
+	row.BackgroundColor3 = cat.onTeam and ROW_ON or ROW
+	row.AutoButtonColor = true
+	row.Text = ""
+	row.Parent = list
+	corner(row, 10)
+
+	local swatch = Instance.new("Frame")
+	swatch.Position = UDim2.new(0, 10, 0.5, -15)
+	swatch.Size = UDim2.new(0, 30, 0, 30)
+	swatch.BackgroundColor3 = RARITY_COLORS[cat.rarity] or RARITY_COLORS.Common
+	swatch.BorderSizePixel = 0
+	swatch.Parent = row
+	corner(swatch, 15)
+
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Position = UDim2.new(0, 50, 0, 8)
+	name.Size = UDim2.new(1, -150, 0, 22)
+	name.Font = Enum.Font.GothamBold
+	name.TextSize = 16
+	name.TextColor3 = TEXT
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.Text = cat.name .. (cat.onTeam and "  (on team)" or "")
+	name.Parent = row
+
+	local detail = name:Clone()
+	detail.Position = UDim2.new(0, 50, 0, 30)
+	detail.Font = Enum.Font.Gotham
+	detail.TextSize = 12
+	detail.TextColor3 = SOFT_TEXT
+	detail.Text = (cat.rarity or "") .. "  " .. (cat.bonus or "") .. "  Tap for details"
+	detail.Parent = row
+
+	local action = Instance.new("TextButton")
+	action.Name = "Action"
+	action.AnchorPoint = Vector2.new(1, 0.5)
+	action.Position = UDim2.new(1, -10, 0.5, 0)
+	action.Size = UDim2.new(0, 84, 0, 34)
+	action.BackgroundColor3 = cat.onTeam and GREY or GREEN
+	action.Font = Enum.Font.GothamBold
+	action.TextSize = 14
+	action.TextColor3 = TEXT
+	action.Text = cat.onTeam and "Rest" or "Use"
+	action.Parent = row
+	corner(action, 10)
+
+	action.Activated:Connect(function()
+		if cat.onTeam then
+			restCat(cat.species)
+		else
+			useCat(cat.species)
+		end
+	end)
+	row.Activated:Connect(function()
+		details(cat.species)
+	end)
+	return row
+end
+
 render = function()
 	for _, child in ipairs(list:GetChildren()) do
 		if child:IsA("GuiObject") then
@@ -182,8 +341,8 @@ render = function()
 	if not state then
 		return
 	end
-	summary.Text = "Team " .. #state.team .. " of " .. state.limit .. ". Only cats on your team live in your garden and give their bonus. Tap a cat to swap it in or out.\nTeam bonus: "
-		.. describeTotals(state.bonuses)
+	summary.Text = "Team " .. #state.team .. " of " .. state.limit
+		.. ". Only cats on your team live in your garden and give their bonus.\nTeam bonus: " .. describeTotals(state.bonuses)
 	if #state.cats == 0 then
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
@@ -196,6 +355,22 @@ render = function()
 		empty.Parent = list
 		return
 	end
+
+	local strip = buildTeamStrip()
+	strip.LayoutOrder = 1
+	strip.Parent = list
+
+	local heading = Instance.new("TextLabel")
+	heading.LayoutOrder = 2
+	heading.BackgroundTransparency = 1
+	heading.Size = UDim2.new(1, 0, 0, 24)
+	heading.Font = Enum.Font.GothamBold
+	heading.TextSize = 13
+	heading.TextColor3 = SOFT_TEXT
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	heading.Text = "All your cats (" .. #state.cats .. ")"
+	heading.Parent = list
+
 	-- Team first, then the cats that are resting
 	local ordered = table.clone(state.cats)
 	table.sort(ordered, function(a, b)
@@ -205,60 +380,7 @@ render = function()
 		return a.name < b.name
 	end)
 	for index, cat in ipairs(ordered) do
-		local row = Instance.new("TextButton")
-		row.Name = "Cat_" .. cat.species
-		row.LayoutOrder = index
-		row.Size = UDim2.new(1, 0, 0, 56)
-		row.BackgroundColor3 = cat.onTeam and ROW_ON or ROW
-		row.AutoButtonColor = true
-		row.Text = ""
-		row.Parent = list
-		corner(row, 10)
-
-		local swatch = Instance.new("Frame")
-		swatch.Position = UDim2.new(0, 10, 0.5, -15)
-		swatch.Size = UDim2.new(0, 30, 0, 30)
-		swatch.BackgroundColor3 = RARITY_COLORS[cat.rarity] or RARITY_COLORS.Common
-		swatch.BorderSizePixel = 0
-		swatch.Parent = row
-		corner(swatch, 15)
-
-		local name = Instance.new("TextLabel")
-		name.BackgroundTransparency = 1
-		name.Position = UDim2.new(0, 50, 0, 7)
-		name.Size = UDim2.new(1, -160, 0, 22)
-		name.Font = Enum.Font.GothamBold
-		name.TextSize = 16
-		name.TextColor3 = TEXT
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextTruncate = Enum.TextTruncate.AtEnd
-		name.Text = cat.name
-		name.Parent = row
-
-		local detail = name:Clone()
-		detail.Position = UDim2.new(0, 50, 0, 29)
-		detail.Font = Enum.Font.Gotham
-		detail.TextSize = 12
-		detail.TextColor3 = SOFT_TEXT
-		detail.Text = (cat.rarity or "") .. "  " .. (cat.bonus or "")
-		detail.Parent = row
-
-		local tag = Instance.new("TextLabel")
-		tag.Name = "Tag"
-		tag.AnchorPoint = Vector2.new(1, 0.5)
-		tag.Position = UDim2.new(1, -10, 0.5, 0)
-		tag.Size = UDim2.new(0, 90, 0, 30)
-		tag.BackgroundColor3 = cat.onTeam and GREEN or GREY
-		tag.Font = Enum.Font.GothamBold
-		tag.TextSize = 13
-		tag.TextColor3 = TEXT
-		tag.Text = cat.onTeam and "On team" or "Resting"
-		tag.Parent = row
-		corner(tag, 10)
-
-		row.Activated:Connect(function()
-			toggle(cat.species)
-		end)
+		buildRow(cat, index + 2)
 	end
 end
 

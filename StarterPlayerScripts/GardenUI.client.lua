@@ -736,6 +736,22 @@ local function createCollectionCard(itemData, isDiscovered, layoutOrder)
 		unknownLabel.Parent = card
 	end
 
+	-- Tapping any card opens the shared species card, which describes the
+	-- species, what draws it and what it is worth
+	local page = activeCollectionPage
+	local tap = Instance.new("TextButton")
+	tap.Name = "Tap"
+	tap.Size = UDim2.new(1, 0, 1, 0)
+	tap.BackgroundTransparency = 1
+	tap.Text = ""
+	tap.ZIndex = 15
+	tap.Parent = card
+	tap.MouseButton1Click:Connect(function()
+		if _G.CatBloomSpeciesCard and itemData.id then
+			_G.CatBloomSpeciesCard.Show(page, itemData.id)
+		end
+	end)
+
 	return card
 end
 

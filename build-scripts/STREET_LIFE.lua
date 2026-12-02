@@ -453,7 +453,198 @@ for index, balloon in ipairs(balloons) do
 end
 
 ------------------------------------------------------------------------
--- 9. Blossom trees shed petals
+-- 9. Countryside: the land beyond the gardens
+-- Boulders, ponds, log piles, hay bales, berry bushes and fence lines, so
+-- the meadow has something to look at wherever the player turns.
+------------------------------------------------------------------------
+local country = folder("Countryside")
+
+-- Is this spot clear of the street, the gardens and the buildings?
+local function isOpenLand(x, z)
+	if math.abs(z) < lot.FrontSetback + 4 then
+		return false
+	end
+	if math.abs(z) < lot.Depth + lot.FrontSetback + 6 then
+		for _, centerX in ipairs(lot.CentersX) do
+			if math.abs(x - centerX) < lot.Width / 2 + 8 then
+				return false
+			end
+		end
+	end
+	-- Keep clear of the shop, the park and the museum grounds
+	if math.abs(x) < 34 and math.abs(z) < 62 then
+		return false
+	end
+	if x > street.EndX - 20 and math.abs(z) < 70 then
+		return false
+	end
+	if x < street.StartX + 20 and math.abs(z) < 34 then
+		return false
+	end
+	return true
+end
+
+-- A spot on open land near (x, z), or nil if everything around is taken
+local function openSpot(x, z, spread)
+	for _ = 1, 12 do
+		local px = x + rng:NextNumber(-spread, spread)
+		local pz = z + rng:NextNumber(-spread, spread)
+		if isOpenLand(px, pz) then
+			return px, pz
+		end
+	end
+	return nil
+end
+
+local function boulder(x, z, scale)
+	local y = groundY(x, z)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(rng:NextNumber(0, 0.3), rng:NextNumber(0, 6), rng:NextNumber(0, 0.3))
+	local grey = C.stone:Lerp(Color3.fromRGB(120, 116, 112), rng:NextNumber(0, 0.5))
+	part(country, "Boulder", Vector3.new(3.2, 2.4, 2.8) * scale, base * CFrame.new(0, 0.9 * scale, 0), grey, Enum.Material.Slate,
+		{ CanCollide = true, CastShadow = true })
+	part(country, "BoulderChip", Vector3.new(1.6, 1.1, 1.4) * scale, base * CFrame.new(1.9 * scale, 0.45 * scale, 0.7 * scale), grey, Enum.Material.Slate)
+	-- Moss on the shaded side
+	ball(country, "Moss", 1.1 * scale, (base * CFrame.new(-0.7 * scale, 1.7 * scale, 0.4 * scale)).Position, C.leafDark, Enum.Material.Grass)
+end
+
+local function pond(x, z, size)
+	local y = groundY(x, z)
+	local base = CFrame.new(x, y, z)
+	part(country, "PondBank", Vector3.new(0.9, size + 2.4, size + 2.4), base * CFrame.new(0, -0.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(126, 104, 78), Enum.Material.Ground, { Shape = Enum.PartType.Cylinder })
+	part(country, "PondWater", Vector3.new(0.5, size, size), base * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(124, 186, 212), Enum.Material.Glass, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
+	for index = 1, 4 do
+		local angle = index / 4 * math.pi * 2 + rng:NextNumber(0, 1)
+		local reach = size * rng:NextNumber(0.18, 0.34)
+		part(country, "LilyPad", Vector3.new(0.14, 1.9, 1.9),
+			base * CFrame.new(math.cos(angle) * reach, 0.42, math.sin(angle) * reach) * CFrame.Angles(0, 0, math.rad(90)),
+			C.leaf, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
+		if index % 2 == 0 then
+			ball(country, "PondBloom", 0.7, base.Position + Vector3.new(math.cos(angle) * reach, 0.75, math.sin(angle) * reach), C.blossom)
+		end
+	end
+	-- Rushes around the edge
+	for index = 1, 7 do
+		local angle = index / 7 * math.pi * 2
+		local reach = size / 2 + rng:NextNumber(0.3, 1.2)
+		part(country, "Rush", Vector3.new(0.22, rng:NextNumber(1.8, 3.2), 0.22),
+			base * CFrame.new(math.cos(angle) * reach, 1.4, math.sin(angle) * reach) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2)),
+			C.leafDark, Enum.Material.Grass)
+	end
+end
+
+local function logPile(x, z)
+	local y = groundY(x, z)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+	local bark = Color3.fromRGB(128, 94, 66)
+	for row, count in ipairs({ 3, 2 }) do
+		for index = 1, count do
+			part(country, "Log", Vector3.new(4.4, 1.3, 1.3),
+				base * CFrame.new((index - (count + 1) / 2) * 1.35, 0.65 + (row - 1) * 1.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				bark, Enum.Material.Wood, { Shape = Enum.PartType.Cylinder, CanCollide = true })
+		end
+	end
+end
+
+local function hayBale(x, z)
+	local y = groundY(x, z)
+	local base = CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+	part(country, "HayBale", Vector3.new(3.4, 2.6, 2.6), base * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(222, 192, 118), Enum.Material.Grass, { Shape = Enum.PartType.Cylinder, CanCollide = true })
+	for _, offset in ipairs({ -0.7, 0, 0.7 }) do
+		part(country, "HayBand", Vector3.new(0.2, 2.75, 2.75), base * CFrame.new(offset, 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color3.fromRGB(176, 146, 90), Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
+	end
+end
+
+local function berryBush(x, z)
+	local y = groundY(x, z)
+	local base = CFrame.new(x, y, z)
+	local size = rng:NextNumber(2.2, 3.4)
+	ball(country, "Bush", size, base.Position + Vector3.new(0, size * 0.4, 0), C.leafDark, Enum.Material.Grass)
+	ball(country, "Bush", size * 0.75, base.Position + Vector3.new(size * 0.4, size * 0.45, size * 0.2), C.leaf, Enum.Material.Grass)
+	for index = 1, 5 do
+		local angle = index / 5 * math.pi * 2
+		ball(country, "Berry", 0.42, base.Position + Vector3.new(math.cos(angle) * size * 0.4, size * 0.6, math.sin(angle) * size * 0.4),
+			PASTELS[rng:NextInteger(1, #PASTELS)])
+	end
+end
+
+-- A low dry stone wall running between two points, following the ground
+local function dryWall(x0, z0, x1, z1)
+	local steps = math.max(2, math.floor(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) / 3))
+	for step = 0, steps do
+		local t = step / steps
+		local x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+		local y = groundY(x, z)
+		part(country, "WallStone", Vector3.new(3.2, 1.5, 1.2), CFrame.new(x, y + 0.7, z) * CFrame.Angles(0, math.atan2(-(z1 - z0), x1 - x0) + rng:NextNumber(-0.06, 0.06), 0),
+			C.stone:Lerp(Color3.fromRGB(140, 136, 130), rng:NextNumber(0, 0.6)), Enum.Material.Cobblestone, { CanCollide = true })
+	end
+end
+
+-- Scatter the countryside. Each entry is a ring of spots around the world.
+local scatter = {
+	{ make = boulder, count = 26, minR = 150, maxR = 250, scale = true },
+	{ make = berryBush, count = 34, minR = 120, maxR = 240 },
+	{ make = logPile, count = 8, minR = 130, maxR = 215 },
+	{ make = hayBale, count = 10, minR = 140, maxR = 220 },
+}
+for _, kind in ipairs(scatter) do
+	for index = 1, kind.count do
+		local angle = (index / kind.count) * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local reach = rng:NextNumber(kind.minR, kind.maxR)
+		local x, z = openSpot(math.cos(angle) * reach * 1.15, math.sin(angle) * reach * 0.75, 26)
+		if x then
+			if kind.scale then
+				kind.make(x, z, rng:NextNumber(0.7, 1.6))
+			else
+				kind.make(x, z)
+			end
+		end
+	end
+	task.wait()
+end
+
+-- A few ponds in the wider meadow, clear of everything else
+for _, spot in ipairs({ { -210, 120 }, { 190, -126 }, { -70, 178 }, { 96, 186 }, { -150, -150 } }) do
+	local x, z = openSpot(spot[1], spot[2], 18)
+	if x then
+		pond(x, z, rng:NextNumber(14, 22))
+	end
+end
+
+-- Field walls behind the gardens, suggesting farmland beyond
+dryWall(-232, 112, -108, 128)
+dryWall(-96, 132, 28, 124)
+dryWall(44, 130, 168, 118)
+dryWall(-228, -118, -104, -132)
+dryWall(52, -136, 176, -122)
+task.wait()
+
+-- More trees, in clumps rather than a grid, so the meadow reads as woodland
+-- thinning toward the street
+local clumps = {
+	{ -236, 60 }, { -232, -62 }, { 232, 66 }, { 236, -58 },
+	{ -176, 150 }, { 164, 154 }, { -176, -152 }, { 168, -150 },
+	{ -60, 202 }, { 72, 206 }, { -78, -204 }, { 66, -208 },
+	{ 0, 232 }, { 0, -236 }, { -248, 0 }, { 250, 0 },
+}
+local extraTrees = 0
+for _, clump in ipairs(clumps) do
+	for _ = 1, rng:NextInteger(2, 4) do
+		local x, z = openSpot(clump[1], clump[2], 30)
+		if x then
+			place(nature, "Scene_oak_tree", Vector3.new(x, groundY(x, z) - 0.3, z),
+				{ height = rng:NextNumber(17, 30), yaw = rng:NextNumber(0, 360), shadow = true })
+			extraTrees = extraTrees + 1
+		end
+	end
+	task.wait()
+end
+
+------------------------------------------------------------------------
+-- 10. Blossom trees shed petals
 ------------------------------------------------------------------------
 local petalTrees = 0
 local function isBlossom(color)
@@ -506,7 +697,7 @@ for _, folderName in ipairs({ "SpawnPlaza", "StreetDetails", "Park", "GardenLots
 end
 
 ------------------------------------------------------------------------
--- 10. Keep the indoor rooms out of sight
+-- 11. Keep the indoor rooms out of sight
 -- The museum and home interiors are separate buildings far from the street.
 -- They sit below the horizon so they never show as a box in the distance.
 ------------------------------------------------------------------------
@@ -541,7 +732,7 @@ for name in pairs(missing) do
 	table.insert(skipped, name)
 end
 return "Street dressed: " .. placed .. " meshes placed, " .. made .. " parts added, " .. hedges .. " hedges recoloured, "
-	.. petalTrees .. " blossom trees shedding petals."
+	.. petalTrees .. " blossom trees shedding petals, " .. extraTrees .. " woodland trees."
 	.. (#moved > 0 and (" Moved below the horizon: " .. table.concat(moved, ", ") .. ".") or "")
 	.. (#skipped > 0 and (" Missing meshes: " .. table.concat(skipped, ", ") .. ".") or "")
 	.. "\n" .. table.concat(landmarkReport, "\n")

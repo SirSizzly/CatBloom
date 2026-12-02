@@ -183,7 +183,30 @@ local function openPicker(slotIndex)
 		local padding = Instance.new("UIPadding")
 		padding.PaddingTop = UDim.new(0, 8)
 		padding.PaddingBottom = UDim.new(0, 8)
+		padding.PaddingRight = UDim.new(0, 46)
 		padding.Parent = button
+
+		-- A question mark opens the flower's card, so nobody has to plant a
+		-- seed to find out what it grows into
+		local flowerId = string.gsub(seedId, "Seed$", "")
+		local info = Instance.new("TextButton")
+		info.Name = "Info"
+		info.AnchorPoint = Vector2.new(1, 0.5)
+		info.Position = UDim2.new(1, -8, 0.5, 0)
+		info.Size = UDim2.new(0, 30, 0, 30)
+		info.BackgroundColor3 = COLORS.cream
+		info.Font = Enum.Font.GothamBold
+		info.TextSize = 15
+		info.TextColor3 = COLORS.text
+		info.Text = "?"
+		info.ZIndex = 3
+		info.Parent = button
+		round(info, 15)
+		info.MouseButton1Click:Connect(function()
+			if _G.CatBloomSpeciesCard then
+				_G.CatBloomSpeciesCard.Show("flowers", flowerId)
+			end
+		end)
 		button.MouseButton1Click:Connect(function()
 			if pickerSlot then
 				PlantSeedRemote:FireServer(pickerSlot, seedId)
