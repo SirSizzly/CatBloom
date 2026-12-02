@@ -45,17 +45,29 @@ MerchantConfig.StockPerSlot = 1          -- One of each per visit, so it is a tr
 
 -- When he is in town.
 --
--- Twelve hours of every day, starting at an hour dealt from the day number so
--- the window walks around the clock. Over twenty four days it opens at every
--- hour exactly once, which means a player who only ever plays at eight in the
--- evening catches him about half of the time and never goes a week without
--- seeing him.
+-- Two rounds a day, six hours each, on opposite sides of the clock. Roblox
+-- clocks are UTC, so a single window shuts somebody's whole country out for
+-- good, and two rounds twelve hours apart means every part of the world gets
+-- one of them in its waking hours:
 --
--- A fixed window would have been simpler and kinder to explain, but Roblox
--- clocks are UTC, so any fixed window shuts somebody's whole country out for
--- good. A window that walks gives everyone the same share of him. The same
--- reasoning the flower of the day used: if you missed it, it comes round.
-MerchantConfig.OpenHours = 12
+--   Round        UTC            Mountain        UK          Japan       Sydney
+--   morning      04 to 10       21 to 03        04 to 10    13 to 19    15 to 21
+--   afternoon    16 to 22       09 to 15        16 to 22    01 to 07    03 to 09
+--
+-- A walking window was tried first and thrown away. Dealing the start hour
+-- from the day number let the window run past midnight, which meant some
+-- calendar days held only three open hours and one held twenty one closed
+-- ones, and a window still open after midnight went on showing yesterday's
+-- stock. Fixed rounds give every day exactly twelve open hours, never wrap,
+-- never overlap, and a player can learn them. The thing that changes from day
+-- to day is the stock, which is what makes him worth coming back to.
+--
+-- These are hours of the UTC day, as whole hours. If James wants them moved it
+-- is this one table.
+MerchantConfig.Rounds = {
+	{ from = 4, to = 10 },
+	{ from = 16, to = 22 },
+}
 
 -- What the cart charges.
 --
@@ -105,55 +117,45 @@ function MerchantConfig.DayNumber(now)
 	return DailyGardenConfig.DayNumber(now)
 end
 
--- The hour the cart opens on a given day, 0 to 23, dealt the same way the
--- flower of the day is dealt. Salt 2, which is its own and belongs to nobody
--- else.
-local hours
-local function hourPool()
-	if hours then
-		return hours
+-- Every round of a given day, as absolute seconds, earliest first. No round
+-- crosses midnight, which is the whole reason the rounds are fixed, so a round
+-- always belongs to the day it opens on and the stock can never change under
+-- a player's hands.
+local function roundsFor(day)
+	local midnight = day * SECONDS_PER_DAY
+	local list = {}
+	for _, round in ipairs(MerchantConfig.Rounds) do
+		table.insert(list, {
+			day = day,
+			opensAt = midnight + round.from * SECONDS_PER_HOUR,
+			closesAt = midnight + round.to * SECONDS_PER_HOUR,
+		})
 	end
-	hours = {}
-	for hour = 0, 23 do
-		table.insert(hours, hour)
-	end
-	return hours
+	table.sort(list, function(a, b)
+		return a.opensAt < b.opensAt
+	end)
+	return list
 end
 
-function MerchantConfig.OpenHour(day)
-	local at = (day or MerchantConfig.DayNumber()) * SECONDS_PER_DAY
-	return DailyGardenConfig.Deal(hourPool(), 2, at) or 0
-end
+MerchantConfig.RoundsFor = roundsFor
 
-local function windowFor(day)
-	local opensAt = day * SECONDS_PER_DAY + MerchantConfig.OpenHour(day) * SECONDS_PER_HOUR
-	return opensAt, opensAt + MerchantConfig.OpenHours * SECONDS_PER_HOUR
-end
-
--- The visit `now` falls inside, or the next one if he is not here.
---
--- A window is allowed to run past midnight, so the stock has to belong to the
--- day the window opened rather than to the day it is now. Otherwise the cart
--- would swap its stock under a player's hands at midnight. Yesterday's window
--- is checked first for that reason.
+-- The round `now` falls inside, or the next one if he is not here. Today and
+-- tomorrow are enough to look at, because no round wraps.
 function MerchantConfig.Visit(now)
 	now = now or os.time()
 	local today = MerchantConfig.DayNumber(now)
-	for _, day in ipairs({ today - 1, today }) do
-		local opensAt, closesAt = windowFor(day)
-		if now >= opensAt and now < closesAt then
-			return { day = day, opensAt = opensAt, closesAt = closesAt, open = true }
-		end
-	end
-	-- Not here. Report the next window, which is either later today or tomorrow.
 	for _, day in ipairs({ today, today + 1 }) do
-		local opensAt, closesAt = windowFor(day)
-		if opensAt > now then
-			return { day = day, opensAt = opensAt, closesAt = closesAt, open = false }
+		for _, round in ipairs(roundsFor(day)) do
+			if now >= round.opensAt and now < round.closesAt then
+				return { day = day, opensAt = round.opensAt, closesAt = round.closesAt, open = true }
+			end
+			if round.opensAt > now then
+				return { day = day, opensAt = round.opensAt, closesAt = round.closesAt, open = false }
+			end
 		end
 	end
-	local opensAt, closesAt = windowFor(today + 1)
-	return { day = today + 1, opensAt = opensAt, closesAt = closesAt, open = false }
+	local round = roundsFor(today + 1)[1]
+	return { day = today + 1, opensAt = round.opensAt, closesAt = round.closesAt, open = false }
 end
 
 function MerchantConfig.IsOpen(now)
