@@ -56,7 +56,7 @@ local RARITY_COLOR = {
 }
 
 local CARD_WIDTH = 540
-local CARD_HEIGHT = 320
+local CARD_HEIGHT = 324
 local BOX_WIDTH = 160
 local BOX_HEIGHT = 200
 local BOX_TOP = 66
@@ -164,7 +164,7 @@ local closeButton = Instance.new("TextButton")
 closeButton.Name = "CloseButton"
 closeButton.AnchorPoint = Vector2.new(0.5, 0)
 closeButton.Position = UDim2.new(0.5, 0, 0, BOX_TOP + BOX_HEIGHT + 10)
-closeButton.Size = UDim2.new(0, 150, 0, 40)
+closeButton.Size = UDim2.new(0, 150, 0, 44)   -- 44 is the touch target, measured on an iPhone 7
 closeButton.BackgroundColor3 = MUTED_BUTTON
 closeButton.BorderSizePixel = 0
 closeButton.Font = Enum.Font.GothamMedium
@@ -179,7 +179,7 @@ local message = Instance.new("TextLabel")
 message.Name = "Message"
 message.BackgroundTransparency = 1
 message.Position = UDim2.new(0, 14, 0, BOX_TOP + BOX_HEIGHT + 12)
-message.Size = UDim2.new(0, 180, 0, 36)
+message.Size = UDim2.new(0, 180, 0, 40)
 message.Font = Enum.Font.Gotham
 message.TextSize = 11
 message.TextColor3 = SOFT_TEXT
