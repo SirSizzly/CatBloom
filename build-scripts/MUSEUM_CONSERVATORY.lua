@@ -125,7 +125,8 @@ shell.Parent = detail
 
 -- Carpet runs between the rows of stands in every wing. Each runner meets the
 -- centre aisle, and a side runner along the outer wall joins them to the cross
--- aisle, so the carpet is one connected walk around the room.
+-- aisle, so the carpet is one connected walk around the room. The pieces
+-- butt up against each other and never overlap, which would make them flicker.
 for _, floor in ipairs(interior:GetDescendants()) do
 	if floor:IsA("BasePart") and floor.Name == "WingFloor" then
 		local sx, sz = floor.Size.X, floor.Size.Z
@@ -134,11 +135,11 @@ for _, floor in ipairs(interior:GetDescendants()) do
 		local towardX = floor.Position.X > I.Origin.X and -1 or 1
 		local towardZ = floor.Position.Z > I.Origin.Z and -1 or 1
 		for _, z in ipairs({ -16, -8, 0, 8, 16 }) do
-			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(towardX * 1, 0, z), C.maroon, Enum.Material.Fabric)
+			part(shell, "Runner", Vector3.new(sx - 5.6, 0.1, 3.6), base * CFrame.new(towardX * 2.8, 0, z), C.maroon, Enum.Material.Fabric)
 		end
 		local sideLength = sz / 2 + 17.8
 		part(shell, "Runner", Vector3.new(3.6, 0.1, sideLength),
-			base * CFrame.new(-towardX * (sx / 2 - 3.8), 0.002, towardZ * (sz / 2 - sideLength / 2)), C.maroon, Enum.Material.Fabric)
+			base * CFrame.new(-towardX * (sx / 2 - 3.8), 0, towardZ * (sz / 2 - sideLength / 2)), C.maroon, Enum.Material.Fabric)
 	end
 end
 
@@ -339,4 +340,12 @@ for _, desk in ipairs(interior:GetChildren()) do
 end
 
 detail.Parent = interior
+
+-- Lock every part of the room so it cannot be dragged by accident in Studio.
+-- (A stray drag once moved the whole museum away from its doors.)
+for _, item in ipairs(interior:GetDescendants()) do
+	if item:IsA("BasePart") then
+		item.Locked = true
+	end
+end
 return "Conservatory restyle done: " .. made .. " parts added, " .. pedestalCount .. " plinths cased."
