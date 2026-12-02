@@ -55,6 +55,9 @@ createRemoteEvent("AttemptCatch")
 createRemoteEvent("ButterflyCaught")
 createRemoteEvent("ButterflyCatchFailed")
 createRemoteFunction("GetButterflies")
+createRemoteFunction("ButterflyReady")       -- Start a swing round: the net comes out, the ring starts
+createRemoteEvent("ButterflySwing")          -- The client says when it tapped
+createRemoteEvent("ButterflySwingResult")    -- Clean or miss, and where the butterfly went
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")

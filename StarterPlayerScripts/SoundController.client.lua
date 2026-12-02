@@ -67,6 +67,11 @@ local SOUNDS = {
 	-- `stopAfter` keeps only the front of it and it reads as a rustle rather
 	-- than as the wind getting up.
 	rustle = { id = "rbxassetid://9114518577", volume = 0.4, pitch = 1.15, stopAfter = 1 },
+	-- Butterfly catching. Built in sounds, so they always load. The chime's
+	-- pitch comes with the cue and rises a step per clean swing.
+	chime = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.4, pitch = 1.3 },
+	swing = { id = "rbxasset://sounds/swoosh.wav", volume = 0.35, pitch = 1.1 },
+	whiff = { id = "rbxasset://sounds/swoosh.wav", volume = 0.25, pitch = 0.8 },
 }
 
 ------------------------------------------------------------------------
@@ -128,11 +133,13 @@ end
 
 local lastPlayed = {}
 local generation = {}
-local function play(name)
+local function play(name, pitch)
 	local sound = effects[name]
 	if not sound then
 		return
 	end
+	-- A cue may ask for its own pitch this once; otherwise the slot's own
+	sound.PlaybackSpeed = (type(pitch) == "number" and pitch) or (SOUNDS[name] and SOUNDS[name].pitch) or 1
 	-- The same effect never stacks on itself within a tenth of a second
 	local now = os.clock()
 	if lastPlayed[name] and now - lastPlayed[name] < 0.1 then
@@ -247,7 +254,7 @@ task.spawn(function()
 		if typeof(payload.position) == "Vector3" then
 			playAt(payload.sound, payload.position)
 		else
-			play(payload.sound)
+			play(payload.sound, payload.pitch)
 		end
 	end)
 end)

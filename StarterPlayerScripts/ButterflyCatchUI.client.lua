@@ -1,68 +1,116 @@
 -- ButterflyCatchUI.client.lua (StarterPlayerScripts)
--- Butterfly catching minigame for CatBloom
--- Shows indicator, timed catch window, and rarity reveal
+-- Catching a butterfly with a net.
+--
+-- A butterfly rests on a flower in the garden. Walk up to it and a "Ready
+-- the net" prompt appears. Pull it and a ring closes in on the butterfly;
+-- tap when the ring is inside the glowing band. Rarer species need more
+-- clean swings and give a tighter band. A miss sends it a few studs off and
+-- you get one more go; miss again and it leaves.
+--
+-- The server runs the clock. This script draws the ring from the numbers the
+-- server sent and reports only when the player tapped, as seconds from the
+-- start of the round. What that tap was worth is decided on the server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local camera = workspace.CurrentCamera
+local camera = Workspace.CurrentCamera
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
-local ButterflySpawnedRemote = Remotes:WaitForChild("ButterflySpawned")
-local AttemptCatchRemote = Remotes:WaitForChild("AttemptCatch")
-local ButterflyCaughtRemote = Remotes:WaitForChild("ButterflyCaught")
-local ButterflyCatchFailedRemote = Remotes:WaitForChild("ButterflyCatchFailed")
+local SpawnedRemote = Remotes:WaitForChild("ButterflySpawned")
+local CaughtRemote = Remotes:WaitForChild("ButterflyCaught")
+local FailedRemote = Remotes:WaitForChild("ButterflyCatchFailed")
+local ReadyRemote = Remotes:WaitForChild("ButterflyReady", 30)
+local SwingRemote = Remotes:WaitForChild("ButterflySwing", 30)
+local SwingResultRemote = Remotes:WaitForChild("ButterflySwingResult", 30)
+if not (ReadyRemote and SwingRemote and SwingResultRemote) then
+	warn("[ButterflyCatch] the catch remotes are missing, so catching is off")
+	return
+end
 
 local COLORS = SharedTypes.UIColors
 local RARITY_COLORS = SharedTypes.RarityColors
+local CREAM = Color3.fromRGB(255, 248, 235)
+local TEXT = Color3.fromRGB(92, 72, 60)
+local SOFT = Color3.fromRGB(150, 130, 118)
+local GOLD = Color3.fromRGB(246, 206, 110)
+local ROSE = Color3.fromRGB(240, 150, 150)
+local LAVENDER = Color3.fromRGB(196, 176, 236)
 
--- ScreenGui
+local FLIT_TIME = 0.9      -- Matches ButterflyVisual
+local RING_SHARE = 0.34    -- The ring starts at this share of the screen height
+
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ButterflyCatchGui"
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- State
-local activeButterflyId = nil
-local catchWindowActive = false
-local catchTimeRemaining = 0
-local catchDuration = 0
-local butterflyWorldPosition = nil
+local function corner(object, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = radius and UDim.new(0, radius) or UDim.new(1, 0)
+	c.Parent = object
+	return c
+end
 
--- ===== DIRECTION INDICATOR =====
--- Arrow pointing toward butterfly in world when player is not close enough
+------------------------------------------------------------------------
+-- State
+------------------------------------------------------------------------
+
+-- active = { id, species, name, rarity, wingColor, position, approach,
+--            swingsNeeded, swingsDone, round, anchor, prompt }
+-- round  = { startedAt (client clock), period, hitAt, band, tapped }
+local active = nil
+
+local function butterflyPosition()
+	if not active then
+		return nil
+	end
+	local live = _G.CatBloomButterfly and _G.CatBloomButterfly.Position(active.id)
+	return live or active.position
+end
+
+local function distanceToButterfly()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local at = butterflyPosition()
+	if not root or not at then
+		return math.huge
+	end
+	return (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(at.X, 0, at.Z)).Magnitude
+end
+
+------------------------------------------------------------------------
+-- The far away indicator: "A butterfly!" with a pointer
+------------------------------------------------------------------------
+
 local indicator = Instance.new("Frame")
 indicator.Name = "ButterflyIndicator"
 indicator.Size = UDim2.new(0, 150, 0, 36)
 indicator.AnchorPoint = Vector2.new(0.5, 0.5)
-indicator.BackgroundColor3 = Color3.fromRGB(255, 249, 240)
+indicator.BackgroundColor3 = CREAM
 indicator.Visible = false
 indicator.ZIndex = 50
 indicator.Parent = screenGui
-
-local indicatorCorner = Instance.new("UICorner")
-indicatorCorner.CornerRadius = UDim.new(1, 0)
-indicatorCorner.Parent = indicator
-
+corner(indicator)
 local indicatorStroke = Instance.new("UIStroke")
-indicatorStroke.Color = Color3.fromRGB(208, 188, 240)
+indicatorStroke.Color = LAVENDER
 indicatorStroke.Thickness = 2
-indicatorStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 indicatorStroke.Parent = indicator
 
--- A little butterfly that rocks from side to side
 local indicatorIcon = Instance.new("TextLabel")
 indicatorIcon.Size = UDim2.new(0, 34, 1, 0)
 indicatorIcon.Position = UDim2.new(0, 6, 0, 0)
 indicatorIcon.BackgroundTransparency = 1
-indicatorIcon.Text = "🦋"
+indicatorIcon.Text = "\u{1F98B}"
 indicatorIcon.TextSize = 22
 indicatorIcon.Font = Enum.Font.GothamBold
 indicatorIcon.ZIndex = 51
@@ -70,360 +118,598 @@ indicatorIcon.Rotation = -10
 indicatorIcon.Parent = indicator
 TweenService:Create(indicatorIcon, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 10 }):Play()
 
-local indicatorPulse = Instance.new("TextLabel")
-indicatorPulse.Name = "PulseText"
-indicatorPulse.Size = UDim2.new(1, -48, 1, 0)
-indicatorPulse.Position = UDim2.new(0, 42, 0, 0)
-indicatorPulse.BackgroundTransparency = 1
-indicatorPulse.Text = "A butterfly!"
-indicatorPulse.TextColor3 = Color3.fromRGB(92, 74, 60)
-indicatorPulse.TextSize = 14
-indicatorPulse.Font = Enum.Font.FredokaOne
-indicatorPulse.TextXAlignment = Enum.TextXAlignment.Left
-indicatorPulse.ZIndex = 51
-indicatorPulse.Parent = indicator
+local indicatorText = Instance.new("TextLabel")
+indicatorText.Size = UDim2.new(1, -48, 1, 0)
+indicatorText.Position = UDim2.new(0, 42, 0, 0)
+indicatorText.BackgroundTransparency = 1
+indicatorText.Text = "A butterfly!"
+indicatorText.TextColor3 = TEXT
+indicatorText.TextSize = 14
+indicatorText.Font = Enum.Font.FredokaOne
+indicatorText.TextXAlignment = Enum.TextXAlignment.Left
+indicatorText.ZIndex = 51
+indicatorText.Parent = indicator
 
--- ===== CATCH PROMPT =====
-local catchPrompt = Instance.new("Frame")
-catchPrompt.Name = "CatchPrompt"
-catchPrompt.Size = UDim2.new(0, 200, 0, 140)
-catchPrompt.Position = UDim2.new(0.5, 0, 0.3, 0)
-catchPrompt.AnchorPoint = Vector2.new(0.5, 0.5)
-catchPrompt.BackgroundColor3 = COLORS.panel
-catchPrompt.BackgroundTransparency = 0.05
-catchPrompt.Visible = false
-catchPrompt.ZIndex = 60
-catchPrompt.Parent = screenGui
+------------------------------------------------------------------------
+-- The ring
+------------------------------------------------------------------------
 
-local promptCorner = Instance.new("UICorner")
-promptCorner.CornerRadius = UDim.new(0, 12)
-promptCorner.Parent = catchPrompt
+-- The band: a fixed ring the shrinking one has to be inside when you tap
+local band = Instance.new("Frame")
+band.Name = "CatchBand"
+band.AnchorPoint = Vector2.new(0.5, 0.5)
+band.BackgroundTransparency = 1
+band.Visible = false
+band.ZIndex = 60
+band.Parent = screenGui
+corner(band)
+local bandStroke = Instance.new("UIStroke")
+bandStroke.Color = GOLD
+bandStroke.Thickness = 10
+bandStroke.Transparency = 0.35
+bandStroke.Parent = band
 
-local promptStroke = Instance.new("UIStroke")
-promptStroke.Color = COLORS.weeklyAccent
-promptStroke.Thickness = 2
-promptStroke.Parent = catchPrompt
+-- The shrinking ring
+local ring = Instance.new("Frame")
+ring.Name = "CatchRing"
+ring.AnchorPoint = Vector2.new(0.5, 0.5)
+ring.BackgroundTransparency = 1
+ring.Visible = false
+ring.ZIndex = 61
+ring.Parent = screenGui
+corner(ring)
+local ringStroke = Instance.new("UIStroke")
+ringStroke.Color = CREAM
+ringStroke.Thickness = 4
+ringStroke.Parent = ring
 
-local catchTitle = Instance.new("TextLabel")
-catchTitle.Size = UDim2.new(1, 0, 0, 24)
-catchTitle.Position = UDim2.new(0, 0, 0, 10)
-catchTitle.BackgroundTransparency = 1
-catchTitle.Text = "Butterfly spotted!"
-catchTitle.TextColor3 = COLORS.weeklyAccent
-catchTitle.TextSize = 15
-catchTitle.Font = Enum.Font.GothamBold
-catchTitle.ZIndex = 61
-catchTitle.Parent = catchPrompt
+-- A dot on the butterfly itself, so the ring plainly has a centre
+local dot = Instance.new("Frame")
+dot.Name = "CatchDot"
+dot.AnchorPoint = Vector2.new(0.5, 0.5)
+dot.Size = UDim2.fromOffset(10, 10)
+dot.BackgroundColor3 = CREAM
+dot.Visible = false
+dot.ZIndex = 62
+dot.Parent = screenGui
+corner(dot)
 
--- Timer ring (shrinking circle representing remaining time)
-local timerBg = Instance.new("Frame")
-timerBg.Name = "TimerBg"
-timerBg.Size = UDim2.new(0, 60, 0, 60)
-timerBg.Position = UDim2.new(0.5, 0, 0.5, -4)
-timerBg.AnchorPoint = Vector2.new(0.5, 0.5)
-timerBg.BackgroundColor3 = COLORS.progressBg
-timerBg.ZIndex = 61
-timerBg.Parent = catchPrompt
+-- Which swing this is, above the ring
+local swingLabel = Instance.new("TextLabel")
+swingLabel.Name = "SwingLabel"
+swingLabel.AnchorPoint = Vector2.new(0.5, 1)
+swingLabel.Size = UDim2.fromOffset(220, 26)
+swingLabel.BackgroundTransparency = 1
+swingLabel.Font = Enum.Font.FredokaOne
+swingLabel.TextSize = 18
+swingLabel.TextColor3 = CREAM
+swingLabel.TextStrokeColor3 = TEXT
+swingLabel.TextStrokeTransparency = 0.4
+swingLabel.Text = ""
+swingLabel.Visible = false
+swingLabel.ZIndex = 62
+swingLabel.Parent = screenGui
 
-local timerBgCorner = Instance.new("UICorner")
-timerBgCorner.CornerRadius = UDim.new(1, 0)
-timerBgCorner.Parent = timerBg
+-- A big button for thumbs, as well as tapping anywhere
+local swingButton = Instance.new("TextButton")
+swingButton.Name = "SwingButton"
+swingButton.AnchorPoint = Vector2.new(0.5, 1)
+swingButton.Position = UDim2.new(0.5, 0, 1, -84)
+swingButton.Size = UDim2.fromOffset(170, 52)
+swingButton.BackgroundColor3 = GOLD
+swingButton.Font = Enum.Font.FredokaOne
+swingButton.TextSize = 22
+swingButton.TextColor3 = TEXT
+swingButton.Text = "Swing!"
+swingButton.Visible = false
+swingButton.ZIndex = 63
+swingButton.Parent = screenGui
+corner(swingButton, 16)
 
-local timerFill = Instance.new("Frame")
-timerFill.Name = "TimerFill"
-timerFill.Size = UDim2.new(1, 0, 1, 0)
-timerFill.BackgroundColor3 = COLORS.weeklyAccent
-timerFill.ZIndex = 62
-timerFill.Parent = timerBg
+------------------------------------------------------------------------
+-- The result: the catch in a jar, or a shrug
+------------------------------------------------------------------------
 
-local timerFillCorner = Instance.new("UICorner")
-timerFillCorner.CornerRadius = UDim.new(1, 0)
-timerFillCorner.Parent = timerFill
+local card = Instance.new("Frame")
+card.Name = "CatchCard"
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.new(0.5, 0, 0.42, 0)
+card.Size = UDim2.fromOffset(300, 190)
+card.BackgroundColor3 = CREAM
+card.Visible = false
+card.ZIndex = 70
+card.Parent = screenGui
+corner(card, 18)
+local cardStroke = Instance.new("UIStroke")
+cardStroke.Color = GOLD
+cardStroke.Thickness = 3
+cardStroke.Parent = card
 
-local timerText = Instance.new("TextLabel")
-timerText.Size = UDim2.new(1, 0, 1, 0)
-timerText.BackgroundTransparency = 1
-timerText.Text = "TAP!"
-timerText.TextColor3 = Color3.fromRGB(255, 255, 255)
-timerText.TextSize = 14
-timerText.Font = Enum.Font.GothamBold
-timerText.ZIndex = 63
-timerText.Parent = timerFill
+-- The jar: a tall rounded glass with a lid, the butterfly turning inside
+local jar = Instance.new("Frame")
+jar.Name = "Jar"
+jar.Position = UDim2.fromOffset(16, 28)
+jar.Size = UDim2.fromOffset(112, 140)
+jar.BackgroundColor3 = Color3.fromRGB(226, 240, 244)
+jar.BackgroundTransparency = 0.25
+jar.ZIndex = 71
+jar.Parent = card
+corner(jar, 26)
+local jarStroke = Instance.new("UIStroke")
+jarStroke.Color = Color3.fromRGB(180, 206, 214)
+jarStroke.Thickness = 2
+jarStroke.Parent = jar
+local lid = Instance.new("Frame")
+lid.Name = "Lid"
+lid.AnchorPoint = Vector2.new(0.5, 0)
+lid.Position = UDim2.new(0.5, 0, 0, -8)
+lid.Size = UDim2.fromOffset(84, 16)
+lid.BackgroundColor3 = Color3.fromRGB(196, 150, 100)
+lid.ZIndex = 72
+lid.Parent = jar
+corner(lid, 6)
+local shine = Instance.new("Frame")
+shine.Position = UDim2.fromOffset(12, 22)
+shine.Size = UDim2.fromOffset(8, 70)
+shine.BackgroundColor3 = Color3.new(1, 1, 1)
+shine.BackgroundTransparency = 0.45
+shine.ZIndex = 73
+shine.Parent = jar
+corner(shine, 4)
+local jarView = nil
 
--- Catch instruction
-local catchInstr = Instance.new("TextLabel")
-catchInstr.Size = UDim2.new(1, 0, 0, 18)
-catchInstr.Position = UDim2.new(0, 0, 1, -24)
-catchInstr.BackgroundTransparency = 1
-catchInstr.Text = "Tap anywhere to swing net!"
-catchInstr.TextColor3 = COLORS.textSecondary
-catchInstr.TextSize = 10
-catchInstr.Font = Enum.Font.Gotham
-catchInstr.ZIndex = 61
-catchInstr.Parent = catchPrompt
+local cardTitle = Instance.new("TextLabel")
+cardTitle.Position = UDim2.fromOffset(140, 22)
+cardTitle.Size = UDim2.fromOffset(148, 30)
+cardTitle.BackgroundTransparency = 1
+cardTitle.Font = Enum.Font.FredokaOne
+cardTitle.TextSize = 24
+cardTitle.TextColor3 = TEXT
+cardTitle.TextXAlignment = Enum.TextXAlignment.Left
+cardTitle.Text = "Caught!"
+cardTitle.ZIndex = 71
+cardTitle.Parent = card
 
--- ===== RESULT OVERLAY =====
-local resultOverlay = Instance.new("Frame")
-resultOverlay.Name = "ResultOverlay"
-resultOverlay.Size = UDim2.new(0, 240, 0, 120)
-resultOverlay.Position = UDim2.new(0.5, 0, 0.4, 0)
-resultOverlay.AnchorPoint = Vector2.new(0.5, 0.5)
-resultOverlay.BackgroundColor3 = COLORS.panel
-resultOverlay.Visible = false
-resultOverlay.ZIndex = 70
-resultOverlay.Parent = screenGui
+local cardName = cardTitle:Clone()
+cardName.Position = UDim2.fromOffset(140, 56)
+cardName.Size = UDim2.fromOffset(150, 46)
+cardName.TextSize = 18
+cardName.TextWrapped = true
+cardName.TextYAlignment = Enum.TextYAlignment.Top
+cardName.Text = ""
+cardName.Parent = card
 
-local resultCorner = Instance.new("UICorner")
-resultCorner.CornerRadius = UDim.new(0, 12)
-resultCorner.Parent = resultOverlay
+local cardRarity = cardTitle:Clone()
+cardRarity.Position = UDim2.fromOffset(140, 104)
+cardRarity.Size = UDim2.fromOffset(150, 22)
+cardRarity.Font = Enum.Font.Gotham
+cardRarity.TextSize = 14
+cardRarity.TextColor3 = SOFT
+cardRarity.Text = ""
+cardRarity.Parent = card
 
-local resultTitle = Instance.new("TextLabel")
-resultTitle.Name = "Title"
-resultTitle.Size = UDim2.new(1, 0, 0, 30)
-resultTitle.Position = UDim2.new(0, 0, 0, 10)
-resultTitle.BackgroundTransparency = 1
-resultTitle.Text = "Caught!"
-resultTitle.TextSize = 20
-resultTitle.Font = Enum.Font.GothamBold
-resultTitle.ZIndex = 71
-resultTitle.Parent = resultOverlay
+local ribbon = Instance.new("TextLabel")
+ribbon.Name = "New"
+ribbon.AnchorPoint = Vector2.new(1, 0)
+ribbon.Position = UDim2.new(1, -12, 0, -12)
+ribbon.Size = UDim2.fromOffset(64, 28)
+ribbon.BackgroundColor3 = ROSE
+ribbon.Font = Enum.Font.FredokaOne
+ribbon.TextSize = 15
+ribbon.TextColor3 = Color3.new(1, 1, 1)
+ribbon.Text = "New!"
+ribbon.Rotation = 8
+ribbon.Visible = false
+ribbon.ZIndex = 74
+ribbon.Parent = card
+corner(ribbon, 10)
 
-local resultName = Instance.new("TextLabel")
-resultName.Name = "ButterflyName"
-resultName.Size = UDim2.new(1, 0, 0, 24)
-resultName.Position = UDim2.new(0, 0, 0, 44)
-resultName.BackgroundTransparency = 1
-resultName.Text = ""
-resultName.TextSize = 16
-resultName.Font = Enum.Font.GothamBold
-resultName.ZIndex = 71
-resultName.Parent = resultOverlay
+local cardLine = cardTitle:Clone()
+cardLine.Position = UDim2.fromOffset(140, 134)
+cardLine.Size = UDim2.fromOffset(150, 40)
+cardLine.Font = Enum.Font.Gotham
+cardLine.TextSize = 12
+cardLine.TextColor3 = SOFT
+cardLine.TextWrapped = true
+cardLine.TextYAlignment = Enum.TextYAlignment.Top
+cardLine.Text = ""
+cardLine.Parent = card
 
-local resultRarity = Instance.new("TextLabel")
-resultRarity.Name = "Rarity"
-resultRarity.Size = UDim2.new(1, 0, 0, 20)
-resultRarity.Position = UDim2.new(0, 0, 0, 70)
-resultRarity.BackgroundTransparency = 1
-resultRarity.Text = ""
-resultRarity.TextSize = 13
-resultRarity.Font = Enum.Font.Gotham
-resultRarity.ZIndex = 71
-resultRarity.Parent = resultOverlay
+-- The card is sized in pixels and scaled down only on a small screen
+local cardScale = Instance.new("UIScale")
+cardScale.Parent = card
+local function fitCard()
+	local view = screenGui.AbsoluteSize
+	cardScale.Scale = math.clamp(math.min(view.X / 360, view.Y / 240), 0.6, 1)
+end
+screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
+fitCard()
 
--- ===== CATCH MECHANICS =====
-
-local function showResult(success, butterflyData)
-	catchPrompt.Visible = false
-	resultOverlay.Visible = true
-
-	if success and butterflyData then
-		local rarityColor = RARITY_COLORS[butterflyData.rarity] or RARITY_COLORS.Common
-		resultTitle.Text = "Caught!"
-		resultTitle.TextColor3 = COLORS.accentDark
-		resultName.Text = butterflyData.name or "Unknown Butterfly"
-		resultName.TextColor3 = rarityColor
-		resultRarity.Text = butterflyData.rarity or ""
-		resultRarity.TextColor3 = rarityColor
-
-		local resultStroke = resultOverlay:FindFirstChildOfClass("UIStroke")
-		if not resultStroke then
-			resultStroke = Instance.new("UIStroke")
-			resultStroke.Parent = resultOverlay
-		end
-		resultStroke.Color = rarityColor
-		resultStroke.Thickness = 2
-
-		-- Flash effect
-		resultOverlay.BackgroundColor3 = rarityColor
-		TweenService:Create(resultOverlay, TweenInfo.new(0.5), {
-			BackgroundColor3 = COLORS.panel
-		}):Play()
-	else
-		resultTitle.Text = "It got away..."
-		resultTitle.TextColor3 = COLORS.textSecondary
-		resultName.Text = ""
-		resultRarity.Text = ""
-
-		local resultStroke = resultOverlay:FindFirstChildOfClass("UIStroke")
-		if resultStroke then
-			resultStroke.Color = COLORS.textSecondary
-		end
+local cardToken = 0
+local function showCard(success, data)
+	cardToken = cardToken + 1
+	local token = cardToken
+	if jarView then
+		jarView:Destroy()
+		jarView = nil
 	end
-
-	-- Scale in
-	resultOverlay.Size = UDim2.new(0, 10, 0, 10)
-	TweenService:Create(resultOverlay, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
-		Size = UDim2.new(0, 240, 0, 120)
-	}):Play()
-
-	-- Auto dismiss
-	task.delay(3, function()
-		TweenService:Create(resultOverlay, TweenInfo.new(0.2), {
-			Size = UDim2.new(0, 10, 0, 10)
-		}):Play()
-		task.wait(0.3)
-		resultOverlay.Visible = false
-		resultOverlay.Size = UDim2.new(0, 240, 0, 120)
-	end)
-end
-
-local function startCatchWindow(butterflyId, duration)
-	catchWindowActive = true
-	catchDuration = duration
-	catchTimeRemaining = duration
-	activeButterflyId = butterflyId
-
-	indicator.Visible = false
-	catchPrompt.Visible = true
-
-	-- Animate timer shrinking
-	timerFill.Size = UDim2.new(1, 0, 1, 0)
-	TweenService:Create(timerFill, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
-		Size = UDim2.new(0, 0, 0, 0)
-	}):Play()
-
-	-- Color shift from calm to urgent
-	TweenService:Create(timerFill, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
-		BackgroundColor3 = COLORS.danger
-	}):Play()
-
-	-- Timeout: missed the catch
-	task.delay(duration, function()
-		if catchWindowActive and activeButterflyId == butterflyId then
-			catchWindowActive = false
-			activeButterflyId = nil
-			showResult(false, nil)
+	if success and data then
+		local rarityColor = RARITY_COLORS[data.rarity] or RARITY_COLORS.Common
+		cardTitle.Text = "Caught!"
+		cardName.Text = data.name or "A butterfly"
+		cardName.TextColor3 = rarityColor
+		cardRarity.Text = (data.rarity or "") .. ((data.swingsNeeded or 1) > 1 and ("  " .. data.swingsNeeded .. " swings") or "")
+		cardStroke.Color = rarityColor
+		ribbon.Visible = data.isNewDiscovery == true
+		cardLine.Text = data.isNewDiscovery and "A new species for your Collection Book and your museum." or "Into the Butterfly Conservatory it goes."
+		jar.Visible = true
+		jarView = MeshPreview.New("butterflies", data.species, { color = data.wingColor or rarityColor, spin = true })
+		jarView.Position = UDim2.fromOffset(8, 18)
+		jarView.Size = UDim2.fromOffset(96, 110)
+		jarView.ZIndex = 72
+		jarView.Parent = jar
+	else
+		cardTitle.Text = "It got away"
+		cardName.Text = ""
+		cardRarity.Text = ""
+		cardStroke.Color = SOFT
+		ribbon.Visible = false
+		cardLine.Text = (data and data.reason) or "Another will come by."
+		jar.Visible = false
+	end
+	card.Visible = true
+	card.Size = UDim2.fromOffset(30, 20)
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(300, 190) }):Play()
+	task.delay(success and 4 or 2.5, function()
+		if cardToken == token then
+			TweenService:Create(card, TweenInfo.new(0.2), { Size = UDim2.fromOffset(30, 20) }):Play()
+			task.wait(0.22)
+			if cardToken == token then
+				card.Visible = false
+			end
 		end
 	end)
 end
+card.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		cardToken = cardToken + 1
+		card.Visible = false
+	end
+end)
 
-local function attemptCatch()
-	if not catchWindowActive or not activeButterflyId then
+------------------------------------------------------------------------
+-- The net in hand: the swing is drawn here, on the player's own device
+------------------------------------------------------------------------
+
+local function swingNet()
+	local character = player.Character
+	local net = character and character:FindFirstChild("ButterflyNet")
+	local grip = net and net:FindFirstChild("Handle") and net.Handle:FindFirstChild("Grip")
+	if not grip then
 		return
 	end
-
-	catchWindowActive = false
-	local butterflyId = activeButterflyId
-	activeButterflyId = nil
-
-	-- Screen flash for net swing
-	local flash = Instance.new("Frame")
-	flash.Size = UDim2.new(1, 0, 1, 0)
-	flash.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	flash.BackgroundTransparency = 0.6
-	flash.ZIndex = 100
-	flash.Parent = screenGui
-
-	TweenService:Create(flash, TweenInfo.new(0.2), {
-		BackgroundTransparency = 1
-	}):Play()
-	task.delay(0.3, function()
-		if flash.Parent then
-			flash:Destroy()
+	local rest = grip.C0
+	local swung = rest * CFrame.Angles(math.rad(-70), 0, 0)
+	TweenService:Create(grip, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { C0 = swung }):Play()
+	task.delay(0.12, function()
+		if grip.Parent then
+			TweenService:Create(grip, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { C0 = rest }):Play()
 		end
 	end)
-
-	-- Send catch attempt to server
-	AttemptCatchRemote:FireServer(butterflyId)
 end
 
--- Input handling for catch
+------------------------------------------------------------------------
+-- Rounds
+------------------------------------------------------------------------
+
+local function hideRing()
+	ring.Visible = false
+	band.Visible = false
+	dot.Visible = false
+	swingLabel.Visible = false
+	swingButton.Visible = false
+end
+
+local function setPrompt(enabled)
+	if active and active.prompt then
+		active.prompt.Enabled = enabled
+	end
+end
+
+local function finish()
+	hideRing()
+	indicator.Visible = false
+	if active then
+		if active.anchor then
+			active.anchor:Destroy()
+		end
+		active = nil
+	end
+end
+
+local function swingText()
+	if not active then
+		return ""
+	end
+	if active.swingsNeeded <= 1 then
+		return "Tap when the ring meets the band"
+	end
+	return "Swing " .. (active.swingsDone + 1) .. " of " .. active.swingsNeeded
+end
+
+local readying = false
+local function readyNet()
+	if not active or active.round or readying then
+		return
+	end
+	readying = true
+	local id = active.id
+	local ok, result = pcall(function()
+		return ReadyRemote:InvokeServer(id)
+	end)
+	readying = false
+	if not active or active.id ~= id then
+		return
+	end
+	if not ok or type(result) ~= "table" or not result.ok then
+		-- Out of range, or the server said no. The prompt stays.
+		if type(result) == "table" and result.reason then
+			swingLabel.Text = result.reason
+			swingLabel.Visible = true
+			task.delay(1.2, function()
+				if active and not active.round then
+					swingLabel.Visible = false
+				end
+			end)
+		end
+		return
+	end
+	active.round = {
+		startedAt = os.clock() - (tonumber(result.elapsed) or 0),
+		period = result.period,
+		hitAt = result.hitAt,
+		band = result.band,
+		tapped = false,
+		tapRadius = nil,
+	}
+	active.swingsDone = result.swingsDone or active.swingsDone
+	active.swingsNeeded = result.swingsNeeded or active.swingsNeeded
+	setPrompt(false)
+	indicator.Visible = false
+	ring.Visible = true
+	band.Visible = true
+	dot.Visible = true
+	swingLabel.Visible = true
+	swingLabel.Text = swingText()
+	swingButton.Visible = true
+	ringStroke.Color = CREAM
+	bandStroke.Color = GOLD
+	if _G.CatBloomSound then
+		_G.CatBloomSound.Play("click")
+	end
+end
+
+local function swing()
+	if not active or not active.round or active.round.tapped then
+		return
+	end
+	local round = active.round
+	round.tapped = true
+	local tapAt = os.clock() - round.startedAt
+	swingNet()
+	if _G.CatBloomSound then
+		_G.CatBloomSound.Play("swing")
+	end
+	SwingRemote:FireServer(active.id, tapAt)
+end
+
+swingButton.Activated:Connect(swing)
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed then
 		return
 	end
-
-	if catchWindowActive then
+	if active and active.round and not active.round.tapped then
 		if input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch then
-			attemptCatch()
+			or input.UserInputType == Enum.UserInputType.Touch
+			or (input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Space) then
+			swing()
 		end
 	end
 end)
 
--- ===== SERVER EVENTS =====
-
--- Butterfly spawned near player
-ButterflySpawnedRemote.OnClientEvent:Connect(function(data)
-	if activeButterflyId then
-		return -- Already tracking one
+-- After a flit, ready the next swing on its own if the player is still close
+-- enough, so a Mythic's three swings keep their rhythm. Otherwise the prompt
+-- comes back and they walk over.
+local function afterFlit()
+	if not active then
+		return
 	end
-
-	-- The server names these instanceId and catchWindow
-	data.butterflyId = data.butterflyId or data.instanceId
-	data.catchDuration = data.catchDuration or data.catchWindow
-
-	activeButterflyId = data.butterflyId
-	butterflyWorldPosition = data.position -- Vector3
-
-	-- Stop tracking once the server has despawned it, so the next one can appear
-	local trackedId = data.butterflyId
-	task.delay(data.despawnTime or 30, function()
-		if activeButterflyId == trackedId then
-			activeButterflyId = nil
-			indicator.Visible = false
-			catchPrompt.Visible = false
-		end
-	end)
-
-	-- If player is close enough, start catch window immediately
-	local character = player.Character
-	if character and character:FindFirstChild("HumanoidRootPart") and butterflyWorldPosition then
-		local distance = (character.HumanoidRootPart.Position - butterflyWorldPosition).Magnitude
-		if distance <= 20 then
-			startCatchWindow(data.butterflyId, data.catchDuration or 3)
+	local id = active.id
+	task.delay(FLIT_TIME + 0.25, function()
+		if not active or active.id ~= id or active.round then
 			return
 		end
+		if distanceToButterfly() <= active.approach then
+			readyNet()
+		else
+			setPrompt(true)
+		end
+	end)
+end
+
+------------------------------------------------------------------------
+-- Drawing every frame
+------------------------------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	if not active then
+		return
+	end
+	local at = butterflyPosition()
+	if not at then
+		return
+	end
+	local screenPos, onScreen = camera:WorldToScreenPoint(at)
+	local view = screenGui.AbsoluteSize
+	local centre = Vector2.new(screenPos.X, screenPos.Y)
+	if not onScreen or screenPos.Z < 0 then
+		centre = Vector2.new(view.X / 2, view.Y * 0.45)
+	end
+	if active.anchor then
+		active.anchor.Position = at
 	end
 
-	-- Otherwise show directional indicator
-	indicator.Visible = true
-
-	-- Poll distance until close enough or butterfly despawns
-	task.spawn(function()
-		local checkId = data.butterflyId
-		while activeButterflyId == checkId do
-			task.wait(0.2)
-			local char = player.Character
-			if char and char:FindFirstChild("HumanoidRootPart") and butterflyWorldPosition then
-				local dist = (char.HumanoidRootPart.Position - butterflyWorldPosition).Magnitude
-
-				-- Update indicator position on screen
-				local screenPos, onScreen = camera:WorldToScreenPoint(butterflyWorldPosition)
-				if onScreen then
-					indicator.Position = UDim2.new(0, math.clamp(screenPos.X, 85, camera.ViewportSize.X - 85), 0, math.clamp(screenPos.Y, 30, camera.ViewportSize.Y - 80))
-				else
-					-- Off screen: clamp to edge
-					local viewCenter = camera.ViewportSize / 2
-					local dir = Vector2.new(screenPos.X - viewCenter.X, screenPos.Y - viewCenter.Y)
-					if dir.Magnitude > 0 then
-						dir = dir.Unit * math.min(dir.Magnitude, math.min(viewCenter.X, viewCenter.Y) - 30)
-					end
-					indicator.Position = UDim2.new(0, viewCenter.X + dir.X, 0, viewCenter.Y + dir.Y)
-				end
-
-				if dist <= 20 then
-					indicator.Visible = false
-					startCatchWindow(checkId, data.catchDuration or 3)
-					return
-				end
+	if active.round then
+		local round = active.round
+		local R0 = view.Y * RING_SHARE
+		local Rt = R0 * (1 - round.hitAt / round.period)
+		local radius
+		if round.tapped and round.tapRadius then
+			radius = round.tapRadius
+		else
+			local t = os.clock() - round.startedAt
+			radius = math.max(R0 * (1 - t / round.period), 2)
+			if round.tapped then
+				round.tapRadius = radius
 			end
 		end
-		indicator.Visible = false
+		-- The band is as thick as the clean window is long, in ring travel
+		local thickness = math.max(2 * (round.band / round.period) * R0, 8)
+		band.Position = UDim2.fromOffset(centre.X, centre.Y)
+		band.Size = UDim2.fromOffset(Rt * 2, Rt * 2)
+		bandStroke.Thickness = thickness
+		ring.Position = UDim2.fromOffset(centre.X, centre.Y)
+		ring.Size = UDim2.fromOffset(radius * 2, radius * 2)
+		dot.Position = UDim2.fromOffset(centre.X, centre.Y)
+		swingLabel.Position = UDim2.fromOffset(centre.X, centre.Y - R0 - 8)
+	elseif indicator.Visible then
+		local clampedX = math.clamp(centre.X, 85, view.X - 85)
+		local clampedY = math.clamp(centre.Y - 40, 30, view.Y - 110)
+		indicator.Position = UDim2.fromOffset(clampedX, clampedY)
+	end
+end)
+
+------------------------------------------------------------------------
+-- Server events
+------------------------------------------------------------------------
+
+SpawnedRemote.OnClientEvent:Connect(function(data)
+	if type(data) ~= "table" or typeof(data.position) ~= "Vector3" then
+		return
+	end
+	if active then
+		return -- One at a time
+	end
+	local id = data.instanceId or data.butterflyId
+	local anchor = Instance.new("Part")
+	anchor.Name = "ButterflyNetAnchor"
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.Position = data.position
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Parent = Workspace
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "NetPrompt"
+	prompt.ActionText = "Ready the net"
+	prompt.ObjectText = data.name or "Butterfly"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = data.approach or 7
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = anchor
+	prompt.Triggered:Connect(function()
+		if active and active.id == id then
+			readyNet()
+		end
+	end)
+
+	active = {
+		id = id,
+		species = data.species,
+		name = data.name,
+		rarity = data.rarity,
+		wingColor = data.wingColor,
+		position = data.position,
+		approach = data.approach or 7,
+		swingsNeeded = data.swingsNeeded or 1,
+		swingsDone = 0,
+		round = nil,
+		anchor = anchor,
+		prompt = prompt,
+	}
+	indicator.Visible = true
+	indicatorText.Text = (data.rarity == "Legendary" or data.rarity == "Mythic") and "A rare butterfly!" or "A butterfly!"
+
+	-- The pointer goes away once the player is near, the prompt takes over
+	task.spawn(function()
+		while active and active.id == id do
+			indicator.Visible = not active.round and distanceToButterfly() > 20
+			task.wait(0.2)
+		end
+	end)
+
+	-- Gone on its own after the despawn time
+	task.delay((data.despawnTime or 30) + 1.5, function()
+		if active and active.id == id then
+			finish()
+		end
 	end)
 end)
 
--- Catch result from server
-ButterflyCaughtRemote.OnClientEvent:Connect(function(data)
-	catchPrompt.Visible = false
-	indicator.Visible = false
-	activeButterflyId = nil
-	showResult(true, data)
+SwingResultRemote.OnClientEvent:Connect(function(data)
+	if type(data) ~= "table" or not active or active.id ~= data.instanceId then
+		return
+	end
+	local round = active.round
+	active.swingsDone = data.swingsDone or active.swingsDone
+	active.swingsNeeded = data.swingsNeeded or active.swingsNeeded
+	if typeof(data.position) == "Vector3" then
+		active.position = data.position
+	end
+	if data.clean then
+		-- A clean swing that needs another: the ring holds gold for a beat,
+		-- the slow moment before it snaps away
+		ringStroke.Color = GOLD
+		bandStroke.Color = Color3.new(1, 1, 1)
+		swingLabel.Text = "Clean!  " .. active.swingsDone .. " of " .. active.swingsNeeded
+		if round then
+			round.tapped = true
+		end
+		task.delay(0.35, function()
+			if active and active.round == round then
+				active.round = nil
+				hideRing()
+				afterFlit()
+			end
+		end)
+	else
+		ringStroke.Color = ROSE
+		bandStroke.Color = ROSE
+		swingLabel.Text = (data.missesLeft or 0) > 0 and "Missed. It flitted off, one more try" or "Missed"
+		if round then
+			round.tapped = true
+		end
+		task.delay(0.45, function()
+			if active and active.round == round then
+				active.round = nil
+				hideRing()
+				afterFlit()
+			end
+		end)
+	end
 end)
 
-ButterflyCatchFailedRemote.OnClientEvent:Connect(function(_data)
-	catchPrompt.Visible = false
-	indicator.Visible = false
-	activeButterflyId = nil
-	showResult(false, nil)
+CaughtRemote.OnClientEvent:Connect(function(data)
+	finish()
+	showCard(true, data)
+end)
+
+FailedRemote.OnClientEvent:Connect(function(data)
+	local wasActive = active ~= nil
+	finish()
+	if wasActive then
+		showCard(false, data)
+	end
 end)

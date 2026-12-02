@@ -1,8 +1,9 @@
 -- ButterflyVisual.client.lua (StarterPlayerScripts)
--- Gives a spawned butterfly a body in the garden. The catch minigame already
--- shows an on-screen marker; this adds the butterfly itself, fluttering in
--- place until it is caught or flies off. Uses the generated mesh named
--- Butterfly_<Species> in ReplicatedStorage.Assets when it exists.
+-- Gives a spawned butterfly a body in the garden. It rests on the flower the
+-- server chose, wings opening and closing slowly, and flits to the next spot
+-- when the server says so (after a swing, clean or missed). Uses the
+-- generated mesh named Butterfly_<Species> in ReplicatedStorage.Assets when
+-- it exists. The catch itself is ButterflyCatchUI's job.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Spawned = Remotes:WaitForChild("ButterflySpawned")
 local Caught = Remotes:WaitForChild("ButterflyCaught")
 local Failed = Remotes:WaitForChild("ButterflyCatchFailed")
+local SwingResult = Remotes:WaitForChild("ButterflySwingResult", 30)
 
 local RARITY_COLORS = {
 	Common = Color3.fromRGB(250, 200, 120), Uncommon = Color3.fromRGB(140, 210, 150),
@@ -19,7 +21,9 @@ local RARITY_COLORS = {
 	Legendary = Color3.fromRGB(250, 195, 90), Mythic = Color3.fromRGB(245, 120, 160),
 }
 
-local current = nil   -- { model, connection }
+local FLIT_TIME = 0.9   -- Seconds a flit between flowers takes
+
+local current = nil   -- { id, model, connection, at, from, flitStart }
 
 local function clear()
 	if current then
@@ -41,6 +45,34 @@ local function wing(model, color)
 	p.Parent = model
 	return p
 end
+
+-- Where the butterfly is right now: resting at `at`, or part way along a
+-- flit from `from`, which arcs up and over rather than sliding flat
+local function placeNow(state, t)
+	if state.flitStart then
+		local k = math.clamp((t - state.flitStart) / FLIT_TIME, 0, 1)
+		local eased = k * k * (3 - 2 * k)
+		local lift = math.sin(k * math.pi) * 2.2
+		if k >= 1 then
+			state.flitStart = nil
+			state.from = nil
+			return state.at, true
+		end
+		return state.from:Lerp(state.at, eased) + Vector3.new(0, lift, 0), true
+	end
+	return state.at, false
+end
+
+-- Lets the catch UI ask where the body is, so the ring sits on the butterfly
+-- itself even while it is in the air
+_G.CatBloomButterfly = {
+	Position = function(id)
+		if current and current.id == id then
+			return current.now
+		end
+		return nil
+	end,
+}
 
 Spawned.OnClientEvent:Connect(function(data)
 	if type(data) ~= "table" or typeof(data.position) ~= "Vector3" then
@@ -89,34 +121,45 @@ Spawned.OnClientEvent:Connect(function(data)
 	light.Brightness = 1
 	light.Parent = glow
 	local sparkle = Instance.new("ParticleEmitter")
-	sparkle.Rate = 6
+	sparkle.Rate = 5
 	sparkle.Lifetime = NumberRange.new(0.8, 1.4)
 	sparkle.Speed = NumberRange.new(0.3, 1)
-	sparkle.Size = NumberSequence.new(0.25, 0)
+	sparkle.Size = NumberSequence.new(0.22, 0)
 	sparkle.Color = ColorSequence.new(light.Color)
 	sparkle.LightEmission = 0.8
 	sparkle.Parent = glow
 
 	model.Parent = Workspace
-	local origin = data.position
+	local state = { id = data.instanceId or data.butterflyId, model = model, at = data.position, now = data.position, from = nil, flitStart = nil }
 	local start = os.clock()
-	local connection = RunService.RenderStepped:Connect(function()
+	local heading = math.random() * math.pi * 2
+	state.connection = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - start
-		-- A lazy figure of eight with a gentle bob
-		local offset = Vector3.new(math.sin(t * 0.9) * 2.2, math.sin(t * 2.3) * 0.5, math.sin(t * 1.8) * 1.2)
-		local position = origin + offset
-		local heading = CFrame.new(position) * CFrame.Angles(0, t * 0.6, 0)
-		glow.CFrame = heading
+		local position, flying = placeNow(state, os.clock())
+		state.now = position
+		-- Resting: a slow open and close of the wings and the smallest bob.
+		-- Flying: fast beats and a tilt into the turn.
+		local beat = flying and math.sin(t * 22) * 50 or (35 + math.sin(t * 3.2) * 28)
+		local bob = flying and 0 or math.sin(t * 2.1) * 0.05
+		local face = heading
+		if flying and state.from then
+			local d = state.at - state.from
+			if d.Magnitude > 0.1 then
+				face = math.atan2(-d.X, -d.Z)
+			end
+		end
+		local frame = CFrame.new(position + Vector3.new(0, bob, 0)) * CFrame.Angles(0, face, 0)
+		glow.CFrame = frame
 		if mesh then
-			mesh:PivotTo(heading * CFrame.Angles(math.rad(math.sin(t * 9) * 8), 0, 0))
+			mesh:PivotTo(frame * CFrame.Angles(math.rad(flying and 18 or 6 + math.sin(t * 3.2) * 4), 0, 0))
 		else
-			local flap = math.rad(35 + math.sin(t * 14) * 40)
-			body.CFrame = heading
-			left.CFrame = heading * CFrame.new(-0.1, 0, 0) * CFrame.Angles(0, 0, flap) * CFrame.new(-0.65, 0, 0)
-			right.CFrame = heading * CFrame.new(0.1, 0, 0) * CFrame.Angles(0, 0, -flap) * CFrame.new(0.65, 0, 0)
+			local flap = math.rad(beat)
+			body.CFrame = frame
+			left.CFrame = frame * CFrame.new(-0.1, 0, 0) * CFrame.Angles(0, 0, flap) * CFrame.new(-0.65, 0, 0)
+			right.CFrame = frame * CFrame.new(0.1, 0, 0) * CFrame.Angles(0, 0, -flap) * CFrame.new(0.65, 0, 0)
 		end
 	end)
-	current = { model = model, connection = connection }
+	current = state
 
 	-- It flies off on its own after the despawn time
 	local mine = current
@@ -126,6 +169,20 @@ Spawned.OnClientEvent:Connect(function(data)
 		end
 	end)
 end)
+
+-- After a swing the server says where it went
+if SwingResult then
+	SwingResult.OnClientEvent:Connect(function(data)
+		if type(data) ~= "table" or not current or current.id ~= data.instanceId then
+			return
+		end
+		if typeof(data.position) == "Vector3" and (data.position - current.at).Magnitude > 0.2 then
+			current.from = current.now
+			current.at = data.position
+			current.flitStart = os.clock()
+		end
+	end)
+end
 
 Caught.OnClientEvent:Connect(clear)
 Failed.OnClientEvent:Connect(clear)

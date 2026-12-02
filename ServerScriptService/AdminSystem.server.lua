@@ -227,17 +227,24 @@ commands.SpawnCats = function(player)
 	return spawned .. " cats walked into your garden (5 at most can visit at once)."
 end
 
-commands.SpawnButterfly = function(player)
+-- A species id may be passed as the command's argument; otherwise one at random
+commands.SpawnButterfly = function(player, species)
 	if not _G.AdminSpawnButterfly then
 		return "Butterfly spawner is not ready."
 	end
-	local all = {}
-	each(ButterflyDatabase.GetAll(), function(butterfly)
-		table.insert(all, butterfly.id)
-	end)
-	local id = all[math.random(1, #all)]
-	_G.AdminSpawnButterfly(player, id)
-	return "A " .. id .. " appeared over your garden."
+	local id = type(species) == "string" and ButterflyDatabase.GetById(species) and species or nil
+	if not id then
+		local all = {}
+		each(ButterflyDatabase.GetAll(), function(butterfly)
+			table.insert(all, butterfly.id)
+		end)
+		id = all[math.random(1, #all)]
+	end
+	local spawned = _G.AdminSpawnButterfly(player, id)
+	if not spawned then
+		return "No room for another butterfly right now."
+	end
+	return "A " .. id .. " landed in your garden."
 end
 
 commands.SkipTutorial = function(player)
@@ -375,7 +382,7 @@ commands.Everything = function(player)
 	return "Done: currency, every seed, flower, cat, butterfly and decoration, all land, tutorial skipped."
 end
 
-AdminCommand.OnServerInvoke = function(player, name)
+AdminCommand.OnServerInvoke = function(player, name, argument)
 	if name == "IsAdmin" then
 		return { admin = isAdmin(player) }
 	end
@@ -389,7 +396,7 @@ AdminCommand.OnServerInvoke = function(player, name)
 	if not (_G.PlayerData and _G.PlayerData.GetData(player)) then
 		return { success = false, message = "Your data is still loading." }
 	end
-	local ok, result = pcall(command, player)
+	local ok, result = pcall(command, player, argument)
 	if not ok then
 		warn("[Admin] " .. tostring(name) .. " failed: " .. tostring(result))
 		return { success = false, message = "That command hit an error. See the output log." }

@@ -113,6 +113,54 @@ WorldCues.Cues = {
 			},
 		},
 	},
+
+	-- Butterfly catching. A clean swing that still needs another, the catch
+	-- itself, and a miss. All three take the species' own wing colour. The
+	-- chime is played by the catcher alone, flat, and rises a step per swing
+	-- (the caller passes `pitch`), so the last swing on a Mythic sounds like
+	-- the end of something.
+	butterflySwing = {
+		sound = "chime",
+		positional = false,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 240, 200),
+				size = { 0.45, 0 }, lifetime = { 0.5, 0.9 }, speed = { 3, 6 },
+				spread = 180, acceleration = Vector3.new(0, -4, 0), count = 16,
+				tint = true, lightEmission = 0.6,
+			},
+		},
+	},
+	butterflyCaught = {
+		sound = "chime",
+		positional = false,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 240, 200),
+				size = { 0.7, 0 }, lifetime = { 0.8, 1.5 }, speed = { 4, 9 },
+				spread = 180, acceleration = Vector3.new(0, -5, 0), count = 36,
+				tint = true, lightEmission = 0.7,
+			},
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 255, 255),
+				size = { 0.35, 0 }, lifetime = { 0.4, 0.8 }, speed = { 6, 12 },
+				spread = 180, acceleration = Vector3.new(0, -2, 0), count = 18,
+				lightEmission = 0.9,
+			},
+		},
+	},
+	butterflyMiss = {
+		sound = "whiff",
+		positional = false,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 240, 200),
+				size = { 0.3, 0 }, lifetime = { 0.3, 0.6 }, speed = { 1, 3 },
+				spread = 180, acceleration = Vector3.new(0, 1, 0), count = 6,
+				tint = true,
+			},
+		},
+	},
 }
 
 ------------------------------------------------------------------------
@@ -188,7 +236,7 @@ local function cueRemote()
 	return nil
 end
 
-function WorldCues.Sound(cueName, target, position)
+function WorldCues.Sound(cueName, target, position, pitch)
 	local cue = WorldCues.Cues[cueName]
 	if not cue or not cue.sound then
 		return false
@@ -200,6 +248,9 @@ function WorldCues.Sound(cueName, target, position)
 	local payload = { sound = cue.sound }
 	if cue.positional and position then
 		payload.position = position
+	end
+	if type(pitch) == "number" then
+		payload.pitch = math.clamp(pitch, 0.5, 2.5)
 	end
 	if target then
 		if target.Parent then
@@ -225,7 +276,7 @@ function WorldCues.Play(cueName, options)
 		return false
 	end
 	WorldCues.Burst(cueName, options.at, options.parent, options.color)
-	WorldCues.Sound(cueName, options.to, options.at)
+	WorldCues.Sound(cueName, options.to, options.at, options.pitch)
 	return true
 end
 
