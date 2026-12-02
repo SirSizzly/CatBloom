@@ -173,9 +173,9 @@ end
 local function addReadyBeacon(view, flower, base)
 	local beacon = makePart(view, "ReadyBeacon", Vector3.new(0.5, 7, 0.5), base * CFrame.new(0, 3.5 + 1.2, 0),
 		flower.color or Color3.fromRGB(255, 220, 240), Enum.Material.Neon, Enum.PartType.Cylinder)
-	beacon.CFrame = base * CFrame.new(0, 4.7, 0) * CFrame.Angles(0, 0, math.rad(90))
-	beacon.Size = Vector3.new(7, 0.5, 0.5)
-	beacon.Transparency = 0.72
+	beacon.CFrame = base * CFrame.new(0, 3.9, 0) * CFrame.Angles(0, 0, math.rad(90))
+	beacon.Size = Vector3.new(5.2, 0.45, 0.45)
+	beacon.Transparency = 0.74
 	beacon.CastShadow = false
 	return beacon
 end
