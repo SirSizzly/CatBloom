@@ -192,6 +192,36 @@ local function progressLine()
 		.. " species so far. Every new one earns a page in your Collection Book."
 end
 
+-- What the player's cats are adding up to, or nil when they have none
+local function catLine()
+	local remote = Remotes:FindFirstChild("GetCatBonusSummary")
+	if not remote then
+		return nil
+	end
+	local ok, summary = pcall(function()
+		return remote:InvokeServer()
+	end)
+	if not ok or type(summary) ~= "table" or type(summary.bonuses) ~= "table" or (summary.cats or 0) == 0 then
+		return nil
+	end
+	local words = {
+		{ "growthSpeed", "faster growth" }, { "sellBonus", "more Petals" }, { "luck", "hybrid luck" },
+		{ "harvestBonus", "second bloom chance" }, { "seedBonus", "seed back chance" },
+	}
+	local parts = {}
+	for _, entry in ipairs(words) do
+		local value = summary.bonuses[entry[1]] or 0
+		if value > 0 then
+			table.insert(parts, "+" .. math.floor(value * 100 + 0.5) .. "% " .. entry[2])
+		end
+	end
+	if #parts == 0 then
+		return nil
+	end
+	local who = summary.cats == 1 and "Your cat is" or ("Your " .. summary.cats .. " cats are")
+	return who .. " giving you " .. table.concat(parts, ", ") .. "."
+end
+
 local function typeOut(text)
 	talkToken = talkToken + 1
 	local token = talkToken
@@ -218,6 +248,14 @@ local function nextLine(talker, first)
 			return personal
 		end
 	end
+	-- The second thing the Curator says is what the player's cats are doing for them
+	if not first and talker.voice == "curator" and not talker.toldCats then
+		talker.toldCats = true
+		local cats = catLine()
+		if cats then
+			return cats
+		end
+	end
 	lineIndex[talker.voice] = ((lineIndex[talker.voice] or math.random(0, #lines - 1)) % #lines) + 1
 	return lines[lineIndex[talker.voice]]
 end
@@ -236,6 +274,7 @@ local function talkTo(model, talker)
 	if tutorialBox and tutorialBox.Visible then
 		return
 	end
+	talker.toldCats = false
 	currentTalker = talker
 	currentModel = model
 	nameLabel.Text = talker.name

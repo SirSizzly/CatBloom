@@ -484,3 +484,22 @@ _G.GetCatBonuses = function(player)
 	end
 	return totals
 end
+
+-- Lets the client show what a player's cats are doing for them
+local bonusRemote = Remotes:FindFirstChild("GetCatBonusSummary") or Instance.new("RemoteFunction")
+bonusRemote.Name = "GetCatBonusSummary"
+bonusRemote.Parent = Remotes
+bonusRemote.OnServerInvoke = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local species = {}
+	local count = 0
+	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		local id = invCat.species or invCat.id
+		if id and not species[id] then
+			species[id] = true
+			count = count + 1
+		end
+	end
+	return { cats = count, bonuses = _G.GetCatBonuses(player) }
+end
+
