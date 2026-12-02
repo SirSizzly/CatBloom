@@ -68,6 +68,9 @@ local function describe(achievement)
 		title = achievement.title,
 		description = achievement.description,
 		category = achievement.category,
+		-- Which little scene the trophy draws. The category is the fallback, so
+		-- this only has to be set where an achievement wants its own.
+		trophy = achievement.trophy,
 		tier = achievement.tier,
 		hidden = achievement.hidden == true,
 	}

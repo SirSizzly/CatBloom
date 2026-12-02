@@ -319,6 +319,557 @@ SHAPES.Dedication = function(h, cf, s, metal, accent)
 	sphere(h, 0.2 * s, cf * CFrame.new(0.33 * s, (y + 0.38) * s, -0.06 * s), accent, Enum.Material.SmoothPlastic)
 end
 
+------------------------------------------------------------------------
+-- One trophy per achievement
+--
+-- There are 57 achievements and 40 spots on the mantel, so a full hall drawn
+-- from the six category shapes alone is the same half dozen objects over and
+-- over. Each achievement carries a `trophy` token instead, and these are the
+-- little scenes those tokens draw: a watering can for watering, a basket for
+-- harvesting, shears for hybridising. The category shapes above stay as the
+-- fallback for anything without a token.
+--
+-- Each one is built the same way as the six: a few parts standing on the plinth
+-- whose top sits around 0.37 of the scale, in the warm palette, with `accent`
+-- as the one bright colour so a Garden trophy and a Museum one still read as
+-- belonging to their wing.
+------------------------------------------------------------------------
+
+local PAPER = Color3.fromRGB(246, 240, 226)
+local WATER = Color3.fromRGB(158, 206, 226)
+local SOIL = Color3.fromRGB(86, 62, 44)
+local CLOUD = Color3.fromRGB(238, 240, 246)
+local RIBBON = Color3.fromRGB(216, 126, 140)
+
+-- A small bloom on a stem, which half of these want
+local function bloom(h, cf, s, accent, size)
+	size = size or 1
+	for index = 1, 5 do
+		local angle = index / 5 * math.pi * 2
+		sphere(h, 0.22 * size * s,
+			cf * CFrame.new(math.sin(angle) * 0.12 * size * s, 0, math.cos(angle) * 0.12 * size * s),
+			accent, Enum.Material.SmoothPlastic)
+	end
+	sphere(h, 0.18 * size * s, cf, Color3.fromRGB(248, 226, 150), Enum.Material.SmoothPlastic)
+end
+
+-- A cat's head, used by the two cat trophies
+local function catHead(h, cf, s, size)
+	size = size or 1
+	sphere(h, 0.52 * size * s, cf, CAT_FUR, Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.16, 0.16, 0.07) * size * s,
+			cf * CFrame.new(side * 0.17 * size * s, 0.2 * size * s, 0) * CFrame.Angles(0, 0, math.rad(45)),
+			CAT_DARK, Enum.Material.SmoothPlastic)
+		sphere(h, 0.07 * size * s, cf * CFrame.new(side * 0.11 * size * s, 0.03 * size * s, -0.22 * size * s),
+			Color3.fromRGB(70, 60, 58), Enum.Material.SmoothPlastic)
+	end
+	sphere(h, 0.08 * size * s, cf * CFrame.new(0, -0.06 * size * s, -0.24 * size * s),
+		Color3.fromRGB(226, 158, 166), Enum.Material.SmoothPlastic)
+end
+
+-- A seed just sprouting in a pot. Planting.
+SHAPES.seed = function(h, cf, s, metal, accent)
+	round(h, 0.8 * s, 0.5 * s, cf * CFrame.new(0, 0.44 * s, 0), POT, Enum.Material.Slate)
+	round(h, 0.9 * s, 0.12 * s, cf * CFrame.new(0, 0.72 * s, 0), POT, Enum.Material.Slate)
+	round(h, 0.82 * s, 0.08 * s, cf * CFrame.new(0, 0.78 * s, 0), SOIL, Enum.Material.Ground)
+	-- two first leaves, still folded together
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.3, 0.1, 0.18) * s,
+			cf * CFrame.new(side * 0.14 * s, 0.94 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 34)),
+			LEAF, Enum.Material.SmoothPlastic)
+	end
+	round(h, 0.08 * s, 0.22 * s, cf * CFrame.new(0, 0.9 * s, 0), LEAF, Enum.Material.SmoothPlastic)
+	-- the seed itself, set on the soil beside it
+	sphere(h, 0.16 * s, cf * CFrame.new(0.26 * s, 0.86 * s, 0.14 * s), BOOK_C, Enum.Material.SmoothPlastic)
+end
+
+-- A watering can with the water still coming out. Watering.
+SHAPES.wateringcan = function(h, cf, s, metal, accent)
+	local body = cf * CFrame.new(-0.08 * s, 0.68 * s, 0)
+	round(h, 0.72 * s, 0.56 * s, body, metal, Enum.Material.Metal)
+	round(h, 0.64 * s, 0.06 * s, body * CFrame.new(0, 0.3 * s, 0), metal, Enum.Material.Metal)
+	-- handle over the top
+	piece(h, Vector3.new(0.06, 0.3, 0.06) * s, body * CFrame.new(0, 0.34 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		metal, Enum.Material.Metal)
+	-- spout, out and down
+	local spout = body * CFrame.new(0.42 * s, 0.1 * s, 0) * CFrame.Angles(0, 0, math.rad(-34))
+	round(h, 0.14 * s, 0.56 * s, spout * CFrame.Angles(0, 0, math.rad(90)), metal, Enum.Material.Metal)
+	round(h, 0.26 * s, 0.08 * s, spout * CFrame.new(0.3 * s, -0.08 * s, 0), metal, Enum.Material.Metal)
+	-- three drops falling from it
+	for index = 1, 3 do
+		local drop = sphere(h, (0.12 - index * 0.015) * s,
+			cf * CFrame.new((0.5 + index * 0.04) * s, (0.58 - index * 0.14) * s, 0), WATER,
+			Enum.Material.SmoothPlastic)
+		drop.Transparency = 0.25
+	end
+end
+
+-- A trug with the morning's flowers in it. Harvesting.
+SHAPES.basket = function(h, cf, s, metal, accent)
+	round(h, 0.92 * s, 0.4 * s, cf * CFrame.new(0, 0.58 * s, 0), Color3.fromRGB(190, 150, 100),
+		Enum.Material.Fabric)
+	round(h, 0.98 * s, 0.08 * s, cf * CFrame.new(0, 0.8 * s, 0), Color3.fromRGB(168, 128, 82),
+		Enum.Material.Fabric)
+	piece(h, Vector3.new(0.06, 0.34, 0.06) * s, cf * CFrame.new(0, 0.86 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(168, 128, 82), Enum.Material.Fabric)
+	-- three stems leaning out of it at different angles
+	for index, lean in ipairs({ -18, 4, 20 }) do
+		local stem = cf * CFrame.new((index - 2) * 0.2 * s, 1.0 * s, 0.06 * s)
+			* CFrame.Angles(0, 0, math.rad(lean))
+		round(h, 0.06 * s, 0.34 * s, stem, LEAF, Enum.Material.SmoothPlastic)
+		bloom(h, stem * CFrame.new(0, 0.22 * s, 0), s, accent, 0.8)
+	end
+end
+
+-- A stack of coins with one stood on its edge. Earning and selling.
+SHAPES.coin = function(h, cf, s, metal, accent)
+	for index = 1, 4 do
+		round(h, (0.62 - index * 0.02) * s, 0.1 * s,
+			cf * CFrame.new(0, (0.44 + index * 0.1) * s, 0) * CFrame.Angles(0, math.rad(index * 14), 0),
+			BRASS, Enum.Material.Metal)
+	end
+	-- one on its edge, leaning on the stack. A Cylinder part runs along its own
+	-- X axis, so the thin measurement goes first or it comes out an ellipse.
+	piece(h, Vector3.new(0.09, 0.58, 0.58) * s,
+		cf * CFrame.new(0.42 * s, 0.72 * s, 0.1 * s) * CFrame.Angles(0, math.rad(20), math.rad(-12)),
+		BRASS, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- a petal mark on the face of it, so it is Petals and not money
+	bloom(h, cf * CFrame.new(0.42 * s, 0.72 * s, 0.16 * s), s, accent, 0.5)
+end
+
+-- A pressed flower between two boards. Flower discovery.
+SHAPES.flowerpress = function(h, cf, s, metal, accent)
+	for index, y in ipairs({ 0.44, 0.78 }) do
+		piece(h, Vector3.new(0.92, 0.12, 0.76) * s, cf * CFrame.new(0, y * s, 0),
+			Color3.fromRGB(176, 134, 92), Enum.Material.Wood)
+		if index == 1 then
+			piece(h, Vector3.new(0.84, 0.16, 0.68) * s, cf * CFrame.new(0, (y + 0.13) * s, 0), PAPER,
+				Enum.Material.SmoothPlastic)
+		end
+	end
+	-- a bolt at each corner holding it shut
+	for _, x in ipairs({ -0.38, 0.38 }) do
+		for _, z in ipairs({ -0.3, 0.3 }) do
+			round(h, 0.08 * s, 0.5 * s, cf * CFrame.new(x * s, 0.61 * s, z * s), metal, Enum.Material.Metal)
+		end
+	end
+	-- the flower itself, laid on top under glass
+	bloom(h, cf * CFrame.new(0, 0.9 * s, 0), s, accent, 0.9)
+end
+
+-- A cat's head on a small pedestal, carved rather than alive. Cat discovery.
+SHAPES.catbust = function(h, cf, s, metal, accent)
+	round(h, 0.56 * s, 0.26 * s, cf * CFrame.new(0, 0.5 * s, 0), Color3.fromRGB(228, 220, 206),
+		Enum.Material.Marble)
+	round(h, 0.34 * s, 0.3 * s, cf * CFrame.new(0, 0.76 * s, 0), Color3.fromRGB(228, 220, 206),
+		Enum.Material.Marble)
+	catHead(h, cf * CFrame.new(0, 1.12 * s, 0), s, 1)
+	-- a collar in the wing's colour
+	round(h, 0.4 * s, 0.07 * s, cf * CFrame.new(0, 0.9 * s, 0), accent, Enum.Material.Fabric)
+end
+
+-- A butterfly pinned in a glass fronted case. Butterfly discovery.
+SHAPES.butterflycase = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(0.96, 1.02, 0.14) * s, cf * CFrame.new(0, 0.9 * s, 0.05 * s),
+		Color3.fromRGB(176, 134, 92), Enum.Material.Wood)
+	piece(h, Vector3.new(0.8, 0.86, 0.04) * s, cf * CFrame.new(0, 0.9 * s, -0.02 * s), PAPER,
+		Enum.Material.SmoothPlastic)
+	-- the butterfly, wings open flat as a mounted one is
+	local body = cf * CFrame.new(0, 0.94 * s, -0.08 * s)
+	round(h, 0.07 * s, 0.3 * s, body, Color3.fromRGB(92, 72, 60), Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.3, 0.24, 0.03) * s, body * CFrame.new(side * 0.17 * s, 0.06 * s, 0),
+			accent, Enum.Material.SmoothPlastic)
+		piece(h, Vector3.new(0.22, 0.18, 0.03) * s, body * CFrame.new(side * 0.13 * s, -0.12 * s, 0),
+			accent, Enum.Material.SmoothPlastic)
+	end
+	local glass = piece(h, Vector3.new(0.82, 0.88, 0.03) * s, cf * CFrame.new(0, 0.9 * s, -0.12 * s),
+		GLASS, Enum.Material.Glass)
+	glass.Transparency = 0.72
+end
+
+-- A ring of blooms with none missing. Completing a set.
+SHAPES.setring = function(h, cf, s, metal, accent)
+	round(h, 0.86 * s, 0.08 * s, cf * CFrame.new(0, 0.44 * s, 0), metal, Enum.Material.Metal)
+	for index = 1, 6 do
+		local angle = index / 6 * math.pi * 2
+		local at = cf * CFrame.new(math.sin(angle) * 0.34 * s, 0.56 * s, math.cos(angle) * 0.34 * s)
+		round(h, 0.06 * s, 0.16 * s, at, LEAF, Enum.Material.SmoothPlastic)
+		bloom(h, at * CFrame.new(0, 0.12 * s, 0), s, accent, 0.6)
+	end
+	-- the one in the middle stands taller, because the set is finished
+	round(h, 0.08 * s, 0.4 * s, cf * CFrame.new(0, 0.66 * s, 0), LEAF, Enum.Material.SmoothPlastic)
+	bloom(h, cf * CFrame.new(0, 0.94 * s, 0), s, accent, 1)
+end
+
+-- A cut stone on a cushion. First Legendary, first Mythic.
+SHAPES.gem = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(0.84, 0.22, 0.84) * s, cf * CFrame.new(0, 0.48 * s, 0), RIBBON, Enum.Material.Fabric)
+	for _, corner in ipairs({ { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } }) do
+		sphere(h, 0.16 * s, cf * CFrame.new(corner[1] * 0.36 * s, 0.5 * s, corner[2] * 0.36 * s), RIBBON,
+			Enum.Material.Fabric)
+	end
+	-- the stone, a wide bottom half and a point on top
+	local stone = piece(h, Vector3.new(0.46, 0.3, 0.46) * s, cf * CFrame.new(0, 0.74 * s, 0) * CFrame.Angles(0, math.rad(45), 0),
+		accent, Enum.Material.Glass)
+	stone.Transparency = 0.12
+	local top = piece(h, Vector3.new(0.3, 0.34, 0.3) * s,
+		cf * CFrame.new(0, 1.0 * s, 0) * CFrame.Angles(0, math.rad(45), 0), accent, Enum.Material.Glass)
+	top.Transparency = 0.12
+	sphere(h, 0.12 * s, cf * CFrame.new(0, 1.2 * s, 0), Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
+end
+
+-- A fluted column, finished. A museum wing.
+SHAPES.column = function(h, cf, s, metal, accent)
+	local marble = Color3.fromRGB(232, 226, 212)
+	round(h, 0.88 * s, 0.14 * s, cf * CFrame.new(0, 0.45 * s, 0), marble, Enum.Material.Marble)
+	round(h, 0.62 * s, 0.92 * s, cf * CFrame.new(0, 0.98 * s, 0), marble, Enum.Material.Marble)
+	-- flutes, so it is a column and not a tube
+	for index = 1, 8 do
+		local angle = index / 8 * math.pi * 2
+		piece(h, Vector3.new(0.07, 0.88, 0.07) * s,
+			cf * CFrame.new(math.sin(angle) * 0.29 * s, 0.98 * s, math.cos(angle) * 0.29 * s),
+			Color3.fromRGB(214, 208, 194), Enum.Material.Marble)
+	end
+	round(h, 0.8 * s, 0.1 * s, cf * CFrame.new(0, 1.49 * s, 0), marble, Enum.Material.Marble)
+	piece(h, Vector3.new(0.9, 0.12, 0.9) * s, cf * CFrame.new(0, 1.6 * s, 0), marble, Enum.Material.Marble)
+	-- a swag of the wing's colour over the capital
+	round(h, 0.84 * s, 0.06 * s, cf * CFrame.new(0, 1.42 * s, 0), accent, Enum.Material.Fabric)
+end
+
+-- A glass case with one thing in it, waiting for the next. Donations.
+SHAPES.displaycase = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(0.96, 0.12, 0.8) * s, cf * CFrame.new(0, 0.43 * s, 0),
+		Color3.fromRGB(176, 134, 92), Enum.Material.Wood)
+	-- the thing on show, on its own little stand
+	round(h, 0.3 * s, 0.1 * s, cf * CFrame.new(0, 0.54 * s, 0), metal, Enum.Material.Metal)
+	round(h, 0.07 * s, 0.34 * s, cf * CFrame.new(0, 0.74 * s, 0), LEAF, Enum.Material.SmoothPlastic)
+	bloom(h, cf * CFrame.new(0, 0.96 * s, 0), s, accent, 0.85)
+	-- and the case over it, on four posts
+	for _, x in ipairs({ -0.42, 0.42 }) do
+		for _, z in ipairs({ -0.34, 0.34 }) do
+			piece(h, Vector3.new(0.05, 0.82, 0.05) * s, cf * CFrame.new(x * s, 0.9 * s, z * s), metal,
+				Enum.Material.Metal)
+		end
+	end
+	local glass = piece(h, Vector3.new(0.84, 0.78, 0.68) * s, cf * CFrame.new(0, 0.9 * s, 0), GLASS,
+		Enum.Material.Glass)
+	glass.Transparency = 0.78
+	piece(h, Vector3.new(0.96, 0.08, 0.8) * s, cf * CFrame.new(0, 1.33 * s, 0),
+		Color3.fromRGB(176, 134, 92), Enum.Material.Wood)
+end
+
+-- A rosette with its ribbons. The whole museum.
+SHAPES.rosette = function(h, cf, s, metal, accent)
+	-- the ribbon tails first, so the rosette sits over them
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.18, 0.56, 0.05) * s,
+			cf * CFrame.new(side * 0.14 * s, 0.68 * s, 0.02 * s) * CFrame.Angles(0, 0, math.rad(side * 10)),
+			RIBBON, Enum.Material.Fabric)
+	end
+	-- a round of pleats
+	local middle = cf * CFrame.new(0, 1.12 * s, 0)
+	for index = 1, 12 do
+		local angle = index / 12 * math.pi * 2
+		piece(h, Vector3.new(0.2, 0.3, 0.04) * s,
+			middle * CFrame.new(math.sin(angle) * 0.26 * s, math.cos(angle) * 0.26 * s, 0)
+				* CFrame.Angles(0, 0, -angle),
+			accent, Enum.Material.Fabric)
+	end
+	round(h, 0.44 * s, 0.08 * s, middle * CFrame.Angles(math.rad(90), 0, 0), PAPER, Enum.Material.SmoothPlastic)
+	round(h, 0.3 * s, 0.1 * s, middle * CFrame.new(0, 0, -0.04 * s) * CFrame.Angles(math.rad(90), 0, 0),
+		BRASS, Enum.Material.Metal)
+end
+
+-- Two paws meeting over a parcel. Trading.
+SHAPES.handshake = function(h, cf, s, metal, accent)
+	-- the parcel being handed over
+	piece(h, Vector3.new(0.5, 0.42, 0.5) * s, cf * CFrame.new(0, 0.6 * s, 0), BOOK_C, Enum.Material.Fabric)
+	round(h, 0.52 * s, 0.07 * s, cf * CFrame.new(0, 0.82 * s, 0) * CFrame.Angles(math.rad(90), 0, 0),
+		accent, Enum.Material.Fabric)
+	round(h, 0.07 * s, 0.52 * s, cf * CFrame.new(0, 0.82 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		accent, Enum.Material.Fabric)
+	-- a paw reaching in from each side
+	for _, side in ipairs({ -1, 1 }) do
+		local arm = cf * CFrame.new(side * 0.52 * s, 0.68 * s, 0) * CFrame.Angles(0, 0, math.rad(side * -16))
+		round(h, 0.2 * s, 0.34 * s, arm * CFrame.Angles(0, 0, math.rad(90)), CAT_FUR,
+			Enum.Material.SmoothPlastic)
+		sphere(h, 0.26 * s, arm * CFrame.new(side * -0.2 * s, 0, 0), CAT_FUR, Enum.Material.SmoothPlastic)
+		for toe = -1, 1 do
+			sphere(h, 0.09 * s, arm * CFrame.new(side * -0.3 * s, 0.04 * s, toe * 0.08 * s), CAT_DARK,
+				Enum.Material.SmoothPlastic)
+		end
+	end
+end
+
+-- A door standing open. Visiting somebody else's museum.
+SHAPES.door = function(h, cf, s, metal, accent)
+	-- the frame
+	for _, x in ipairs({ -0.38, 0.38 }) do
+		piece(h, Vector3.new(0.1, 1.1, 0.14) * s, cf * CFrame.new(x * s, 0.95 * s, 0),
+			Color3.fromRGB(228, 220, 206), Enum.Material.Marble)
+	end
+	piece(h, Vector3.new(0.86, 0.12, 0.14) * s, cf * CFrame.new(0, 1.56 * s, 0),
+		Color3.fromRGB(228, 220, 206), Enum.Material.Marble)
+	-- the dark of the room beyond
+	piece(h, Vector3.new(0.68, 1.08, 0.04) * s, cf * CFrame.new(0, 0.94 * s, 0.03 * s),
+		Color3.fromRGB(74, 64, 72), Enum.Material.SmoothPlastic)
+	-- the door itself, swung in
+	local leaf = cf * CFrame.new(-0.3 * s, 0.94 * s, -0.04 * s) * CFrame.Angles(0, math.rad(46), 0)
+	piece(h, Vector3.new(0.64, 1.04, 0.07) * s, leaf * CFrame.new(0.28 * s, 0, 0), ROOF, Enum.Material.Wood)
+	sphere(h, 0.1 * s, leaf * CFrame.new(0.52 * s, 0, -0.07 * s), BRASS, Enum.Material.Metal)
+	-- a welcome mat in the wing's colour
+	piece(h, Vector3.new(0.6, 0.04, 0.3) * s, cf * CFrame.new(0, 0.42 * s, -0.3 * s), accent,
+		Enum.Material.Fabric)
+end
+
+-- A pot of tea poured for two. Hosting visitors.
+SHAPES.teapot = function(h, cf, s, metal, accent)
+	local body = cf * CFrame.new(-0.1 * s, 0.68 * s, 0)
+	sphere(h, 0.66 * s, body, PAPER, Enum.Material.Sandstone)
+	round(h, 0.3 * s, 0.1 * s, body * CFrame.new(0, 0.3 * s, 0), PAPER, Enum.Material.Sandstone)
+	sphere(h, 0.14 * s, body * CFrame.new(0, 0.4 * s, 0), accent, Enum.Material.Sandstone)
+	-- spout and handle
+	round(h, 0.14 * s, 0.4 * s,
+		body * CFrame.new(0.34 * s, 0.1 * s, 0) * CFrame.Angles(0, 0, math.rad(50)), PAPER,
+		Enum.Material.Sandstone)
+	piece(h, Vector3.new(0.07, 0.3, 0.07) * s, body * CFrame.new(-0.36 * s, 0.04 * s, 0), PAPER,
+		Enum.Material.Sandstone)
+	-- a band of the wing's colour round the middle
+	round(h, 0.68 * s, 0.08 * s, body * CFrame.new(0, -0.02 * s, 0), accent, Enum.Material.Sandstone)
+	-- and a cup set out beside it
+	local cup = cf * CFrame.new(0.46 * s, 0.5 * s, 0.16 * s)
+	round(h, 0.32 * s, 0.22 * s, cup, PAPER, Enum.Material.Sandstone)
+	round(h, 0.26 * s, 0.04 * s, cup * CFrame.new(0, 0.1 * s, 0), Color3.fromRGB(196, 150, 104),
+		Enum.Material.SmoothPlastic)
+	round(h, 0.4 * s, 0.04 * s, cup * CFrame.new(0, -0.12 * s, 0), PAPER, Enum.Material.Sandstone)
+end
+
+-- Crossed shears. Hybridising.
+SHAPES.shears = function(h, cf, s, metal, accent)
+	for _, side in ipairs({ -1, 1 }) do
+		local arm = cf * CFrame.new(0, 0.9 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 16))
+		-- blade
+		piece(h, Vector3.new(0.1, 0.72, 0.04) * s, arm * CFrame.new(0, 0.3 * s, side * 0.03 * s), metal,
+			Enum.Material.Metal)
+		-- handle and its ring
+		piece(h, Vector3.new(0.08, 0.34, 0.07) * s, arm * CFrame.new(0, -0.3 * s, side * 0.03 * s),
+			Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+		round(h, 0.26 * s, 0.07 * s,
+			arm * CFrame.new(0, -0.52 * s, side * 0.03 * s) * CFrame.Angles(math.rad(90), 0, 0),
+			Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+	end
+	-- the pin they turn on
+	round(h, 0.14 * s, 0.14 * s, cf * CFrame.new(0, 0.9 * s, 0) * CFrame.Angles(math.rad(90), 0, 0), BRASS,
+		Enum.Material.Metal)
+	-- a cutting lying at the foot of them
+	round(h, 0.06 * s, 0.34 * s,
+		cf * CFrame.new(0.34 * s, 0.44 * s, 0.2 * s) * CFrame.Angles(0, math.rad(24), math.rad(84)), LEAF,
+		Enum.Material.SmoothPlastic)
+	bloom(h, cf * CFrame.new(0.5 * s, 0.46 * s, 0.26 * s), s, accent, 0.6)
+end
+
+-- A net with something in it. Catching butterflies.
+SHAPES.net = function(h, cf, s, metal, accent)
+	local hoop = cf * CFrame.new(0.06 * s, 1.1 * s, 0) * CFrame.Angles(math.rad(18), 0, math.rad(14))
+	-- the handle, down to the plinth
+	round(h, 0.08 * s, 0.76 * s,
+		cf * CFrame.new(-0.2 * s, 0.7 * s, 0) * CFrame.Angles(0, 0, math.rad(14)),
+		Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+	-- the hoop
+	for index = 1, 12 do
+		local angle = index / 12 * math.pi * 2
+		piece(h, Vector3.new(0.09, 0.09, 0.14) * s,
+			hoop * CFrame.new(math.sin(angle) * 0.34 * s, math.cos(angle) * 0.34 * s, 0)
+				* CFrame.Angles(0, 0, -angle), metal, Enum.Material.Metal)
+	end
+	-- the bag of it, see through
+	local bag = sphere(h, 0.62 * s, hoop * CFrame.new(0, 0, 0.26 * s), PAPER, Enum.Material.Glass)
+	bag.Transparency = 0.6
+	-- and the butterfly inside
+	local body = hoop * CFrame.new(0, 0, 0.2 * s)
+	round(h, 0.05 * s, 0.2 * s, body, Color3.fromRGB(92, 72, 60), Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.2, 0.16, 0.03) * s,
+			body * CFrame.new(side * 0.12 * s, 0.03 * s, 0) * CFrame.Angles(0, 0, math.rad(side * -16)),
+			accent, Enum.Material.SmoothPlastic)
+	end
+end
+
+-- A heart with a bell on a ribbon. Cat friendship.
+SHAPES.heart = function(h, cf, s, metal, accent)
+	local middle = cf * CFrame.new(0, 1.0 * s, 0)
+	for _, side in ipairs({ -1, 1 }) do
+		sphere(h, 0.42 * s, middle * CFrame.new(side * 0.17 * s, 0.14 * s, 0), accent,
+			Enum.Material.SmoothPlastic)
+	end
+	piece(h, Vector3.new(0.5, 0.5, 0.34) * s, middle * CFrame.new(0, -0.1 * s, 0) * CFrame.Angles(0, 0, math.rad(45)),
+		accent, Enum.Material.SmoothPlastic)
+	-- the collar it hangs from
+	round(h, 0.66 * s, 0.07 * s, cf * CFrame.new(0, 0.5 * s, 0), CAT_DARK, Enum.Material.Fabric)
+	round(h, 0.16 * s, 0.4 * s, cf * CFrame.new(0, 0.66 * s, 0), CAT_DARK, Enum.Material.Fabric)
+	sphere(h, 0.2 * s, cf * CFrame.new(0, 0.46 * s, 0.2 * s), BRASS, Enum.Material.Metal)
+end
+
+-- A calendar with the days ticked off. Daily streaks.
+SHAPES.calendar = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(0.9, 0.96, 0.1) * s, cf * CFrame.new(0, 0.9 * s, 0) * CFrame.Angles(math.rad(-8), 0, 0),
+		PAPER, Enum.Material.SmoothPlastic)
+	local face = cf * CFrame.new(0, 0.9 * s, 0) * CFrame.Angles(math.rad(-8), 0, 0)
+	-- a band across the top in the wing's colour
+	piece(h, Vector3.new(0.9, 0.2, 0.11) * s, face * CFrame.new(0, 0.38 * s, 0), accent,
+		Enum.Material.SmoothPlastic)
+	-- the rings it hangs on
+	for _, x in ipairs({ -0.22, 0, 0.22 }) do
+		round(h, 0.12 * s, 0.1 * s, face * CFrame.new(x * s, 0.5 * s, 0) * CFrame.Angles(0, math.rad(90), 0),
+			metal, Enum.Material.Metal)
+	end
+	-- days, ticked off in rows with today still open
+	for row = 0, 2 do
+		for col = 0, 3 do
+			local filled = not (row == 2 and col == 3)
+			piece(h, Vector3.new(0.14, 0.14, 0.03) * s,
+				face * CFrame.new((col - 1.5) * 0.19 * s, (0.14 - row * 0.19) * s, -0.06 * s),
+				filled and LEAF or Color3.fromRGB(222, 214, 200), Enum.Material.SmoothPlastic)
+		end
+	end
+end
+
+-- A shoot coiling back on itself. Rebirth.
+SHAPES.spiral = function(h, cf, s, metal, accent)
+	local turns = 14
+	for index = 1, turns do
+		local t = index / turns
+		local angle = t * math.pi * 3.4
+		local radius = (0.42 - t * 0.3) * s
+		round(h, (0.16 - t * 0.07) * s, 0.14 * s,
+			cf * CFrame.new(math.sin(angle) * radius, (0.46 + t * 0.78) * s, math.cos(angle) * radius),
+			LEAF, Enum.Material.SmoothPlastic)
+	end
+	-- the bud at the top of the coil, not open yet
+	sphere(h, 0.26 * s, cf * CFrame.new(0, 1.3 * s, 0), accent, Enum.Material.SmoothPlastic)
+	piece(h, Vector3.new(0.2, 0.16, 0.1) * s, cf * CFrame.new(0, 1.18 * s, 0), LEAF,
+		Enum.Material.SmoothPlastic)
+	-- and a leaf low down where it started
+	piece(h, Vector3.new(0.3, 0.1, 0.18) * s,
+		cf * CFrame.new(0.3 * s, 0.5 * s, 0) * CFrame.Angles(0, 0, math.rad(24)), LEAF,
+		Enum.Material.SmoothPlastic)
+end
+
+-- A clock, late in the evening. Time played.
+SHAPES.clock = function(h, cf, s, metal, accent)
+	round(h, 0.52 * s, 0.16 * s, cf * CFrame.new(0, 0.46 * s, 0), Color3.fromRGB(150, 110, 78),
+		Enum.Material.Wood)
+	local face = cf * CFrame.new(0, 1.0 * s, 0) * CFrame.Angles(math.rad(90), 0, 0)
+	round(h, 0.94 * s, 0.16 * s, face, Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+	round(h, 0.8 * s, 0.05 * s, face * CFrame.new(0, 0, -0.1 * s), PAPER, Enum.Material.SmoothPlastic)
+	-- four marks instead of twelve numbers
+	for index = 1, 4 do
+		local angle = index / 4 * math.pi * 2
+		piece(h, Vector3.new(0.05, 0.12, 0.03) * s,
+			cf * CFrame.new(math.sin(angle) * 0.3 * s, (1.0 + math.cos(angle) * 0.3) * s, -0.12 * s)
+				* CFrame.Angles(0, 0, -angle), Color3.fromRGB(120, 108, 98), Enum.Material.SmoothPlastic)
+	end
+	-- hands, set a little past the hour
+	piece(h, Vector3.new(0.04, 0.26, 0.03) * s,
+		cf * CFrame.new(0.05 * s, 1.1 * s, -0.14 * s) * CFrame.Angles(0, 0, math.rad(-20)), accent,
+		Enum.Material.SmoothPlastic)
+	piece(h, Vector3.new(0.04, 0.34, 0.03) * s,
+		cf * CFrame.new(-0.1 * s, 1.06 * s, -0.14 * s) * CFrame.Angles(0, 0, math.rad(42)),
+		Color3.fromRGB(120, 108, 98), Enum.Material.SmoothPlastic)
+	sphere(h, 0.1 * s, cf * CFrame.new(0, 1.0 * s, -0.14 * s), BRASS, Enum.Material.Metal)
+end
+
+-- A crescent and two stars. The night bloom.
+SHAPES.moon = function(h, cf, s, metal, accent)
+	local middle = cf * CFrame.new(0, 1.04 * s, 0)
+	-- a disc with a smaller one cut out of it, done by colour rather than by
+	-- geometry: the second sphere is the night behind it
+	sphere(h, 0.82 * s, middle, Color3.fromRGB(248, 236, 190), Enum.Material.Neon)
+	sphere(h, 0.68 * s, middle * CFrame.new(0.26 * s, 0.1 * s, 0.01 * s), Color3.fromRGB(86, 80, 116),
+		Enum.Material.SmoothPlastic)
+	for _, at in ipairs({ { -0.42, 0.52, 4 }, { 0.44, 1.56, 3 } }) do
+		for index = 1, at[3] do
+			local angle = index / at[3] * math.pi * 2
+			piece(h, Vector3.new(0.07, 0.2, 0.07) * s,
+				cf * CFrame.new(at[1] * s, at[2] * s, 0) * CFrame.Angles(0, 0, angle),
+				Color3.fromRGB(252, 246, 214), Enum.Material.Neon)
+		end
+	end
+	-- a bloom open underneath it, which is the point
+	round(h, 0.06 * s, 0.3 * s, cf * CFrame.new(0.04 * s, 0.56 * s, 0.2 * s), LEAF,
+		Enum.Material.SmoothPlastic)
+	bloom(h, cf * CFrame.new(0.04 * s, 0.74 * s, 0.2 * s), s, accent, 0.8)
+end
+
+-- A cloud with the rain still coming down. Harvesting in the rain.
+SHAPES.raincloud = function(h, cf, s, metal, accent)
+	local sky = cf * CFrame.new(0, 1.28 * s, 0)
+	for _, at in ipairs({ { 0, 0, 0.64 }, { -0.3, -0.06, 0.48 }, { 0.3, -0.04, 0.52 }, { 0.08, 0.16, 0.44 } }) do
+		sphere(h, at[3] * s, sky * CFrame.new(at[1] * s, at[2] * s, 0), CLOUD, Enum.Material.SmoothPlastic)
+	end
+	-- drops at three heights, as if falling. A Ball ignores an uneven size, so
+	-- these vary by diameter rather than being stretched into teardrops.
+	for index, at in ipairs({ { -0.26, 0.42 }, { 0.02, 0.6 }, { 0.3, 0.3 } }) do
+		local drop = sphere(h, (0.1 + index * 0.02) * s,
+			cf * CFrame.new(at[1] * s, (0.5 + at[2]) * s, 0), WATER, Enum.Material.SmoothPlastic)
+		drop.Transparency = 0.25
+	end
+	-- and a bloom underneath, drinking it in
+	round(h, 0.07 * s, 0.26 * s, cf * CFrame.new(0, 0.5 * s, 0), LEAF, Enum.Material.SmoothPlastic)
+	bloom(h, cf * CFrame.new(0, 0.68 * s, 0), s, accent, 0.9)
+end
+
+-- Three cats sat in a row. Five at once, in short.
+SHAPES.catparty = function(h, cf, s, metal, accent)
+	for index, at in ipairs({ { -0.32, 0.9, CAT_FUR }, { 0, 1.0, Color3.fromRGB(220, 180, 150) },
+		{ 0.32, 0.86, Color3.fromRGB(198, 206, 216) } }) do
+		local body = cf * CFrame.new(at[1] * s, (at[2] - 0.3) * s, (index == 2) and -0.1 * s or 0.06 * s)
+		-- a sat cat is a fat teardrop with a head on it
+		sphere(h, 0.44 * s, body, at[3], Enum.Material.SmoothPlastic)
+		piece(h, Vector3.new(0.4, 0.3, 0.4) * s, body * CFrame.new(0, -0.14 * s, 0), at[3],
+			Enum.Material.SmoothPlastic)
+		local head = body * CFrame.new(0, 0.32 * s, 0)
+		sphere(h, 0.34 * s, head, at[3], Enum.Material.SmoothPlastic)
+		for _, side in ipairs({ -1, 1 }) do
+			piece(h, Vector3.new(0.12, 0.12, 0.05) * s,
+				head * CFrame.new(side * 0.12 * s, 0.14 * s, 0) * CFrame.Angles(0, 0, math.rad(45)),
+				at[3], Enum.Material.SmoothPlastic)
+		end
+		-- a tail curled round the front
+		round(h, 0.1 * s, 0.3 * s,
+			body * CFrame.new(0.18 * s, -0.2 * s, -0.16 * s) * CFrame.Angles(0, 0, math.rad(80)), at[3],
+			Enum.Material.SmoothPlastic)
+	end
+	-- a bit of bunting over them, since it is a party
+	for index = 1, 5 do
+		piece(h, Vector3.new(0.12, 0.14, 0.03) * s,
+			cf * CFrame.new((index - 3) * 0.2 * s, (1.5 - math.abs(index - 3) * 0.04) * s, -0.2 * s)
+				* CFrame.Angles(0, 0, math.rad(180)),
+			index % 2 == 0 and accent or BOOK_C, Enum.Material.Fabric)
+	end
+end
+
+-- Every square planted. The full garden.
+SHAPES.fullplot = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(1.0, 0.1, 1.0) * s, cf * CFrame.new(0, 0.42 * s, 0),
+		Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+	for row = -1, 1 do
+		for col = -1, 1 do
+			local at = cf * CFrame.new(col * 0.3 * s, 0.5 * s, row * 0.3 * s)
+			piece(h, Vector3.new(0.26, 0.08, 0.26) * s, at, SOIL, Enum.Material.Ground)
+			round(h, 0.04 * s, 0.16 * s, at * CFrame.new(0, 0.11 * s, 0), LEAF, Enum.Material.SmoothPlastic)
+			bloom(h, at * CFrame.new(0, 0.2 * s, 0), s, accent, 0.42)
+		end
+	end
+	-- a low fence round two sides, so it reads as a plot
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(1.04, 0.14, 0.05) * s, cf * CFrame.new(0, 0.54 * s, side * 0.5 * s), PAPER,
+			Enum.Material.Wood)
+	end
+end
+
 -- A tier used to be a metal colour and nothing else, so a Gold achievement and
 -- a Bronze one were the same object in different paint. Each tier now gets
 -- something you can see across the room, and Gold borrows the Legendary
@@ -361,7 +912,9 @@ local function buildTrophy(holder, cframe, scale, trophy)
 		end
 	end
 
-	local shape = SHAPES[trophy.category] or SHAPES.Garden
+	-- The achievement's own token first, then its category as the fallback, so
+	-- an achievement added without a token still gets a trophy rather than none
+	local shape = SHAPES[trophy.trophy] or SHAPES[trophy.category] or SHAPES.Garden
 	shape(holder, cframe, scale, metal, accent)
 
 	-- and the shared rarity treatment on top, anchored to the tallest piece so

@@ -30,6 +30,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_plant",
 		category = "Garden",
+		trophy = "seed",
 		title = "First Seed",
 		description = "Plant your very first seed.",
 		trackType = "cumulative",
@@ -41,6 +42,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "plant_25",
 		category = "Garden",
+		trophy = "seed",
 		title = "Green Thumb",
 		description = "Plant 25 seeds.",
 		trackType = "cumulative",
@@ -53,6 +55,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "plant_100",
 		category = "Garden",
+		trophy = "seed",
 		title = "Green Thumb",
 		description = "Plant 100 seeds.",
 		trackType = "cumulative",
@@ -65,6 +68,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "plant_500",
 		category = "Garden",
+		trophy = "seed",
 		title = "Green Thumb",
 		description = "Plant 500 seeds.",
 		trackType = "cumulative",
@@ -77,6 +81,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "harvest_10",
 		category = "Garden",
+		trophy = "basket",
 		title = "First Harvest",
 		description = "Harvest 10 flowers.",
 		trackType = "cumulative",
@@ -89,6 +94,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "harvest_100",
 		category = "Garden",
+		trophy = "basket",
 		title = "Harvest Season",
 		description = "Harvest 100 flowers.",
 		trackType = "cumulative",
@@ -101,6 +107,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "harvest_1000",
 		category = "Garden",
+		trophy = "basket",
 		title = "Harvest Legend",
 		description = "Harvest 1,000 flowers.",
 		trackType = "cumulative",
@@ -113,6 +120,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "water_50",
 		category = "Garden",
+		trophy = "wateringcan",
 		title = "Dedicated Waterer",
 		description = "Water plants 50 times.",
 		trackType = "cumulative",
@@ -125,6 +133,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "water_500",
 		category = "Garden",
+		trophy = "wateringcan",
 		title = "Rain Maker",
 		description = "Water plants 500 times.",
 		trackType = "cumulative",
@@ -137,6 +146,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_sell",
 		category = "Garden",
+		trophy = "coin",
 		title = "First Sale",
 		description = "Sell your first flower.",
 		trackType = "cumulative",
@@ -148,6 +158,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "earn_10k_petals",
 		category = "Garden",
+		trophy = "coin",
 		title = "Petal Fortune",
 		description = "Earn 10,000 Petals total.",
 		trackType = "cumulative",
@@ -160,6 +171,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "earn_100k_petals",
 		category = "Garden",
+		trophy = "coin",
 		title = "Petal Tycoon",
 		description = "Earn 100,000 Petals total.",
 		trackType = "cumulative",
@@ -174,6 +186,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_5_flowers",
 		category = "Collection",
+		trophy = "flowerpress",
 		title = "Budding Collector",
 		description = "Discover 5 unique flower species.",
 		trackType = "snapshot",
@@ -186,6 +199,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_15_flowers",
 		category = "Collection",
+		trophy = "flowerpress",
 		title = "Flora Expert",
 		description = "Discover 15 unique flower species.",
 		trackType = "snapshot",
@@ -198,6 +212,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_all_flowers",
 		category = "Collection",
+		trophy = "flowerpress",
 		title = "Complete Botanist",
 		description = "Discover every flower species.",
 		trackType = "snapshot",
@@ -210,6 +225,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_5_cats",
 		category = "Collection",
+		trophy = "catbust",
 		title = "Cat Curious",
 		description = "Befriend 5 unique cats.",
 		trackType = "snapshot",
@@ -222,6 +238,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_all_cats",
 		category = "Collection",
+		trophy = "catbust",
 		title = "Cat Collector",
 		description = "Befriend every cat species.",
 		trackType = "snapshot",
@@ -234,6 +251,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_5_butterflies",
 		category = "Collection",
+		trophy = "butterflycase",
 		title = "Butterfly Spotter",
 		description = "Catch 5 unique butterfly species.",
 		trackType = "snapshot",
@@ -246,6 +264,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "discover_all_butterflies",
 		category = "Collection",
+		trophy = "butterflycase",
 		title = "Lepidopterist",
 		description = "Catch every butterfly species.",
 		trackType = "snapshot",
@@ -258,6 +277,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "complete_common_set",
 		category = "Collection",
+		trophy = "setring",
 		title = "Common Ground",
 		description = "Collect all Common flowers.",
 		trackType = "event",
@@ -269,6 +289,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "complete_rare_set",
 		category = "Collection",
+		trophy = "setring",
 		title = "Rare Finds",
 		description = "Collect all Rare flowers.",
 		trackType = "event",
@@ -280,6 +301,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "complete_mythic_set",
 		category = "Collection",
+		trophy = "setring",
 		title = "Mythic Maven",
 		description = "Collect all Mythic flowers.",
 		trackType = "event",
@@ -291,6 +313,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_legendary",
 		category = "Collection",
+		trophy = "gem",
 		title = "Legendary Discovery",
 		description = "Grow your first Legendary flower.",
 		trackType = "cumulative",
@@ -302,6 +325,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_mythic",
 		category = "Collection",
+		trophy = "gem",
 		title = "Touched by Myth",
 		description = "Grow your first Mythic flower.",
 		trackType = "cumulative",
@@ -315,6 +339,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_donation",
 		category = "Museum",
+		trophy = "displaycase",
 		title = "First Exhibit",
 		description = "Put your first species on display in the museum.",
 		trackType = "cumulative",
@@ -326,6 +351,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_10",
 		category = "Museum",
+		trophy = "displaycase",
 		title = "Growing Collection",
 		description = "Have 10 species on display in your museum.",
 		trackType = "cumulative",
@@ -338,6 +364,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_50",
 		category = "Museum",
+		trophy = "displaycase",
 		title = "Proud Curator",
 		description = "Have 50 species on display in your museum.",
 		trackType = "cumulative",
@@ -350,6 +377,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_complete_botanical",
 		category = "Museum",
+		trophy = "column",
 		title = "Botanical Hall Complete",
 		description = "Fill every display in the Botanical Hall.",
 		trackType = "event",
@@ -361,6 +389,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_complete_catlounge",
 		category = "Museum",
+		trophy = "column",
 		title = "Cat Lounge Complete",
 		description = "Fill every spot in the Cat Lounge.",
 		trackType = "event",
@@ -372,6 +401,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_complete_butterfly",
 		category = "Museum",
+		trophy = "column",
 		title = "Conservatory Complete",
 		description = "Fill every case in the Butterfly Conservatory.",
 		trackType = "event",
@@ -383,6 +413,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "museum_100_percent",
 		category = "Museum",
+		trophy = "rosette",
 		title = "Master Curator",
 		description = "Complete your entire museum (100% in all wings).",
 		trackType = "event",
@@ -396,6 +427,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_trade",
 		category = "Social",
+		trophy = "handshake",
 		title = "Fair Trade",
 		description = "Complete your first trade with another player.",
 		trackType = "cumulative",
@@ -407,6 +439,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "trade_25",
 		category = "Social",
+		trophy = "handshake",
 		title = "Market Regular",
 		description = "Complete 25 trades.",
 		trackType = "cumulative",
@@ -419,6 +452,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "trade_100",
 		category = "Social",
+		trophy = "handshake",
 		title = "Merchant",
 		description = "Complete 100 trades.",
 		trackType = "cumulative",
@@ -431,6 +465,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_museum_visit",
 		category = "Social",
+		trophy = "door",
 		title = "Museum Tourist",
 		description = "Visit another player's museum.",
 		trackType = "cumulative",
@@ -442,6 +477,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "visit_10_museums",
 		category = "Social",
+		trophy = "door",
 		title = "Culture Seeker",
 		description = "Visit 10 different players' museums.",
 		trackType = "cumulative",
@@ -454,6 +490,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "host_visitor",
 		category = "Social",
+		trophy = "teapot",
 		title = "Welcome Host",
 		description = "Have another player visit your museum.",
 		trackType = "cumulative",
@@ -465,6 +502,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "host_50_visitors",
 		category = "Social",
+		trophy = "teapot",
 		title = "Popular Exhibit",
 		description = "Have 50 players visit your museum.",
 		trackType = "cumulative",
@@ -479,6 +517,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "first_hybrid",
 		category = "Mastery",
+		trophy = "shears",
 		title = "Cross Pollinator",
 		description = "Successfully hybridize your first flower.",
 		trackType = "cumulative",
@@ -490,6 +529,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "hybrid_25",
 		category = "Mastery",
+		trophy = "shears",
 		title = "Botanical Engineer",
 		description = "Hybridize 25 flowers.",
 		trackType = "cumulative",
@@ -502,6 +542,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "hybrid_legendary",
 		category = "Mastery",
+		trophy = "shears",
 		title = "Legendary Creation",
 		description = "Create a Legendary flower through hybridization.",
 		trackType = "event",
@@ -513,6 +554,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "catch_rare_butterfly",
 		category = "Mastery",
+		trophy = "net",
 		title = "Rare Catch",
 		description = "Catch a Rare or better butterfly.",
 		trackType = "cumulative",
@@ -524,6 +566,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "catch_mythic_butterfly",
 		category = "Mastery",
+		trophy = "net",
 		title = "Impossible Catch",
 		description = "Catch a Mythic butterfly.",
 		trackType = "event",
@@ -535,6 +578,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "max_cat_friendship",
 		category = "Mastery",
+		trophy = "heart",
 		title = "Best Friends",
 		description = "Reach maximum friendship with any cat.",
 		trackType = "event",
@@ -546,6 +590,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "max_friendship_5_cats",
 		category = "Mastery",
+		trophy = "heart",
 		title = "Cat Whisperer",
 		description = "Reach maximum friendship with 5 cats.",
 		trackType = "snapshot",
@@ -560,6 +605,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "streak_7",
 		category = "Dedication",
+		trophy = "calendar",
 		title = "Week Warrior",
 		description = "Complete all daily quests for 7 consecutive days.",
 		trackType = "snapshot",
@@ -572,6 +618,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "streak_30",
 		category = "Dedication",
+		trophy = "calendar",
 		title = "Monthly Devotion",
 		description = "Complete all daily quests for 30 consecutive days.",
 		trackType = "snapshot",
@@ -584,6 +631,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "streak_100",
 		category = "Dedication",
+		trophy = "calendar",
 		title = "Living Legend",
 		description = "Complete all daily quests for 100 consecutive days.",
 		trackType = "snapshot",
@@ -596,6 +644,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "playtime_1h",
 		category = "Dedication",
+		trophy = "clock",
 		title = "Taking Root",
 		description = "Spend 1 hour in your garden.",
 		trackType = "cumulative",
@@ -607,6 +656,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "playtime_24h",
 		category = "Dedication",
+		trophy = "clock",
 		title = "Garden Dweller",
 		description = "Spend 24 hours total in your garden.",
 		trackType = "cumulative",
@@ -619,6 +669,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "rebirth_1",
 		category = "Dedication",
+		trophy = "spiral",
 		title = "New Beginnings",
 		description = "Complete your first rebirth.",
 		trackType = "cumulative",
@@ -630,6 +681,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "rebirth_5",
 		category = "Dedication",
+		trophy = "spiral",
 		title = "Eternal Garden",
 		description = "Complete 5 rebirths.",
 		trackType = "cumulative",
@@ -642,6 +694,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "rebirth_10",
 		category = "Dedication",
+		trophy = "spiral",
 		title = "Transcendent",
 		description = "Complete 10 rebirths.",
 		trackType = "cumulative",
@@ -656,6 +709,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "secret_night_bloom",
 		category = "Mastery",
+		trophy = "moon",
 		title = "Night Bloomer",
 		description = "Harvest a flower that only blooms at night.",
 		trackType = "event",
@@ -667,6 +721,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "secret_rain_garden",
 		category = "Mastery",
+		trophy = "raincloud",
 		title = "Rain Garden",
 		description = "Harvest 5 flowers during a rainstorm.",
 		trackType = "event",
@@ -678,6 +733,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "secret_full_garden",
 		category = "Garden",
+		trophy = "fullplot",
 		title = "No Room Left",
 		description = "Fill every single plot in your garden.",
 		trackType = "event",
@@ -689,6 +745,7 @@ AchievementDatabase.Achievements = {
 	{
 		id = "secret_cat_party",
 		category = "Social",
+		trophy = "catparty",
 		title = "Cat Party",
 		description = "Have 5 cats in your garden at the same time.",
 		trackType = "event",
