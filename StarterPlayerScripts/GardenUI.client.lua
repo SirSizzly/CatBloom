@@ -719,7 +719,9 @@ local COLLECTION_PAGES = {
 	{ id = "flowers", name = "Flowers" },
 	{ id = "cats", name = "Cats" },
 	{ id = "butterflies", name = "Butterflies" },
+	{ id = "journal", name = "Journal" },
 }
+local JournalPages = require(ReplicatedStorage:WaitForChild("JournalPages"))
 local activeCollectionPage = "flowers"
 local collectionTabs = {}
 collTabLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -760,6 +762,98 @@ collGridLayout.CellSize = UDim2.new(0, 72, 0, 90)
 collGridLayout.CellPadding = UDim2.new(0, 6, 0, 6)
 collGridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 collGridLayout.Parent = collGrid
+
+-- The journal: pages dug up in the garden, read here. A list rather than a
+-- grid, parchment cards with the text, and the pages not yet found shown
+-- as a line each so the player can see how much of the story is left.
+local journalList = Instance.new("ScrollingFrame")
+journalList.Name = "JournalList"
+journalList.Size = UDim2.new(1, -20, 1, -110)
+journalList.Position = UDim2.new(0, 10, 0, 100)
+journalList.BackgroundTransparency = 1
+journalList.ScrollBarThickness = 3
+journalList.CanvasSize = UDim2.new(0, 0, 0, 0)
+journalList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+journalList.Visible = false
+journalList.ZIndex = 11
+journalList.Parent = collectionPanel
+local journalLayout = Instance.new("UIListLayout")
+journalLayout.Padding = UDim.new(0, 6)
+journalLayout.SortOrder = Enum.SortOrder.LayoutOrder
+journalLayout.Parent = journalList
+
+local PARCHMENT = Color3.fromRGB(250, 240, 220)
+local INK = Color3.fromRGB(96, 76, 60)
+local FADED = Color3.fromRGB(176, 160, 146)
+
+local function journalCard(index, page, found)
+	local card = Instance.new("Frame")
+	card.Name = "Page" .. index
+	card.LayoutOrder = index
+	card.Size = UDim2.new(1, -6, 0, found and 20 or 30)
+	card.AutomaticSize = found and Enum.AutomaticSize.Y or Enum.AutomaticSize.None
+	card.BackgroundColor3 = found and PARCHMENT or COLORS.panel
+	card.BackgroundTransparency = found and 0 or 0.4
+	card.ZIndex = 12
+	card.Parent = journalList
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = card
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingBottom = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.Parent = card
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, 14)
+	title.BackgroundTransparency = 1
+	title.Font = Enum.Font.FredokaOne
+	title.TextSize = 12
+	title.TextColor3 = found and INK or FADED
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Text = found and page.title or ("Page " .. index .. ", still in the ground somewhere")
+	title.ZIndex = 13
+	title.Parent = card
+	if found then
+		local body = Instance.new("TextLabel")
+		body.Position = UDim2.fromOffset(0, 18)
+		body.Size = UDim2.new(1, 0, 0, 0)
+		body.AutomaticSize = Enum.AutomaticSize.Y
+		body.BackgroundTransparency = 1
+		body.Font = Enum.Font.Gotham
+		body.TextSize = 12
+		body.TextColor3 = INK
+		body.TextWrapped = true
+		body.TextXAlignment = Enum.TextXAlignment.Left
+		body.TextYAlignment = Enum.TextYAlignment.Top
+		body.LineHeight = 1.15
+		body.Text = page.text
+		body.ZIndex = 13
+		body.Parent = card
+	end
+	return card
+end
+
+local function refreshJournal(found)
+	for _, child in ipairs(journalList:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	local total = JournalPages.Count()
+	if (found or 0) == 0 then
+		local empty = journalCard(1, nil, false)
+		empty.Name = "Empty"
+		local label = empty:FindFirstChildOfClass("TextLabel")
+		label.Text = "Nothing found yet. Pages turn up in the dirt when you harvest."
+	end
+	for index = 1, total do
+		if index <= (found or 0) or (found or 0) > 0 then
+			journalCard(index, JournalPages.Get(index), index <= (found or 0))
+		end
+	end
+end
 
 -- Helper: create a collection item card (discovered or silhouette)
 local function createCollectionCard(itemData, isDiscovered, layoutOrder)
@@ -899,6 +993,15 @@ local function refreshCollection()
 	end
 	overallProgressText.Text = (book.discovered or 0) .. " / " .. (book.total or 0) .. " discovered"
 	overallProgressFill.Size = UDim2.new((book.total or 0) > 0 and book.discovered / book.total or 0, 0, 1, 0)
+	local journal = activeCollectionPage == "journal"
+	journalList.Visible = journal
+	collGrid.Visible = not journal
+	if journal then
+		overallProgressText.Text = (book.journalFound or 0) .. " / " .. JournalPages.Count() .. " pages found"
+		overallProgressFill.Size = UDim2.new(math.clamp((book.journalFound or 0) / JournalPages.Count(), 0, 1), 0, 1, 0)
+		refreshJournal(book.journalFound or 0)
+		return
+	end
 	for _, child in ipairs(collGrid:GetChildren()) do
 		if child:IsA("Frame") then
 			child:Destroy()

@@ -660,8 +660,17 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 				message = "A cat's toy, lost and found. Worth " .. find.dewdrops .. " Dewdrops to the right cat."
 			elseif find.page then
 				data.journal = data.journal or {}
-				data.journal.pages = (data.journal.pages or 0) + 1
-				message = "Page " .. data.journal.pages .. ", soil stained and half legible. Somebody gardened here before you."
+				local pagesModule = ReplicatedStorage:FindFirstChild("JournalPages")
+				local total = pagesModule and require(pagesModule).Count() or 12
+				if (data.journal.pages or 0) >= total then
+					-- The whole journal is found; the dirt gives Petals instead
+					local petals = HarvestExtras.PetalsFor(HarvestExtras.FINDS[1], math.random)
+					_G.PlayerData.AddCurrency(player, "petals", petals)
+					message = petals .. " Petals, in an old tin."
+				else
+					data.journal.pages = (data.journal.pages or 0) + 1
+					message = "Page " .. data.journal.pages .. " of " .. total .. ", soil stained and half legible. Read it in your Book."
+				end
 			end
 			tellPlayer(player, find.title, message)
 			pcall(WorldCues.Play, "dirtFind", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })

@@ -73,7 +73,9 @@ GetCollectionBook.OnServerInvoke = function(player)
 		pages[source.page] = entries
 	end
 
-	return { pages = pages, discovered = discoveredCount, total = total }
+	-- The journal rides along as a count; the client holds the text
+	local journalFound = data and data.journal and data.journal.pages or 0
+	return { pages = pages, discovered = discoveredCount, total = total, journalFound = journalFound }
 end
 
 print("[CollectionBookService] Ready")
