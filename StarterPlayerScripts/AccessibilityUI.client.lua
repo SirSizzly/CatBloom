@@ -478,6 +478,8 @@ layoutOrder = layoutOrder + 1
 
 local _, setReducedMotion = createToggle("Reduced Motion", layoutOrder, currentSettings.reducedMotion, function(isOn)
 	currentSettings.reducedMotion = isOn
+	-- Other scripts on this device (AmbientLife) read this to calm their effects
+	player:SetAttribute("ReducedMotion", isOn == true)
 	SetAccessibilityRemote:FireServer("reducedMotion", isOn)
 end)
 layoutOrder = layoutOrder + 1
@@ -517,6 +519,7 @@ AccessibilitySyncRemote.OnClientEvent:Connect(function(data)
 		currentSettings = data.settings
 		-- Update UI toggles
 		setReducedMotion(currentSettings.reducedMotion)
+		player:SetAttribute("ReducedMotion", currentSettings.reducedMotion == true)
 		setLargeText(currentSettings.largeText)
 		setHighContrast(currentSettings.highContrast)
 
