@@ -150,6 +150,17 @@ for _, wall in ipairs(walls) do
 		if math.abs(x) < wall.length / 2 - 1 and clearOfDoor then
 			part(shell, "Pilaster", Vector3.new(1.6, ih, 0.9), wall.cf * CFrame.new(x, ih / 2, 0.45), C.mahogany, Enum.Material.Wood)
 			part(shell, "PilasterCap", Vector3.new(2.2, 0.8, 1.2), wall.cf * CFrame.new(x, ih - 1.9, 0.6), C.brass, Enum.Material.Metal)
+			-- A warm brass sconce on every other pilaster keeps the room gentle at night
+			if index % 2 == 1 then
+				part(shell, "SconceArm", Vector3.new(0.5, 0.3, 1), wall.cf * CFrame.new(x, 9.6, 1.2), C.brass, Enum.Material.Metal)
+				local bulb = part(shell, "Sconce", Vector3.new(1.1, 1.1, 1.1), wall.cf * CFrame.new(x, 10.2, 1.7), C.lamp, Enum.Material.Neon,
+					{ Shape = Enum.PartType.Ball })
+				local glow = Instance.new("PointLight")
+				glow.Color = C.lamp
+				glow.Brightness = 0.7
+				glow.Range = 20
+				glow.Parent = bulb
+			end
 		end
 	end
 	-- Tall garden windows on the side walls, glowing with soft daylight
@@ -194,8 +205,8 @@ for _, panel in ipairs(interior:GetChildren()) do
 		local light = panel:FindFirstChildOfClass("PointLight")
 		if light then
 			light.Color = C.lamp
-			light.Brightness = 0.7
-			light.Range = 42
+			light.Brightness = 1
+			light.Range = 46
 		end
 		part(shell, "LampRod", Vector3.new(0.2, 4.6, 0.2), CFrame.new(spot + Vector3.new(0, 3.5, 0)), C.brass, Enum.Material.Metal)
 		part(shell, "LampCap", Vector3.new(1.6, 0.4, 1.6), CFrame.new(spot + Vector3.new(0, 1.3, 0)), C.brass, Enum.Material.Metal)
