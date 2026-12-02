@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local RarityConfig = require(ServerStorage:WaitForChild("RarityConfig"))
+local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CatSpawnedRemote = Remotes:WaitForChild("CatSpawned")
@@ -151,14 +152,19 @@ end
 
 -- comingHome is set for a team cat taking its place in the garden. Those
 -- skip the visitor limit and the "a cat appeared" notice.
-local function spawnCat(player, catData, comingHome)
+-- `daily` marks the cat that is passing through every garden today. It is not
+-- rolled for and it is not turned away at the door, so it skips the visitor
+-- cap. It still counts towards the cap afterwards, which means a day with a
+-- passing cat has one random visitor rather than two, and the garden stays
+-- quiet.
+local function spawnCat(player, catData, comingHome, daily)
 	local userId = player.UserId
 	if not playerGardenCats[userId] then
 		playerGardenCats[userId] = {}
 	end
 
 	-- Only a couple of visitors wait to be befriended at once
-	if not comingHome and countVisitors(playerGardenCats[userId]) >= MAX_VISITORS then
+	if not comingHome and not daily and countVisitors(playerGardenCats[userId]) >= MAX_VISITORS then
 		return nil
 	end
 
@@ -203,7 +209,10 @@ local function spawnCat(player, catData, comingHome)
 	catInstance.adopted = owned
 	catInstance.trust = 0
 	catInstance.trustNeeded = TRUST_NEEDED[catData.rarity] or 3
-	catInstance.leaveAt = os.time() + VISIT_TIME
+	-- A passing cat stays all day instead of three minutes, because the point
+	-- of it is that it is here today and gone tomorrow
+	catInstance.daily = daily and true or nil
+	catInstance.leaveAt = daily and DailyGardenConfig.EndOfDay() or (os.time() + VISIT_TIME)
 	local isNewDiscovery = false
 
 	-- Give the cat a body in the garden (GardenCatRenderer)
@@ -294,6 +303,129 @@ task.spawn(function()
 end)
 
 ------------------------------------------------------------------------
+-- The cat passing through
+--
+-- One species, dealt from the day number in ServerStorage.DailyGardenConfig
+-- the same way the flower of the day is, walks into every garden in the game
+-- for that day and is gone tomorrow. It does not have to be attracted by a
+-- flower, which is the whole point: a brand new player with eight plots of
+-- Petalune still has a cat to meet this morning.
+--
+-- It never arrives for a player who already has that species, because then
+-- there is nothing to win and a cat they already own turning up for one day
+-- would read as a bug.
+------------------------------------------------------------------------
+
+local function hasSpeciesInGarden(player, species)
+	for _, cat in ipairs(playerGardenCats[player.UserId] or {}) do
+		if cat.species == species then
+			return true
+		end
+	end
+	return false
+end
+
+-- Clears out a passing cat from an earlier day. A cat that was befriended is
+-- left alone: it lives here now.
+local function clearStaleDailyCats(player, keepSpecies)
+	local cats = playerGardenCats[player.UserId]
+	if not cats then
+		return
+	end
+	for index = #cats, 1, -1 do
+		local cat = cats[index]
+		if cat.daily and not cat.adopted and cat.species ~= keepSpecies then
+			table.remove(cats, index)
+			if _G.OnCatLeft then
+				_G.OnCatLeft(player, cat.instanceId)
+			end
+		end
+	end
+end
+
+local function spawnDailyCat(player)
+	local species = DailyGardenConfig.CatSpecies()
+	if not species then
+		return nil
+	end
+	clearStaleDailyCats(player, species.id)
+
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or DailyGardenConfig.OwnsCat(data, species.id) then
+		return nil
+	end
+	if hasSpeciesInGarden(player, species.id) then
+		return nil
+	end
+
+	local cat = spawnCat(player, species, false, true)
+	if not cat then
+		return nil
+	end
+	if _G.Notify then
+		_G.Notify(player, {
+			type = "Info",
+			title = species.name .. " is passing through",
+			message = "In your garden until tomorrow. Win it over before it moves on.",
+			priority = "Normal",
+		})
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("DailyCatArrived", player, { species = species.id, rarity = species.rarity })
+	end
+	return cat
+end
+
+-- Waits for the save and the lot, because the renderer needs a lot to put the
+-- cat on and the save says whether the player already has this species
+local function bringDailyCat(player)
+	local waited = 0
+	while waited < 25 do
+		if _G.PlayerData and _G.PlayerData.GetData(player)
+			and _G.GetPlayerLot and _G.GetPlayerLot(player)
+		then
+			break
+		end
+		task.wait(0.25)
+		waited = waited + 0.25
+	end
+	if not player.Parent then
+		return
+	end
+	spawnDailyCat(player)
+	if _G.PushDailyGarden then
+		_G.PushDailyGarden(player)
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(bringDailyCat, player)
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(bringDailyCat, player)
+end
+
+-- Midnight comes round while people are still playing. Checked once a minute
+-- rather than slept until, so a server that has been up for days still lands
+-- on the right day.
+task.spawn(function()
+	local day = DailyGardenConfig.DayNumber()
+	while true do
+		task.wait(60)
+		local now = DailyGardenConfig.DayNumber()
+		if now ~= day then
+			day = now
+			for _, player in ipairs(Players:GetPlayers()) do
+				spawnDailyCat(player)
+				if _G.PushDailyGarden then
+					_G.PushDailyGarden(player)
+				end
+			end
+		end
+	end
+end)
+
+------------------------------------------------------------------------
 -- Cat interaction (petting / friendship)
 ------------------------------------------------------------------------
 
@@ -361,6 +493,11 @@ local function adoptCat(player, cat)
 	end
 	if _G.RefreshGarden then
 		_G.RefreshGarden(player)
+	end
+	-- The pill says which cat is passing through today, so it has to stop
+	-- saying it the moment the cat stops passing through
+	if cat.daily and _G.PushDailyGarden then
+		_G.PushDailyGarden(player)
 	end
 end
 
@@ -498,9 +635,11 @@ end
 -- Player lifecycle
 ------------------------------------------------------------------------
 
+-- Only filled in if it is not there already. The passing cat is brought in by
+-- its own handler further up, and a bare assignment here would throw it away.
 Players.PlayerAdded:Connect(function(player)
-	playerGardenCats[player.UserId] = {}
-	lastInteractTimes[player.UserId] = {}
+	playerGardenCats[player.UserId] = playerGardenCats[player.UserId] or {}
+	lastInteractTimes[player.UserId] = lastInteractTimes[player.UserId] or {}
 end)
 
 Players.PlayerRemoving:Connect(function(player)

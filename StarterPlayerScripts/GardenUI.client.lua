@@ -168,14 +168,22 @@ weatherLabel.TextSize = 12
 weatherLabel.Font = Enum.Font.Gotham
 weatherLabel.Parent = weatherFrame
 
--- Today's garden, in a pill under the weather. One species a day comes up
--- wild by the gate and sells for half again, and this is the only place that
--- says which, because a notice on every harvest would nag. Hidden until the
--- server says what today is, so it never sits there empty.
+-- Today's garden, in a pill under the weather. Two things change overnight
+-- and this is the only place that says either, because a notice on every
+-- harvest would nag: one flower species comes up wild by the gate and sells
+-- for half again, and one cat is passing through until tomorrow. Hidden until
+-- the server says what today is, so it never sits there empty.
+--
+-- 210 by 46 sits in the free band at the top right, x 446 to 656 and y 46 to
+-- 92 on an iPhone 7 in landscape, clear of the Petals group which ends at 365
+-- and the Admin button which starts at y 96. Measured, not guessed.
+--
+-- Parented to the top bar rather than to the ScreenGui, which keeps it out of
+-- ThemeController's panel handling.
 local todayFrame = Instance.new("Frame")
 todayFrame.Name = "TodayPill"
-todayFrame.Size = UDim2.new(0, 140, 0, 26)
-todayFrame.Position = UDim2.new(1, -150, 0, 46)
+todayFrame.Size = UDim2.new(0, 210, 0, 46)
+todayFrame.Position = UDim2.new(1, -220, 0, 46)
 todayFrame.BackgroundColor3 = COLORS.background
 todayFrame.BorderSizePixel = 0
 todayFrame.Visible = false
@@ -187,8 +195,8 @@ todayCorner.Parent = todayFrame
 
 local todayLabel = Instance.new("TextLabel")
 todayLabel.Name = "TodayText"
-todayLabel.Size = UDim2.new(1, -14, 1, 0)
-todayLabel.Position = UDim2.new(0, 7, 0, 0)
+todayLabel.Size = UDim2.new(1, -14, 0, 21)
+todayLabel.Position = UDim2.new(0, 7, 0, 3)
 todayLabel.BackgroundTransparency = 1
 todayLabel.Text = ""
 todayLabel.TextColor3 = COLORS.textPrimary
@@ -197,6 +205,22 @@ todayLabel.Font = Enum.Font.GothamMedium
 todayLabel.TextXAlignment = Enum.TextXAlignment.Left
 todayLabel.TextTruncate = Enum.TextTruncate.AtEnd
 todayLabel.Parent = todayFrame
+
+-- The cat line. A row shorter and a shade lighter than the flower line, so
+-- the pill reads as one thing with a headline rather than as two pills.
+local todayCatLabel = Instance.new("TextLabel")
+todayCatLabel.Name = "TodayCatText"
+todayCatLabel.Size = UDim2.new(1, -14, 0, 19)
+todayCatLabel.Position = UDim2.new(0, 7, 0, 24)
+todayCatLabel.BackgroundTransparency = 1
+todayCatLabel.Text = ""
+todayCatLabel.TextColor3 = COLORS.textSecondary or COLORS.textPrimary
+todayCatLabel.TextSize = 11
+todayCatLabel.Font = Enum.Font.Gotham
+todayCatLabel.TextXAlignment = Enum.TextXAlignment.Left
+todayCatLabel.TextTruncate = Enum.TextTruncate.AtEnd
+todayCatLabel.Visible = false
+todayCatLabel.Parent = todayFrame
 
 local function showToday(state)
 	if type(state) ~= "table" or not state.name then
@@ -213,6 +237,21 @@ local function showToday(state)
 	todayLabel.Text = mark .. "  " .. state.name .. " day"
 	-- Left in the usual ink rather than the flower's own colour. Half the
 	-- species are pale, and pale on cream cannot be read.
+
+	-- A paw while the cat is still a stranger, a tick once it has moved in.
+	-- The pill shrinks back to one row when there is no cat to name, so a save
+	-- that already has every Common and Uncommon never shows an empty row.
+	local cat = type(state.cat) == "table" and state.cat or nil
+	if cat and cat.name then
+		local catMark = cat.owned and "\u{2713}" or "\u{1F43E}"
+		local tail = cat.owned and " moved in" or " today only"
+		todayCatLabel.Text = catMark .. "  " .. cat.name .. tail
+		todayCatLabel.Visible = true
+		todayFrame.Size = UDim2.new(0, 210, 0, 46)
+	else
+		todayCatLabel.Visible = false
+		todayFrame.Size = UDim2.new(0, 210, 0, 26)
+	end
 	todayFrame.Visible = true
 end
 

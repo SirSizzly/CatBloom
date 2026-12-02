@@ -19,8 +19,13 @@
 -- All of the maths is in ServerStorage.DailyGardenConfig so it can be run
 -- against a hand-built save without a server.
 --
+-- The cat passing through today is dealt from the same day number, in the
+-- same config module, but it is spawned by CatSpawner where visiting cats
+-- already live. This script only reports it.
+--
 --   _G.GetDailyHarvestBonus(flowerId)   extra fraction a harvest pays today
 --   _G.GetDailyGardenState(player)      what the card and the pill draw
+--   _G.PushDailyGarden(player)          resend the pill after the cat changes
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,6 +83,10 @@ local function push(player)
 		DailyGardenUpdate:FireClient(player, state)
 	end
 end
+
+-- CatSpawner calls this when the cat passing through today arrives or decides
+-- to stay, so the pill does not go on advertising a cat the player has won
+_G.PushDailyGarden = push
 
 ------------------------------------------------------------------------
 -- The patch in the world

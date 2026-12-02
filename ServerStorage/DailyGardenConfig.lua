@@ -16,9 +16,14 @@
 -- feed it a hand-built save without starting a server. WelcomeBackReport and
 -- GiftCalendarConfig are the same pattern, and it is how two offline bugs got
 -- found.
+--
+-- The same day number also deals a cat. One species is passing through every
+-- garden today and is gone tomorrow, which is the other half of a reason to
+-- open the game this morning rather than next week.
 
 local ServerStorage = game:GetService("ServerStorage")
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 
 local DailyGardenConfig = {}
 
@@ -44,6 +49,25 @@ DailyGardenConfig.PatchPetals = 30       -- Paid once a day for gathering the pa
 DailyGardenConfig.PatchSeeds = 1         -- Seeds of the day's species, paid with it
 DailyGardenConfig.HarvestBonus = 0.5     -- Extra Petals when harvesting the day's species
 DailyGardenConfig.PatchBlooms = 5        -- How many flowers stand in the patch
+
+-- The cat passing through.
+--
+-- No Petals and no items: the reward is the cat itself, and it only arrives
+-- if the player does not already have that species. MEASURED on December 2
+-- 2026 against the rest of the cat system, so the size of this is on the
+-- record too.
+--
+-- The pool is Common and Uncommon only, sixteen of the thirty two cats. Those
+-- cats give a passive bonus of 2 or 3 percent against caps of 35 to 100, and
+-- only the five on the team count, so sixteen free Commons are worth about 15
+-- percent on a team of five. That is a gentle on ramp for a new player and
+-- nothing a long term player would notice.
+--
+-- The pool stops at Rare on purpose. Flowers attracting cats is the thing
+-- this game has that no other garden game has, and dealing out the Epics and
+-- Legendaries for free every month would quietly delete it. The rare cats
+-- still have to be grown for.
+DailyGardenConfig.CatRarities = { Common = true, Uncommon = true }
 
 -- Where the patch stands, in lot space. Just inside the gate (which is at
 -- x -9) and to the left of the flagstone walk, on the mown lawn in front of
@@ -107,9 +131,19 @@ end
 --
 -- The shuffle is seeded from the cycle number, so it is the same on every
 -- server without anybody storing it.
+--
+-- `salt` keeps two pools apart. Flowers and cats both happen to hold sixteen
+-- species, so without it they would share a cache entry and a deal, and the
+-- Mossbell day would be the Snowpaw day for ever. Salt 0 is the flowers and
+-- leaves their deal exactly as it was.
 local orderCache = {}
-local function cycleOrder(cycle, size)
-	local cached = orderCache[cycle]
+local function cycleOrder(salt, cycle, size)
+	local bySalt = orderCache[salt]
+	if not bySalt then
+		bySalt = {}
+		orderCache[salt] = bySalt
+	end
+	local cached = bySalt[cycle]
 	if cached and #cached == size then
 		return cached
 	end
@@ -120,7 +154,7 @@ local function cycleOrder(cycle, size)
 	end
 	-- Fisher and Yates, drawing from the hash rather than math.random, because
 	-- every server has to land on the same deal
-	local roll = hash(cycle)
+	local roll = hash(cycle + salt * 1000003)
 	for index = size, 2, -1 do
 		roll = hash(roll + index)
 		local swap = (roll % index) + 1
@@ -129,32 +163,36 @@ local function cycleOrder(cycle, size)
 
 	-- A cycle must not open on the species the one before it closed on
 	if size > 1 then
-		local previous = orderCache[cycle - 1]
+		local previous = bySalt[cycle - 1]
 		if previous and previous[size] == order[1] then
 			order[1], order[2] = order[2], order[1]
 		end
 	end
 
-	orderCache[cycle] = order
+	bySalt[cycle] = order
 	return order
+end
+
+-- Deals one entry of `list` for the day, the same way on every server
+local function dealt(list, salt, now)
+	local size = #list
+	if size == 0 then
+		return nil
+	end
+	local day = DailyGardenConfig.DayNumber(now)
+	local cycle = math.floor(day / size)
+	local position = day % size
+	-- Deal the cycle before this one first, so the no-repeat check at the
+	-- boundary has something to look at
+	cycleOrder(salt, cycle - 1, size)
+	local order = cycleOrder(salt, cycle, size)
+	return list[order[position + 1]]
 end
 
 -- The species of the day, as the flower database entry. Never nil as long as
 -- the database holds at least one Common.
 function DailyGardenConfig.Species(now)
-	local flowers = speciesPool()
-	if #flowers == 0 then
-		return nil
-	end
-	local day = DailyGardenConfig.DayNumber(now)
-	local size = #flowers
-	local cycle = math.floor(day / size)
-	local position = day % size
-	-- Deal the cycle before this one first, so the no-repeat check at the
-	-- boundary has something to look at
-	cycleOrder(cycle - 1, size)
-	local order = cycleOrder(cycle, size)
-	return flowers[order[position + 1]]
+	return dealt(speciesPool(), 0, now)
 end
 
 -- How much extra a harvest of `flowerId` pays today, as a fraction. 0 for
@@ -165,6 +203,70 @@ function DailyGardenConfig.HarvestBonusFor(flowerId, now)
 		return DailyGardenConfig.HarvestBonus
 	end
 	return 0
+end
+
+------------------------------------------------------------------------
+-- Which cat is passing through
+------------------------------------------------------------------------
+
+-- Dealt exactly like the flower, from its own salt, so a Mossbell morning is
+-- not always a Snowpaw morning.
+local catPool
+local function catSpeciesPool()
+	if catPool then
+		return catPool
+	end
+	catPool = {}
+	for _, cat in ipairs(CatDatabase.GetAll()) do
+		if DailyGardenConfig.CatRarities[cat.rarity] then
+			table.insert(catPool, cat)
+		end
+	end
+	table.sort(catPool, function(a, b)
+		return a.id < b.id
+	end)
+	return catPool
+end
+
+DailyGardenConfig.CatPool = catSpeciesPool
+
+function DailyGardenConfig.CatSpecies(now)
+	return dealt(catSpeciesPool(), 1, now)
+end
+
+-- The second the day rolls over, which is when the cat leaves. Worked out
+-- from the day number so it can never disagree with it.
+function DailyGardenConfig.EndOfDay(now)
+	return (DailyGardenConfig.DayNumber(now) + 1) * SECONDS_PER_DAY
+end
+
+-- Has this player already won this species over, by any route
+function DailyGardenConfig.OwnsCat(data, catId)
+	if not catId then
+		return false
+	end
+	for _, owned in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		if owned.species == catId or owned.id == catId then
+			return true
+		end
+	end
+	return false
+end
+
+-- What the pill draws. nil when the pool is empty, which can only happen if
+-- the cat database loses every Common and Uncommon.
+function DailyGardenConfig.CatState(data, now)
+	local cat = DailyGardenConfig.CatSpecies(now)
+	if not cat then
+		return nil
+	end
+	return {
+		id = cat.id,
+		name = cat.name,
+		rarity = cat.rarity,
+		meshName = cat.meshName,
+		owned = DailyGardenConfig.OwnsCat(data, cat.id),
+	}
 end
 
 ------------------------------------------------------------------------
@@ -206,6 +308,7 @@ function DailyGardenConfig.State(data, now)
 		petals = DailyGardenConfig.PatchPetals,
 		seeds = DailyGardenConfig.PatchSeeds,
 		seedId = FlowerDatabase.GetSeedId(species.id),
+		cat = DailyGardenConfig.CatState(data, now),
 	}
 end
 
