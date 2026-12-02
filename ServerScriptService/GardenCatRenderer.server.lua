@@ -257,14 +257,25 @@ local function freeComfort(lot)
 	return spot, { settle = pick.plan.settle, pose = pick.plan.pose, release = release }
 end
 
--- How a cat holds itself once it has settled on a comfort. Sleeping lies it
--- flat and low, sitting rocks it back, crouching dips its nose to the bowl.
+-- How a cat holds itself once it has settled on a comfort. Pitch rocks it back
+-- on its haunches or dips its nose, roll lays it over onto its side. `sink`
+-- says to work the drop out from the cat's own build instead of a number: a cat
+-- on its side is as low as it is wide, so the body has to come down by the
+-- difference or it floats above the bed it is asleep in.
 local POSES = {
-	sleep =  { pitch = 78, drop = 0.55 },
-	sit =    { pitch = 22, drop = 0 },
-	crouch = { pitch = 34, drop = 0.3 },
-	stand =  { pitch = 0,  drop = 0 },
+	sleep =  { roll = 74, sink = true },
+	sit =    { pitch = 22 },
+	crouch = { pitch = -12, drop = 0.18 },
+	stand =  {},
 }
+
+-- How far to lower a cat that is lying on its side: how tall it stands, less
+-- how thick it is lying down.
+local function lieDrop(model, root)
+	local box, size = model:GetBoundingBox()
+	local standing = root.Position.Y - (box.Position.Y - size.Y / 2)
+	return math.clamp(standing - math.min(size.X, size.Z) / 2, 0, 1.2)
+end
 
 -- `nextSpot` gives the place to walk to next and `alive` says whether there is
 -- still anybody to walk for. A garden cat walks for as long as its owner is in
@@ -308,7 +319,9 @@ local function wander(model, root, nextSpot, alive)
 						{ CFrame = perch }):Play()
 					task.wait(0.4)
 				end
-				local settled = perch * CFrame.new(0, -pose.drop, 0) * CFrame.Angles(math.rad(pose.pitch), 0, 0)
+				local drop = pose.sink and lieDrop(model, root) or (pose.drop or 0)
+				local settled = perch * CFrame.new(0, -drop, 0)
+					* CFrame.Angles(math.rad(pose.pitch or 0), 0, math.rad(pose.roll or 0))
 				TweenService:Create(root, TweenInfo.new(0.5), { CFrame = settled }):Play()
 				task.wait(plan.settle)
 				if model.Parent then
