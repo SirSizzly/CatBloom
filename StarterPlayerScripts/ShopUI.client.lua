@@ -135,7 +135,7 @@ contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 contentLayout.Parent = contentFrame
 
 -- Helper: create a shop item card
-local function createShopCard(itemData, layoutOrder, onBuy, previewCategory)
+local function createShopCard(itemData, layoutOrder, onBuy, previewCategory, bulk)
 	local card = Instance.new("Frame")
 	card.Name = "Shop_" .. (itemData.id or tostring(layoutOrder))
 	card.BackgroundColor3 = COLORS.panel
@@ -222,21 +222,53 @@ local function createShopCard(itemData, layoutOrder, onBuy, previewCategory)
 	bCorner.CornerRadius = UDim.new(0, 6)
 	bCorner.Parent = buyBtn
 
-	if not itemData.owned then
-		buyBtn.MouseButton1Click:Connect(function()
-			buyBtn.Active = false
-			buyBtn.Text = "..."
+	local function wire(button, count, idle)
+		button.MouseButton1Click:Connect(function()
+			button.Active = false
+			button.Text = "..."
 			if onBuy then
-				local success = onBuy(itemData)
+				local success = onBuy(itemData, count)
 				if success then
-					buyBtn.Text = "Bought!"
-					buyBtn.BackgroundColor3 = COLORS.completed
+					button.Text = "Bought!"
+					button.BackgroundColor3 = COLORS.completed
+					-- Seeds can be bought again and again, so the button comes back
+					if bulk then
+						task.delay(0.9, function()
+							button.Text = idle
+							button.BackgroundColor3 = COLORS.accent
+							button.Active = true
+						end)
+					end
 				else
-					buyBtn.Text = "Buy"
-					buyBtn.Active = true
+					button.Text = idle
+					button.Active = true
 				end
 			end
 		end)
+	end
+
+	if not itemData.owned then
+		wire(buyBtn, 1, "Buy")
+	end
+
+	-- Seeds get a second row: five at once, for stocking a garden
+	if bulk and itemData.costPetals then
+		buyBtn.Position = UDim2.new(0, 6, 1, -56)
+		local fiveBtn = Instance.new("TextButton")
+		fiveBtn.Name = "BuyFiveBtn"
+		fiveBtn.Size = UDim2.new(1, -12, 0, 24)
+		fiveBtn.Position = UDim2.new(0, 6, 1, -30)
+		fiveBtn.BackgroundColor3 = COLORS.accent
+		fiveBtn.Text = "5 for " .. (itemData.costPetals * 5)
+		fiveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		fiveBtn.TextSize = 10
+		fiveBtn.Font = Enum.Font.GothamBold
+		fiveBtn.ZIndex = 13
+		fiveBtn.Parent = card
+		local fCorner = Instance.new("UICorner")
+		fCorner.CornerRadius = UDim.new(0, 6)
+		fCorner.Parent = fiveBtn
+		wire(fiveBtn, 5, "5 for " .. (itemData.costPetals * 5))
 	end
 
 	return card
@@ -327,6 +359,8 @@ local function refreshShop(tabName)
 	-- Adjust grid cell size per tab
 	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" then
 		contentLayout.CellSize = UDim2.new(0, 140, 0, 130)
+	elseif tabName == "Seeds" then
+		contentLayout.CellSize = UDim2.new(0, 90, 0, 146)
 	else
 		contentLayout.CellSize = UDim2.new(0, 90, 0, 120)
 	end
@@ -338,10 +372,10 @@ local function refreshShop(tabName)
 
 	for i, itemData in ipairs(shopData) do
 		if tabName == "Seeds" then
-			local card = createShopCard(itemData, i, function(item)
-				local result = BuySeedRemote:InvokeServer(item.id)
+			local card = createShopCard(itemData, i, function(item, count)
+				local result = BuySeedRemote:InvokeServer(item.id, count or 1)
 				return result and result.success
-			end, "flowers")
+			end, "flowers", true)
 			card.Parent = contentFrame
 		elseif tabName == "Cosmetics" then
 			local card = createShopCard(itemData, i, function(item)

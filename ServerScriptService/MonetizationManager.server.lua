@@ -344,22 +344,26 @@ end
 -- In-game shop: buy seeds with Petals
 ------------------------------------------------------------------------
 
--- Seed prices (Petals). Only Common flowers are sold. Every other flower is
--- obtained through hybridization, as set out in the Flower Design Bible.
+-- Seed prices (Petals) for what the shop stocks: FlowerDatabase.ShopRarities
+-- decides that (Common and Uncommon). Rare is the cart's; above that is
+-- hybridization only, as set out in the Flower Design Bible.
 local SEED_PRICES = {}
+local BULK_COUNTS = { [1] = true, [5] = true }
 for _, flower in ipairs(FlowerDatabase.GetShopFlowers()) do
 	SEED_PRICES[FlowerDatabase.GetSeedId(flower.id)] = flower.seedPrice
 end
 
-BuySeedRemote.OnServerInvoke = function(player, seedId)
+BuySeedRemote.OnServerInvoke = function(player, seedId, count)
 	if type(seedId) ~= "string" then
 		return { success = false, message = "Invalid seed." }
 	end
+	count = (type(count) == "number" and BULK_COUNTS[count]) and count or 1
 
-	local price = SEED_PRICES[seedId]
-	if not price then
+	local each = SEED_PRICES[seedId]
+	if not each then
 		return { success = false, message = "Unknown seed." }
 	end
+	local price = each * count
 
 	local currentPetals = _G.PlayerData and _G.PlayerData.GetCurrency(player, "petals") or 0
 	if currentPetals < price then
@@ -367,14 +371,16 @@ BuySeedRemote.OnServerInvoke = function(player, seedId)
 	end
 
 	_G.PlayerData.RemoveCurrency(player, "petals", price)
-	_G.PlayerData.AddItem(player, "seeds", seedId)
+	for _ = 1, count do
+		_G.PlayerData.AddItem(player, "seeds", seedId)
+	end
 
 	-- Tutorial check
 	if _G.TutorialAction then
 		_G.TutorialAction(player, "bought_seed")
 	end
 
-	return { success = true, seedId = seedId, priceCharged = price }
+	return { success = true, seedId = seedId, count = count, priceCharged = price }
 end
 
 ------------------------------------------------------------------------

@@ -792,11 +792,17 @@ function FlowerDatabase.GetByFamily(familyId)
 	return results
 end
 
--- Helper: flowers the seed shop sells (Commons only, everything else is a hybrid)
+-- Which rarities the seed shop stocks. Every flower has a seed price now
+-- (the cart and the finds in the dirt need one), so the shelf is a choice,
+-- not a side effect: Commons and Uncommons over the counter, Rare at the
+-- pedlar's cart, and everything above that only ever grown as a hybrid.
+FlowerDatabase.ShopRarities = { Common = true, Uncommon = true }
+
+-- Helper: flowers the seed shop sells
 function FlowerDatabase.GetShopFlowers()
 	local results = {}
 	for _, flower in ipairs(FlowerDatabase.Flowers) do
-		if flower.seedPrice then
+		if flower.seedPrice and FlowerDatabase.ShopRarities[flower.rarity] and not flower.isVariant then
 			table.insert(results, flower)
 		end
 	end
