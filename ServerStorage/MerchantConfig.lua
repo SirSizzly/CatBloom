@@ -85,15 +85,21 @@ MerchantConfig.Rounds = {
 --   Rare hybrid seed,     5x sell price:  2,000 to 3,000 Petals
 --
 -- For scale: the first row of land is 500 Petals, a Common shop seed is 10 to
--- 25, the gift calendar pays about 143 Petals a day, and a Rare flower sells
--- for 400 to 600. So a Rare seed off the cart is four to six grown Rares' worth
--- of Petals. It stings, which is what the queue asked for, and buying one can
--- never pay for itself.
+-- 25 to 77, and the gift calendar pays about 143 Petals a day.
+--
+-- The markup is on the seed's own price, not on what the grown flower sells
+-- for. Every flower has a real seed price now, so marking up the sell price
+-- would charge twice for the same rarity. An Uncommon seed runs 80 to 204 and
+-- a Rare seed 1,290 to 4,740, which is close to what the cart charged before
+-- the prices were rescaled, and a Rare still costs about twice what the grown
+-- flower sells for. It stings, which is what the queue asked for, and buying
+-- one can never pay for itself. What it buys is the species, not the Petals.
 --
 -- The pool stops at Rare on purpose, the same place the cat and the flower of
--- the day stop. An Epic seed on the cart would be 12,500 Petals and would be
--- the only way most players ever saw one, and that is hybridization's job.
-MerchantConfig.SeedMarkup = { Uncommon = 3, Rare = 5 }
+-- the day stop. An Epic seed on the cart would be 8,000 to 20,000 Petals and
+-- would be the only way most players ever saw one, and that is hybridization's
+-- job.
+MerchantConfig.SeedMarkup = { Uncommon = 4, Rare = 6 }
 MerchantConfig.SeedRarities = { "Uncommon", "Rare" }
 
 -- The decoration slot charges the listed price and not a Petal more. It is
@@ -215,8 +221,9 @@ MerchantConfig.SeedPool = seedPool
 MerchantConfig.DecorPool = decorations
 
 function MerchantConfig.SeedPrice(flower)
-	local markup = MerchantConfig.SeedMarkup[flower.rarity] or 3
-	return math.floor((flower.sellPrice or 100) * markup)
+	local markup = MerchantConfig.SeedMarkup[flower.rarity] or 4
+	local base = flower.seedPrice or math.floor((flower.sellPrice or 100) * 0.35)
+	return math.floor(base * markup)
 end
 
 -- The three offers for a given visit day. Each slot is dealt from its own
