@@ -130,6 +130,16 @@ local function shapeLot(lot, maxPlots)
 	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
 	local width = WorldConfig.Lot.Width
 	local backZ = WorldConfig.GetGardenBackZ(maxPlots)
+	-- Mown lawn inside the hedge, wild meadow grass beyond it
+	local depth = WorldConfig.Lot.Depth
+	local terrain = workspace.Terrain
+	pcall(function()
+		terrain:FillBlock(base * CFrame.new(0, -2, (backZ + 2) / 2), Vector3.new(width, 4, backZ + 2), Enum.Material.LeafyGrass)
+		local wildDepth = depth - (backZ + 2)
+		if wildDepth > 4 then
+			terrain:FillBlock(base * CFrame.new(0, -2, backZ + 2 + wildDepth / 2), Vector3.new(width, 4, wildDepth), Enum.Material.Grass)
+		end
+	end)
 	local sideIndex = 0
 	for _, piece in ipairs(fence:GetChildren()) do
 		if piece.Name == "HedgeBack" then
