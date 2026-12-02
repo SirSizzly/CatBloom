@@ -398,13 +398,13 @@ local function buildLot(lotIndex)
 		end
 	end
 
-	-- Front door. Walking into it takes the owner into their museum; visitors ask to come in.
+	-- Front door. It leads into the owner's home (see HOME_INTERIOR.lua). The museum door is inside.
 	local door = model(lot, "MuseumDoor")
 	part(door, "Frame", Vector3.new(4.6, 7.4, 0.4), hc * CFrame.new(0, 4.1, frontZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
 	part(door, "Door", Vector3.new(3.8, 6.8, 0.3), hc * CFrame.new(0, 3.8, frontZ - 0.25), Enum.Material.WoodPlanks, C.lavender, soft)
 	ball(door, "Knob", 0.5, hc * CFrame.new(1.3, 3.8, frontZ - 0.5), Enum.Material.Metal, C.sunny, soft)
 	local plaque = part(door, "Plaque", Vector3.new(5, 1.3, 0.25), hc * CFrame.new(0, 8.4, frontZ - 0.2), Enum.Material.WoodPlanks, C.cream, soft)
-	label(plaque, Enum.NormalId.Front, "Museum")
+	label(plaque, Enum.NormalId.Front, "Home")
 	part(door, "Step", Vector3.new(5.6, 0.5, 2.4), hc * CFrame.new(0, 0.25, frontZ - 1.6), Enum.Material.Cobblestone, C.stone)
 	part(door, "Doormat", Vector3.new(3.6, 0.1, 1.6), hc * CFrame.new(0, 0.55, frontZ - 1.5), Enum.Material.Fabric, C.blossom, soft)
 	local lantern = ball(door, "Lantern", 0.9, hc * CFrame.new(-3, 6.6, frontZ - 0.6), Enum.Material.Neon, C.lamp, soft)
@@ -415,8 +415,8 @@ local function buildLot(lotIndex)
 	lanternLight.Parent = lantern
 	local portal = part(door, "Portal", Vector3.new(3.4, 6.6, 0.8), hc * CFrame.new(0, 3.9, frontZ - 0.8), Enum.Material.SmoothPlastic,
 		C.lavender, { Transparency = 1, CanCollide = false })
-	portal:SetAttribute("PortalType", "LotMuseum")
-	doorPrompt(portal, "Go inside", "Museum")
+	portal:SetAttribute("PortalType", "LotHome")
+	doorPrompt(portal, "Go inside", "Home")
 	CollectionService:AddTag(portal, Config.Tags.Portal)
 
 	-- Paths: flagstones from the gate to the door, stepping stones around to the garden

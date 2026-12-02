@@ -75,6 +75,11 @@ local function unlockAchievement(player, achievement)
 	if reward.dewdrops and reward.dewdrops > 0 then _G.PlayerData.AddCurrency(player, "dewdrops", reward.dewdrops) end
 	if reward.cosmetic then _G.PlayerData.AddItem(player, "cosmetics", reward.cosmetic) end
 
+	-- Every achievement is also a trophy for the player's home
+	if _G.Notify then
+		_G.Notify(player, { type = "Info", title = "New trophy", message = "\"" .. achievement.title .. "\" is ready to display in your cottage.", priority = "Normal" })
+	end
+
 	-- Notify client
 	AchievementUnlockedRemote:FireClient(player, {
 		id = achievement.id, title = achievement.title,

@@ -1,0 +1,752 @@
+-- HomeController.client.lua (StarterPlayerScripts)
+-- Draws the home the player is standing in: the owner's trophies on their
+-- display spots, and open doorways for the rooms that home has. Owners
+-- choose which trophy stands where and expand the home at the Home Plans
+-- board. Everything drawn here is local, so two players in the shared
+-- rooms each see the home they walked into.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local HomeConfig = require(ReplicatedStorage:WaitForChild("HomeConfig"))
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local GetHomeState = Remotes:WaitForChild("GetHomeState", 30)
+local SetHomeTrophy = Remotes:WaitForChild("SetHomeTrophy", 30)
+local UpgradeHome = Remotes:WaitForChild("UpgradeHome", 30)
+local HomeUpdated = Remotes:WaitForChild("HomeUpdated", 30)
+local LeaveHome = Remotes:WaitForChild("LeaveHome", 30)
+if not (GetHomeState and SetHomeTrophy and UpgradeHome and HomeUpdated and LeaveHome) then
+	warn("[HomeController] Home remotes are missing")
+	return
+end
+
+local CREAM = Color3.fromRGB(255, 248, 235)
+local TEXT = Color3.fromRGB(92, 72, 60)
+local SOFT_TEXT = Color3.fromRGB(140, 120, 106)
+local LAVENDER = Color3.fromRGB(200, 182, 232)
+local GREEN = Color3.fromRGB(168, 214, 170)
+local ROSE = Color3.fromRGB(240, 170, 170)
+local ROW = Color3.fromRGB(246, 236, 220)
+local BRASS = Color3.fromRGB(182, 146, 86)
+local WOOD = Color3.fromRGB(62, 43, 32)
+
+local METALS = {
+	BRONZE = Color3.fromRGB(176, 112, 72),
+	SILVER = Color3.fromRGB(176, 180, 196),
+	GOLD = Color3.fromRGB(226, 180, 70),
+	KEEPSAKE = Color3.fromRGB(206, 150, 150),
+	SECRET = Color3.fromRGB(160, 140, 210),
+}
+local TIER_NAMES = { BRONZE = "Bronze", SILVER = "Silver", GOLD = "Gold" }
+local ACCENTS = {
+	Garden = Color3.fromRGB(140, 200, 140),
+	Collection = Color3.fromRGB(190, 170, 235),
+	Museum = Color3.fromRGB(236, 224, 200),
+	Social = Color3.fromRGB(245, 160, 180),
+	Mastery = Color3.fromRGB(240, 120, 110),
+	Dedication = Color3.fromRGB(150, 190, 235),
+}
+
+local displayFolder = Instance.new("Folder")
+displayFolder.Name = "HomeDisplays_Local"
+displayFolder.Parent = Workspace
+
+local state = nil
+
+local function commas(number)
+	local text = tostring(math.floor(number or 0))
+	while true do
+		local replaced, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+		text = replaced
+		if count == 0 then
+			break
+		end
+	end
+	return text
+end
+
+------------------------------------------------------------------------
+-- Trophies, built from parts. One shape per achievement category, in the
+-- metal of the achievement's tier.
+------------------------------------------------------------------------
+
+local function piece(holder, size, cframe, color, material, shape)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.Metal
+	p.Shape = shape or Enum.PartType.Block
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = holder
+	return p
+end
+
+-- An upright cylinder
+local function round(holder, diameter, height, cframe, color, material)
+	return piece(holder, Vector3.new(height, diameter, diameter), cframe * CFrame.Angles(0, 0, math.rad(90)), color, material, Enum.PartType.Cylinder)
+end
+
+local function sphere(holder, diameter, cframe, color, material)
+	return piece(holder, Vector3.new(diameter, diameter, diameter), cframe, color, material, Enum.PartType.Ball)
+end
+
+local SHAPES = {}
+
+-- A two handled cup with a sprig in it
+SHAPES.Garden = function(h, cf, s, metal, accent)
+	round(h, 0.28 * s, 0.5 * s, cf * CFrame.new(0, 0.6 * s, 0), metal)
+	round(h, 0.95 * s, 0.8 * s, cf * CFrame.new(0, 1.25 * s, 0), metal)
+	round(h, 1.08 * s, 0.1 * s, cf * CFrame.new(0, 1.68 * s, 0), metal)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.12, 0.5, 0.12) * s, cf * CFrame.new(side * 0.62 * s, 1.3 * s, 0), metal)
+		piece(h, Vector3.new(0.2, 0.1, 0.12) * s, cf * CFrame.new(side * 0.54 * s, 1.52 * s, 0), metal)
+	end
+	sphere(h, 0.42 * s, cf * CFrame.new(0, 1.92 * s, 0), accent, Enum.Material.SmoothPlastic)
+end
+
+-- A cut gem on a stand
+SHAPES.Collection = function(h, cf, s, metal, accent)
+	round(h, 0.28 * s, 0.55 * s, cf * CFrame.new(0, 0.62 * s, 0), metal)
+	round(h, 0.6 * s, 0.1 * s, cf * CFrame.new(0, 0.92 * s, 0), metal)
+	local gem = piece(h, Vector3.new(0.72, 0.72, 0.72) * s, cf * CFrame.new(0, 1.5 * s, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35.3)), accent,
+		Enum.Material.SmoothPlastic)
+	gem.Reflectance = 0.35
+end
+
+-- A little temple
+SHAPES.Museum = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(1, 0.14, 0.8) * s, cf * CFrame.new(0, 0.42 * s, 0), metal)
+	for _, x in ipairs({ -0.36, 0.36 }) do
+		for _, z in ipairs({ -0.26, 0.26 }) do
+			round(h, 0.15 * s, 0.85 * s, cf * CFrame.new(x * s, 0.92 * s, z * s), accent, Enum.Material.Marble)
+		end
+	end
+	piece(h, Vector3.new(1, 0.14, 0.8) * s, cf * CFrame.new(0, 1.42 * s, 0), metal)
+	piece(h, Vector3.new(0.7, 0.16, 0.8) * s, cf * CFrame.new(0, 1.57 * s, 0), metal)
+	piece(h, Vector3.new(0.36, 0.16, 0.8) * s, cf * CFrame.new(0, 1.73 * s, 0), metal)
+end
+
+-- A heart
+SHAPES.Social = function(h, cf, s, metal, accent)
+	round(h, 0.28 * s, 0.5 * s, cf * CFrame.new(0, 0.6 * s, 0), metal)
+	for _, side in ipairs({ -1, 1 }) do
+		sphere(h, 0.62 * s, cf * CFrame.new(side * 0.24 * s, 1.62 * s, 0), accent, Enum.Material.SmoothPlastic)
+	end
+	piece(h, Vector3.new(0.6, 0.6, 0.42) * s, cf * CFrame.new(0, 1.34 * s, 0) * CFrame.Angles(0, 0, math.rad(45)), accent, Enum.Material.SmoothPlastic)
+	round(h, 0.6 * s, 0.1 * s, cf * CFrame.new(0, 0.88 * s, 0), metal)
+end
+
+-- A crown
+SHAPES.Mastery = function(h, cf, s, metal, accent)
+	round(h, 0.28 * s, 0.45 * s, cf * CFrame.new(0, 0.58 * s, 0), metal)
+	round(h, 0.95 * s, 0.4 * s, cf * CFrame.new(0, 1.05 * s, 0), metal)
+	for index = 1, 5 do
+		local angle = index / 5 * math.pi * 2
+		local spot = cf * CFrame.new(math.sin(angle) * 0.4 * s, 0, math.cos(angle) * 0.4 * s)
+		piece(h, Vector3.new(0.16, 0.5, 0.16) * s, spot * CFrame.new(0, 1.45 * s, 0), metal)
+		sphere(h, 0.2 * s, spot * CFrame.new(0, 1.76 * s, 0), accent, Enum.Material.SmoothPlastic)
+	end
+end
+
+-- A medal on a stand
+SHAPES.Dedication = function(h, cf, s, metal, accent)
+	piece(h, Vector3.new(0.12, 1, 0.12) * s, cf * CFrame.new(0, 0.85 * s, -0.1 * s), metal)
+	piece(h, Vector3.new(0.16, 1.05, 1.05) * s, cf * CFrame.new(0, 1.4 * s, 0) * CFrame.Angles(0, math.rad(90), 0), metal, Enum.Material.Metal, Enum.PartType.Cylinder)
+	piece(h, Vector3.new(0.42, 0.42, 0.06) * s, cf * CFrame.new(0, 1.4 * s, 0.1 * s) * CFrame.Angles(0, 0, math.rad(45)), accent, Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.22, 0.55, 0.05) * s, cf * CFrame.new(side * 0.16 * s, 2.05 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 16)), accent,
+			Enum.Material.Fabric)
+	end
+end
+
+local function buildTrophy(holder, cframe, scale, trophy)
+	local metal = METALS[trophy.tier] or (trophy.hidden and METALS.SECRET) or METALS.KEEPSAKE
+	local accent = ACCENTS[trophy.category] or ACCENTS.Museum
+	piece(holder, Vector3.new(1.3, 0.35, 1.3) * scale, cframe * CFrame.new(0, 0.175 * scale, 0), WOOD, Enum.Material.Wood)
+	piece(holder, Vector3.new(0.9, 0.2, 0.04) * scale, cframe * CFrame.new(0, 0.175 * scale, 0.66 * scale), BRASS)
+	local shape = SHAPES[trophy.category] or SHAPES.Garden
+	shape(holder, cframe, scale, metal, accent)
+end
+
+------------------------------------------------------------------------
+-- Interface
+------------------------------------------------------------------------
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HomeGui"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 20
+gui.IgnoreGuiInset = false
+gui.Enabled = true
+gui.Parent = playerGui
+
+local function corner(object, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 12)
+	c.Parent = object
+end
+
+local function text(parent, value, size, color, font)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(1, 0, 0, 0)
+	l.AutomaticSize = Enum.AutomaticSize.Y
+	l.Text = value
+	l.TextSize = size
+	l.TextColor3 = color or TEXT
+	l.Font = font or Enum.Font.Gotham
+	l.TextWrapped = true
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Parent = parent
+	return l
+end
+
+local function button(parent, value, color, onClick)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 44)
+	b.BackgroundColor3 = color
+	b.AutoButtonColor = true
+	b.Text = value
+	b.TextSize = 16
+	b.TextColor3 = TEXT
+	b.Font = Enum.Font.GothamBold
+	b.TextWrapped = true
+	b.Parent = parent
+	corner(b, 10)
+	b.Activated:Connect(onClick)
+	return b
+end
+
+-- The bar across the top while indoors
+local bar = Instance.new("Frame")
+bar.Name = "HomeBar"
+bar.AnchorPoint = Vector2.new(0.5, 0)
+bar.Position = UDim2.new(0.5, 0, 0, 58)
+bar.Size = UDim2.new(0, 330, 0, 40)
+bar.BackgroundColor3 = CREAM
+bar.Visible = false
+bar.Parent = gui
+corner(bar, 14)
+local barText = Instance.new("TextLabel")
+barText.BackgroundTransparency = 1
+barText.Position = UDim2.new(0, 14, 0, 0)
+barText.Size = UDim2.new(1, -120, 1, 0)
+barText.Font = Enum.Font.FredokaOne
+barText.TextSize = 15
+barText.TextColor3 = TEXT
+barText.TextXAlignment = Enum.TextXAlignment.Left
+barText.TextTruncate = Enum.TextTruncate.AtEnd
+barText.Text = "Home"
+barText.Parent = bar
+local leaveButton = Instance.new("TextButton")
+leaveButton.Name = "LeaveButton"
+leaveButton.AnchorPoint = Vector2.new(1, 0.5)
+leaveButton.Position = UDim2.new(1, -6, 0.5, 0)
+leaveButton.Size = UDim2.new(0, 96, 0, 30)
+leaveButton.BackgroundColor3 = ROSE
+leaveButton.Text = "Go outside"
+leaveButton.TextSize = 14
+leaveButton.TextColor3 = TEXT
+leaveButton.Font = Enum.Font.GothamBold
+leaveButton.Parent = bar
+corner(leaveButton, 10)
+leaveButton.Activated:Connect(function()
+	LeaveHome:FireServer()
+end)
+
+-- One panel, refilled for the trophy picker, a trophy's card and the plans
+local panel = Instance.new("Frame")
+panel.Name = "HomePanel"
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+panel.Size = UDim2.new(0.92, 0, 0.78, 0)
+panel.BackgroundColor3 = CREAM
+panel.Visible = false
+panel.Parent = gui
+corner(panel, 18)
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize = Vector2.new(440, 520)
+limit.Parent = panel
+local panelTitle = Instance.new("TextLabel")
+panelTitle.Name = "Title"
+panelTitle.BackgroundTransparency = 1
+panelTitle.Position = UDim2.new(0, 18, 0, 10)
+panelTitle.Size = UDim2.new(1, -80, 0, 34)
+panelTitle.Font = Enum.Font.FredokaOne
+panelTitle.TextSize = 22
+panelTitle.TextColor3 = TEXT
+panelTitle.TextXAlignment = Enum.TextXAlignment.Left
+panelTitle.TextTruncate = Enum.TextTruncate.AtEnd
+panelTitle.Parent = panel
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.AnchorPoint = Vector2.new(1, 0)
+closeButton.Position = UDim2.new(1, -12, 0, 10)
+closeButton.Size = UDim2.new(0, 40, 0, 34)
+closeButton.BackgroundColor3 = ROSE
+closeButton.Text = "X"
+closeButton.TextSize = 16
+closeButton.TextColor3 = TEXT
+closeButton.Font = Enum.Font.GothamBold
+closeButton.Parent = panel
+corner(closeButton, 10)
+local body = Instance.new("ScrollingFrame")
+body.Name = "Body"
+body.Position = UDim2.new(0, 16, 0, 54)
+body.Size = UDim2.new(1, -32, 1, -68)
+body.BackgroundTransparency = 1
+body.BorderSizePixel = 0
+body.ScrollBarThickness = 6
+body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+body.CanvasSize = UDim2.new(0, 0, 0, 0)
+body.Parent = panel
+local bodyLayout = Instance.new("UIListLayout")
+bodyLayout.Padding = UDim.new(0, 8)
+bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+bodyLayout.Parent = body
+local bodyPad = Instance.new("UIPadding")
+bodyPad.PaddingRight = UDim.new(0, 10)
+bodyPad.Parent = body
+
+local function closePanel()
+	panel.Visible = false
+end
+closeButton.Activated:Connect(closePanel)
+
+local order = 0
+local function openPanel(title)
+	for _, child in ipairs(body:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	order = 0
+	panelTitle.Text = title
+	body.CanvasPosition = Vector2.new(0, 0)
+	panel.Visible = true
+end
+local function add(object)
+	order = order + 1
+	object.LayoutOrder = order
+	return object
+end
+
+local function toast(message)
+	local note = Instance.new("TextLabel")
+	note.AnchorPoint = Vector2.new(0.5, 0)
+	note.Position = UDim2.new(0.5, 0, 0, 106)
+	note.Size = UDim2.new(0, 330, 0, 0)
+	note.AutomaticSize = Enum.AutomaticSize.Y
+	note.BackgroundColor3 = CREAM
+	note.Text = message
+	note.TextSize = 15
+	note.TextColor3 = TEXT
+	note.Font = Enum.Font.GothamBold
+	note.TextWrapped = true
+	note.Parent = gui
+	corner(note, 12)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.Parent = note
+	task.delay(3.5, function()
+		note:Destroy()
+	end)
+end
+
+local refresh   -- Defined below
+
+local function trophyLine(trophy)
+	local tier = TIER_NAMES[trophy.tier]
+	return trophy.category .. (tier and ("  " .. tier) or "") .. (trophy.hidden and "  Secret" or "")
+end
+
+local function setTrophy(slotId, achievementId)
+	local ok, result = pcall(function()
+		return SetHomeTrophy:InvokeServer(slotId, achievementId)
+	end)
+	if not ok or type(result) ~= "table" or not result.success then
+		toast(type(result) == "table" and result.message or "That did not work. Try again.")
+	end
+	closePanel()
+end
+
+-- The list of trophies the owner can stand on a spot
+local function openPicker(slotId)
+	if not state or not state.isOwner then
+		return
+	end
+	openPanel("Choose a trophy")
+	local placed = {}
+	for slotKey, trophy in pairs(state.trophies) do
+		placed[trophy.id] = tonumber(slotKey)
+	end
+	if state.trophies[tostring(slotId)] then
+		add(button(body, "Put this trophy away", ROSE, function()
+			setTrophy(slotId, nil)
+		end))
+	end
+	local unlocked = state.unlocked or {}
+	if #unlocked == 0 then
+		add(text(body, "No trophies yet. Every achievement you earn becomes a trophy for your home. Open Achievements to see what to aim for.", 15, SOFT_TEXT))
+		return
+	end
+	add(text(body, "You have earned " .. #unlocked .. " of " .. state.totalAchievements .. " trophies.", 14, SOFT_TEXT))
+	table.sort(unlocked, function(a, b)
+		if a.category ~= b.category then
+			return a.category < b.category
+		end
+		return a.title < b.title
+	end)
+	for _, trophy in ipairs(unlocked) do
+		if placed[trophy.id] ~= slotId then
+			local row = Instance.new("TextButton")
+			row.Size = UDim2.new(1, 0, 0, 54)
+			row.BackgroundColor3 = ROW
+			row.Text = ""
+			row.AutoButtonColor = true
+			row.Parent = body
+			corner(row, 10)
+			local swatch = Instance.new("Frame")
+			swatch.Position = UDim2.new(0, 10, 0.5, -15)
+			swatch.Size = UDim2.new(0, 30, 0, 30)
+			swatch.BackgroundColor3 = METALS[trophy.tier] or (trophy.hidden and METALS.SECRET) or METALS.KEEPSAKE
+			swatch.Parent = row
+			corner(swatch, 15)
+			local name = Instance.new("TextLabel")
+			name.BackgroundTransparency = 1
+			name.Position = UDim2.new(0, 50, 0, 6)
+			name.Size = UDim2.new(1, -60, 0, 22)
+			name.Text = trophy.title
+			name.TextSize = 16
+			name.Font = Enum.Font.GothamBold
+			name.TextColor3 = TEXT
+			name.TextXAlignment = Enum.TextXAlignment.Left
+			name.TextTruncate = Enum.TextTruncate.AtEnd
+			name.Parent = row
+			local detail = name:Clone()
+			detail.Position = UDim2.new(0, 50, 0, 28)
+			detail.Text = trophyLine(trophy) .. (placed[trophy.id] and "  (on display, will move here)" or "")
+			detail.TextSize = 12
+			detail.Font = Enum.Font.Gotham
+			detail.TextColor3 = SOFT_TEXT
+			detail.Parent = row
+			row.Activated:Connect(function()
+				setTrophy(slotId, trophy.id)
+			end)
+			add(row)
+		end
+	end
+end
+
+-- What a trophy was won for
+local function openCard(slotId)
+	local trophy = state and state.trophies[tostring(slotId)]
+	if not trophy then
+		return
+	end
+	openPanel(trophy.title)
+	add(text(body, trophyLine(trophy), 14, SOFT_TEXT, Enum.Font.GothamBold))
+	add(text(body, trophy.description or "", 16))
+	add(text(body, "Won by " .. (state.ownerName or "the owner") .. ".", 13, SOFT_TEXT))
+	if state.isOwner then
+		add(button(body, "Swap for another trophy", LAVENDER, function()
+			openPicker(slotId)
+		end))
+		add(button(body, "Put it away", ROSE, function()
+			setTrophy(slotId, nil)
+		end))
+	end
+end
+
+local function openPlans()
+	if not state then
+		return
+	end
+	openPanel(state.isOwner and "Home Plans" or ((state.ownerName or "Their") .. "'s home"))
+	for level, info in ipairs(HomeConfig.Levels) do
+		local built = level <= state.level
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(1, 0, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.BackgroundColor3 = built and Color3.fromRGB(226, 240, 222) or ROW
+		card.Parent = body
+		corner(card, 10)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(0, 8)
+		pad.PaddingBottom = UDim.new(0, 8)
+		pad.PaddingLeft = UDim.new(0, 12)
+		pad.PaddingRight = UDim.new(0, 12)
+		pad.Parent = card
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 2)
+		layout.Parent = card
+		text(card, info.name .. (built and "  (built)" or ("  " .. commas(info.cost) .. " petals")), 16, TEXT, Enum.Font.GothamBold)
+		text(card, info.blurb, 13, SOFT_TEXT)
+		add(card)
+	end
+	local nextLevel = HomeConfig.Levels[state.level + 1]
+	if not state.isOwner then
+		return
+	end
+	if not nextLevel then
+		add(text(body, "Your home is as grand as it gets.", 15, SOFT_TEXT))
+		return
+	end
+	local canAfford = (state.petals or 0) >= nextLevel.cost
+	add(button(body, "Build the " .. nextLevel.name .. " for " .. commas(nextLevel.cost) .. " petals", canAfford and GREEN or ROW, function()
+		local ok, result = pcall(function()
+			return UpgradeHome:InvokeServer()
+		end)
+		if ok and type(result) == "table" then
+			toast(result.message or (result.success and "Built!" or "That did not work."))
+			if result.success then
+				closePanel()
+				if _G.CatBloomSound then
+					pcall(_G.CatBloomSound.Play, "reward")
+				end
+			end
+		else
+			toast("That did not work. Try again.")
+		end
+	end))
+	if not canAfford then
+		add(text(body, "You have " .. commas(state.petals) .. " petals. Keep gardening and it will be yours.", 13, SOFT_TEXT))
+	end
+end
+
+------------------------------------------------------------------------
+-- Drawing the home
+------------------------------------------------------------------------
+
+local function getInterior()
+	local world = Workspace:FindFirstChild("CatBloomWorld")
+	return world and world:FindFirstChild("HomeInterior")
+end
+
+-- Doorways open for the rooms this home has
+local function applyLocks(interior, level)
+	for _, lock in ipairs(interior:GetChildren()) do
+		local lockLevel = lock:IsA("Model") and lock:GetAttribute("HomeLevel")
+		if lockLevel then
+			local open = level >= lockLevel
+			for _, item in ipairs(lock:GetDescendants()) do
+				if item:IsA("BasePart") then
+					item.LocalTransparencyModifier = open and 1 or 0
+					item.CanCollide = (not open) and item.Name == "Boards"
+				elseif item:IsA("SurfaceGui") then
+					item.Enabled = not open
+				end
+			end
+		end
+	end
+end
+
+local function drawSlot(marker)
+	local slotId = marker:GetAttribute("SlotId")
+	local scale = marker:GetAttribute("Scale") or 1
+	local trophy = state.trophies[tostring(slotId)]
+	if not trophy and not state.isOwner then
+		return
+	end
+	local holder = Instance.new("Model")
+	holder.Name = "Trophy_" .. slotId
+	holder.Parent = displayFolder
+	local base = marker.CFrame * CFrame.new(0, -marker.Size.Y / 2, 0)
+	if trophy then
+		buildTrophy(holder, base, scale, trophy)
+	else
+		-- A brass ring marks a free spot for the owner
+		local ring = round(holder, 1.15 * scale, 0.05, base * CFrame.new(0, 0.03, 0), BRASS)
+		ring.Transparency = 0.45
+	end
+	local box = piece(holder, Vector3.new(1.5, 2.3, 1.5) * scale, base * CFrame.new(0, 1.15 * scale, 0), CREAM)
+	box.Name = "ClickBox"
+	box.Transparency = 1
+	box.CanQuery = true
+	local function activate()
+		if state.trophies[tostring(slotId)] then
+			openCard(slotId)
+		else
+			openPicker(slotId)
+		end
+	end
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = 24
+	click.Parent = box
+	click.MouseClick:Connect(activate)
+	local outline = Instance.new("SelectionBox")
+	outline.Adornee = box
+	outline.LineThickness = 0.03
+	outline.Color3 = BRASS
+	outline.SurfaceTransparency = 1
+	outline.Visible = false
+	outline.Parent = box
+	click.MouseHoverEnter:Connect(function()
+		outline.Visible = true
+	end)
+	click.MouseHoverLeave:Connect(function()
+		outline.Visible = false
+	end)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = trophy and "Look" or "Place a trophy"
+	prompt.ObjectText = trophy and trophy.title or "Empty spot"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 6
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = box
+	prompt.Triggered:Connect(activate)
+end
+
+local refreshToken = 0
+refresh = function()
+	refreshToken = refreshToken + 1
+	local token = refreshToken
+	local viewing = player:GetAttribute("ViewingHomeOf") or 0
+	if viewing == 0 then
+		displayFolder:ClearAllChildren()
+		state = nil
+		bar.Visible = false
+		closePanel()
+		return
+	end
+	local ok, result = pcall(function()
+		return GetHomeState:InvokeServer()
+	end)
+	if token ~= refreshToken or not ok or type(result) ~= "table" then
+		return
+	end
+	-- The rooms may still be arriving on this device
+	local interior
+	for _ = 1, 40 do
+		interior = getInterior()
+		local slotFolder = interior and interior:FindFirstChild("TrophySlots")
+		if slotFolder and #slotFolder:GetChildren() >= result.slots then
+			break
+		end
+		task.wait(0.1)
+	end
+	if token ~= refreshToken or not interior then
+		return
+	end
+	state = result
+	displayFolder:ClearAllChildren()
+	applyLocks(interior, state.level)
+	local slotFolder = interior:FindFirstChild("TrophySlots")
+	local shown = 0
+	for _, marker in ipairs(slotFolder and slotFolder:GetChildren() or {}) do
+		if (marker:GetAttribute("HomeLevel") or 1) <= state.level then
+			drawSlot(marker)
+			if state.trophies[tostring(marker:GetAttribute("SlotId"))] then
+				shown = shown + 1
+			end
+		end
+	end
+	local levelName = HomeConfig.Levels[state.level].name
+	barText.Text = (state.isOwner and "Your home" or (state.ownerName .. "'s home")) .. "  " .. levelName .. "  " .. shown .. "/" .. state.slots
+	bar.Visible = true
+end
+
+------------------------------------------------------------------------
+-- Coming and going
+------------------------------------------------------------------------
+
+local fade = Instance.new("Frame")
+fade.Name = "Fade"
+fade.Size = UDim2.new(1, 0, 1, 100)
+fade.Position = UDim2.new(0, 0, 0, -60)
+fade.BackgroundColor3 = CREAM
+fade.BackgroundTransparency = 1
+fade.ZIndex = 50
+fade.Active = false
+fade.Parent = gui
+
+local function playFade()
+	fade.BackgroundTransparency = 0
+	TweenService:Create(fade, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+end
+
+-- Indoors the bright street lighting is eased so the room feels warm
+local mood = Instance.new("ColorCorrectionEffect")
+mood.Name = "HomeMood"
+mood.Enabled = false
+mood.TintColor = Color3.fromRGB(255, 240, 226)
+mood.Parent = Lighting
+
+local function updateMood()
+	local inside = (player:GetAttribute("ViewingHomeOf") or 0) ~= 0
+	mood.Enabled = inside
+	if inside then
+		local daylight = math.clamp(1 - math.abs(Lighting.ClockTime - 12.5) / 7.5, 0, 1)
+		mood.Brightness = 0.02 - 0.05 * daylight
+		mood.Contrast = 0.04
+		mood.Saturation = 0.04
+	end
+end
+task.spawn(function()
+	while true do
+		updateMood()
+		task.wait(1)
+	end
+end)
+
+player:GetAttributeChangedSignal("ViewingHomeOf"):Connect(function()
+	playFade()
+	updateMood()
+	refresh()
+end)
+
+HomeUpdated.OnClientEvent:Connect(function(ownerId)
+	if (player:GetAttribute("ViewingHomeOf") or 0) == ownerId then
+		local reopenPlans = panel.Visible and panelTitle.Text == "Home Plans"
+		refresh()
+		if reopenPlans then
+			openPlans()
+		end
+	end
+end)
+
+-- The Home Plans board on the living room wall
+local function hookPlans(interior)
+	local board = interior:WaitForChild("HomePlans", 30)
+	local prompt = board and board:WaitForChild("PlansPrompt", 10)
+	if prompt then
+		prompt.Triggered:Connect(function()
+			if state then
+				-- Petals may have changed since the home was drawn
+				local ok, result = pcall(function()
+					return GetHomeState:InvokeServer()
+				end)
+				if ok and type(result) == "table" then
+					state.petals = result.petals
+					state.level = result.level
+				end
+				openPlans()
+			end
+		end)
+	end
+end
+task.spawn(function()
+	local world = Workspace:WaitForChild("CatBloomWorld", 60)
+	local interior = world and world:WaitForChild("HomeInterior", 60)
+	if interior then
+		hookPlans(interior)
+	end
+end)
+
+refresh()

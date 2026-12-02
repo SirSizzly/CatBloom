@@ -23,7 +23,7 @@ local LINES = {
 	curator = {
 		"Cats visit gardens that grow the flowers they love. Pet a visitor a few times and it may decide to move in.",
 		"Plant two grown flowers side by side, then tap one of them. With luck you will get a hybrid seed.",
-		"Your cottage door leads to your very own museum. Donate one of each species to fill its wings.",
+		"Your cottage is your home. Every achievement you earn becomes a trophy to display inside, and the museum door is in the living room.",
 		"Butterflies come when the right flowers are in bloom. Stay close and swing your net when one appears.",
 		"Need more room? The sign at the back of your garden clears another row of land.",
 		"Every cat that moves in brings a gift: faster growth, better luck, or a second bloom now and then.",

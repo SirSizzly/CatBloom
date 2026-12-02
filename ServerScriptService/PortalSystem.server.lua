@@ -7,12 +7,16 @@
 --                   museum. On someone else's lot it asks the owner for a visit
 --                   (see MuseumVisitSystem). Nobody enters another museum uninvited.
 --   MuseumExit      Leave the museum and return to where you came in
+--   LotHome         The cottage door on a garden lot. It leads into the home of
+--                   whoever owns the lot. Anyone may step inside to see the trophies.
+--   HomeExit        Leave the home and return to where you came in
+--   HomeToMuseum    The door inside your home that leads to your own museum
 --   Destination     Go to the part named by the Destination attribute, found in
 --                   the world folder's PortalDestinations folder
 --
 -- While a player is inside a museum their ViewingMuseumOf attribute holds the
 -- owner's UserId, so the museum UI and interior know whose collection to show.
--- It is 0 everywhere else.
+-- It is 0 everywhere else. ViewingHomeOf does the same job for homes.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -118,6 +122,49 @@ local function exitMuseum(player)
 end
 
 ------------------------------------------------------------------------
+-- Homes
+------------------------------------------------------------------------
+
+local function enterHome(player, ownerUserId, returnPoint)
+	local entrance = findDestination("HomeInteriorEntrance")
+	if not entrance then
+		warn("[PortalSystem] HomeInteriorEntrance is missing from PortalDestinations")
+		return false
+	end
+	local alreadyInside = (player:GetAttribute("ViewingHomeOf") or 0) ~= 0
+	if returnPoint and not alreadyInside then
+		returnPoints[player.UserId] = returnPoint
+	end
+	if not teleport(player, entrance.CFrame) then
+		return false
+	end
+	player:SetAttribute("ViewingHomeOf", ownerUserId)
+	return true
+end
+
+local function exitHome(player)
+	local returnPoint = returnPoints[player.UserId]
+	if not returnPoint then
+		local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+		local door = lot and lot:FindFirstChild("MuseumDoor")
+		local portal = door and door:FindFirstChild("Portal")
+		if portal then
+			returnPoint = portal.CFrame * CFrame.new(0, 0, -RETURN_STEP_BACK)
+		else
+			local fallback = findDestination("MuseumExitFallback")
+			returnPoint = fallback and fallback.CFrame
+		end
+	end
+	if not returnPoint then
+		return
+	end
+	if teleport(player, returnPoint) then
+		returnPoints[player.UserId] = nil
+		player:SetAttribute("ViewingHomeOf", 0)
+	end
+end
+
+------------------------------------------------------------------------
 -- Touch handling
 ------------------------------------------------------------------------
 
@@ -158,6 +205,28 @@ local function onPortalTouched(portal, hit)
 
 	elseif portalType == "MuseumExit" then
 		exitMuseum(player)
+
+	elseif portalType == "LotHome" then
+		local lot = portal:FindFirstAncestor("MuseumDoor")
+		lot = lot and lot.Parent
+		local ownerUserId = lot and lot:GetAttribute("OwnerUserId")
+		if ownerUserId and ownerUserId ~= 0 and Players:GetPlayerByUserId(ownerUserId) then
+			enterHome(player, ownerUserId, getReturnPoint(character, portal))
+		end
+
+	elseif portalType == "HomeExit" then
+		exitHome(player)
+
+	elseif portalType == "HomeToMuseum" then
+		-- Only from your own home. The way back out stays the cottage door.
+		if player:GetAttribute("ViewingHomeOf") == player.UserId then
+			player:SetAttribute("ViewingHomeOf", 0)
+			if not enterMuseum(player, player.UserId, nil) then
+				player:SetAttribute("ViewingHomeOf", player.UserId)
+			end
+		elseif _G.Notify then
+			_G.Notify(player, { type = "Info", title = "Museum", message = "This door leads to the owner's museum. Ask them for a visit.", priority = "Normal" })
+		end
 
 	elseif portalType == "Destination" then
 		local destination = findDestination(portal:GetAttribute("Destination") or "")
@@ -220,6 +289,30 @@ _G.ExitMuseum = function(player)
 	exitMuseum(player)
 end
 
+_G.EnterHome = function(player, ownerUserId)
+	local character = player.Character
+	if not character then
+		return false
+	end
+	return enterHome(player, ownerUserId, character:GetPivot())
+end
+
+_G.ExitHome = function(player)
+	exitHome(player)
+end
+
+local LeaveHomeRemote = ReplicatedStorage:WaitForChild("Remotes"):FindFirstChild("LeaveHome")
+if not LeaveHomeRemote then
+	LeaveHomeRemote = Instance.new("RemoteEvent")
+	LeaveHomeRemote.Name = "LeaveHome"
+	LeaveHomeRemote.Parent = ReplicatedStorage.Remotes
+end
+LeaveHomeRemote.OnServerEvent:Connect(function(player)
+	if (player:GetAttribute("ViewingHomeOf") or 0) ~= 0 then
+		exitHome(player)
+	end
+end)
+
 -- The "Leave Museum" button on the client
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local LeaveMuseumRemote = Remotes:FindFirstChild("LeaveMuseum")
@@ -240,10 +333,12 @@ end)
 
 Players.PlayerAdded:Connect(function(player)
 	player:SetAttribute("ViewingMuseumOf", 0)
+	player:SetAttribute("ViewingHomeOf", 0)
 	-- Respawning always puts the player back outside
 	player.CharacterAdded:Connect(function()
 		returnPoints[player.UserId] = nil
 		player:SetAttribute("ViewingMuseumOf", 0)
+		player:SetAttribute("ViewingHomeOf", 0)
 	end)
 end)
 
@@ -254,6 +349,9 @@ Players.PlayerRemoving:Connect(function(player)
 	for _, other in ipairs(Players:GetPlayers()) do
 		if other ~= player and other:GetAttribute("ViewingMuseumOf") == player.UserId then
 			exitMuseum(other)
+		end
+		if other ~= player and other:GetAttribute("ViewingHomeOf") == player.UserId then
+			exitHome(other)
 		end
 	end
 end)

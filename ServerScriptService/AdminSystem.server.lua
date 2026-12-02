@@ -245,6 +245,35 @@ commands.SkipTutorial = function(player)
 	return "Tutorial marked complete."
 end
 
+-- Home testing: grow the cottage one level without paying, or shrink it back
+commands.HomeUp = function(player)
+	local data = _G.PlayerData.GetData(player)
+	local level = (data.home and data.home.level or 1) + 1
+	if _G.SetHomeLevel and _G.SetHomeLevel(player, level) then
+		return "Home level is now " .. data.home.level .. "."
+	end
+	return "Home system is not ready."
+end
+commands.HomeReset = function(player)
+	if _G.SetHomeLevel and _G.SetHomeLevel(player, 1) then
+		_G.PlayerData.GetData(player).home.trophies = {}
+		_G.SetHomeLevel(player, 1)
+		return "Home reset to the cozy cottage."
+	end
+	return "Home system is not ready."
+end
+-- Marks every achievement as earned (no rewards) so every trophy can be tried
+commands.Trophies = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.achievements = data.achievements or { unlocked = {}, stats = {} }
+	data.achievements.unlocked = data.achievements.unlocked or {}
+	local database = require(game:GetService("ServerStorage"):WaitForChild("AchievementDatabase"))
+	for _, achievement in ipairs(database.Achievements) do
+		data.achievements.unlocked[achievement.id] = true
+	end
+	return "Every trophy is unlocked."
+end
+
 commands.Day = function()
 	if _G.AdminSetDayFraction then
 		_G.AdminSetDayFraction(0.2)
