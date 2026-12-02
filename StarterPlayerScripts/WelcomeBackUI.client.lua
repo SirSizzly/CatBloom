@@ -287,7 +287,9 @@ local function present(report)
 		end
 	end
 
-	if (report.petals or 0) > 0 then
+	-- Until offline income is retuned a night away can pay single digits.
+	-- Saying so out loud makes the garden look worse than saying nothing.
+	if (report.petals or 0) >= 5 then
 		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
 		addLine(slot(), "\u{273F}", who .. " brought back " .. report.petals .. " Petals")
 	end

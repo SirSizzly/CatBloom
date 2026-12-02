@@ -135,9 +135,21 @@ end
 -- What the garden earned while nobody was watching
 ------------------------------------------------------------------------
 
--- A long absence pays for at most this many hours, so the garden still
--- rewards coming back often rather than staying away.
-WelcomeBackReport.HoursCap = 24
+-- Offline income tuning, all in one place.
+--
+-- MEASURED Dec 2 2026, nothing changed: the best possible team of five
+-- sellBonus cats pays 63 Petals for a full day away. One Moonpetal sells for
+-- 400. A player harvesting on eight plots earns a few thousand an hour. So a
+-- night offline is worth about a thousandth of an hour of play, which is why
+-- nobody ever noticed it. Seeds are worse: only the single best seeder cat
+-- clears the rounding at all, and the other three can never produce one.
+--
+-- These values are left exactly as they were found. Changing them is James's
+-- call, and the recommendation is written up in claude/BUILD QUEUE. When he
+-- decides, PetalsPerSellPoint is the one number to move.
+WelcomeBackReport.HoursCap = 24          -- A longer absence pays no more
+WelcomeBackReport.PetalsPerSellPoint = 10
+WelcomeBackReport.SeedsPerSeedPoint = 1
 WelcomeBackReport.SeedCap = 12
 WelcomeBackReport.SeedPool = {
 	"PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed",
@@ -173,9 +185,11 @@ function WelcomeBackReport.Earn(data, lastOnline, now)
 		if species and team[species] and cat.passiveBonus then
 			workers = workers + 1
 			if cat.passiveBonus.type == "seedBonus" then
-				seedCount = seedCount + math.floor(cat.passiveBonus.value * hoursAway)
+				seedCount = seedCount + math.floor(cat.passiveBonus.value * hoursAway
+					* WelcomeBackReport.SeedsPerSeedPoint)
 			elseif cat.passiveBonus.type == "sellBonus" then
-				petals = petals + math.floor(cat.passiveBonus.value * hoursAway * 10)
+				petals = petals + math.floor(cat.passiveBonus.value * hoursAway
+					* WelcomeBackReport.PetalsPerSellPoint)
 			end
 		end
 	end
