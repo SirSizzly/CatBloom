@@ -305,6 +305,82 @@ local function addCat(player, cat)
 end
 
 ------------------------------------------------------------------------
+-- Hearts
+-- Petting a cat floats real hearts up off it, rather than a puff of
+-- sparkles. A cat that has just decided to stay gets a bigger burst in gold.
+------------------------------------------------------------------------
+
+local HEART_PINKS = {
+	Color3.fromRGB(255, 130, 170), Color3.fromRGB(255, 165, 195),
+	Color3.fromRGB(250, 145, 185), Color3.fromRGB(255, 190, 210),
+}
+
+local function oneHeart(root, index, count, gold)
+	local anchor = Instance.new("Part")
+	anchor.Name = "Heart"
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Locked = true
+	-- Spread the burst out a little so they do not stack in a line
+	local spread = (index - (count + 1) / 2) * 0.5
+	anchor.CFrame = root.CFrame * CFrame.new(spread, 1.4, 0)
+	anchor.Parent = root
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "HeartGui"
+	billboard.Size = UDim2.new(0, 34, 0, 34)
+	billboard.AlwaysOnTop = false
+	billboard.LightInfluence = 0
+	billboard.Parent = anchor
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.Text = "\u{2665}"
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = gold and Color3.fromRGB(255, 212, 120) or HEART_PINKS[(index - 1) % #HEART_PINKS + 1]
+	label.TextStrokeTransparency = 0.6
+	label.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+	label.Parent = billboard
+
+	-- Drift up and sideways, growing then fading out
+	local rise = gold and 4.2 or 3
+	local drift = (math.random() - 0.5) * 1.6
+	local life = gold and 1.8 or 1.3
+	local startCFrame = anchor.CFrame
+	task.spawn(function()
+		local elapsed = 0
+		while elapsed < life and anchor.Parent do
+			local t = elapsed / life
+			anchor.CFrame = startCFrame * CFrame.new(drift * t + math.sin(t * 7) * 0.12, rise * t, 0)
+			billboard.Size = UDim2.new(0, 34 * (0.6 + t * 0.7), 0, 34 * (0.6 + t * 0.7))
+			label.TextTransparency = t < 0.6 and 0 or (t - 0.6) / 0.4
+			label.TextStrokeTransparency = 0.6 + (t < 0.6 and 0 or (t - 0.6) / 0.4 * 0.4)
+			elapsed = elapsed + task.wait()
+		end
+		anchor:Destroy()
+	end)
+end
+
+local function heartBurst(root, count, gold)
+	if not root or not root.Parent then
+		return
+	end
+	for index = 1, count do
+		task.delay((index - 1) * 0.08, function()
+			if root.Parent then
+				oneHeart(root, index, count, gold)
+			end
+		end)
+	end
+end
+
+------------------------------------------------------------------------
 -- Hooks for CatSpawner
 ------------------------------------------------------------------------
 
@@ -326,21 +402,7 @@ _G.OnCatUpdated = function(player, cat)
 	if prompt then
 		prompt.ActionText = cat.adopted and "Pet" or "Befriend"
 	end
-	-- A puff of hearts for every pet, a bigger one when it moves in
-	local hearts = Instance.new("ParticleEmitter")
-	hearts.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	hearts.Color = ColorSequence.new(Color3.fromRGB(255, 150, 190))
-	hearts.Size = NumberSequence.new(0.5, 0)
-	hearts.Lifetime = NumberRange.new(0.8, 1.3)
-	hearts.Speed = NumberRange.new(2, 4)
-	hearts.SpreadAngle = Vector2.new(40, 40)
-	hearts.LightEmission = 0.6
-	hearts.Rate = 0
-	hearts.Parent = root
-	hearts:Emit(cat.adopted and 30 or 8)
-	task.delay(2, function()
-		hearts:Destroy()
-	end)
+	heartBurst(root, cat.adopted and 6 or 3, cat.adopted)
 end
 _G.OnCatLeft = function(player, instanceId)
 	removeCat(player.UserId, instanceId)

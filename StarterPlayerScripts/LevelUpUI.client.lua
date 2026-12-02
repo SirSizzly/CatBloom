@@ -79,10 +79,22 @@ levelLabel.TextColor3 = GOLD
 levelLabel.Text = "Level 2"
 levelLabel.Parent = card
 
+local rewardLabel = Instance.new("TextLabel")
+rewardLabel.Name = "Reward"
+rewardLabel.BackgroundTransparency = 1
+rewardLabel.Position = UDim2.new(0, 20, 0, 84)
+rewardLabel.Size = UDim2.new(1, -40, 0, 22)
+rewardLabel.Font = Enum.Font.GothamBold
+rewardLabel.TextSize = 15
+rewardLabel.TextColor3 = Color3.fromRGB(196, 140, 60)
+rewardLabel.TextWrapped = true
+rewardLabel.Text = ""
+rewardLabel.Parent = card
+
 local unlockLabel = Instance.new("TextLabel")
 unlockLabel.Name = "Unlock"
 unlockLabel.BackgroundTransparency = 1
-unlockLabel.Position = UDim2.new(0, 20, 0, 88)
+unlockLabel.Position = UDim2.new(0, 20, 0, 106)
 unlockLabel.Size = UDim2.new(1, -40, 0, 34)
 unlockLabel.Font = Enum.Font.Gotham
 unlockLabel.TextSize = 14
@@ -169,6 +181,22 @@ end)
 local function present(info)
 	current = info.teaser
 	levelLabel.Text = "Level " .. tostring(info.level)
+	-- What the level paid, read out in the order it is worth noticing
+	local paid = {}
+	local reward = info.reward
+	if type(reward) == "table" then
+		if (reward.petals or 0) > 0 then
+			table.insert(paid, reward.petals .. " Petals")
+		end
+		if reward.seed then
+			table.insert(paid, "a " .. (reward.seed.name or "flower") .. " seed")
+		end
+		if (reward.dewdrops or 0) > 0 then
+			table.insert(paid, reward.dewdrops .. " Dewdrops")
+		end
+	end
+	rewardLabel.Text = #paid > 0 and ("You earned " .. table.concat(paid, ", ")) or ""
+
 	local line = info.unlock or ""
 	if info.totalSpecies and info.totalSpecies > 0 then
 		local found = info.discovered or 0

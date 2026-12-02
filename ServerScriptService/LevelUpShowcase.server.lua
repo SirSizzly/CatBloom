@@ -33,6 +33,68 @@ local UNLOCKS = {
 -- Lower rarities first, so the thing dangled always looks reachable
 local RARITY_WEIGHT = { Common = 40, Uncommon = 30, Rare = 18, Epic = 8, Legendary = 3, Mythic = 1 }
 
+-- What a level pays. A little of each, so every level gives something to
+-- spend, something to plant, and now and then something that feels special.
+local PETALS_PER_LEVEL = 50          -- Multiplied by the level reached
+local DEWDROPS_EVERY = 5             -- Levels between Dewdrop payouts
+local DEWDROPS_AMOUNT = 5
+local SEED_RARITY_BY_LEVEL = {       -- The best seed rarity a level can pay
+	{ level = 40, rarity = "Legendary" },
+	{ level = 25, rarity = "Epic" },
+	{ level = 12, rarity = "Rare" },
+	{ level = 5, rarity = "Uncommon" },
+	{ level = 1, rarity = "Common" },
+}
+
+-- A seed of the best rarity this level has earned, picked from what can
+-- actually be planted from a seed rather than crossed
+local function pickSeed(level)
+	local wanted = "Common"
+	for _, step in ipairs(SEED_RARITY_BY_LEVEL) do
+		if level >= step.level then
+			wanted = step.rarity
+			break
+		end
+	end
+	local choices = {}
+	for _, flower in pairs(FlowerDatabase.GetAll()) do
+		if type(flower) == "table" and flower.id and flower.rarity == wanted and flower.obtainedBy == "Shop" then
+			table.insert(choices, flower)
+		end
+	end
+	-- Nothing of that rarity comes from seed, so fall back to anything buyable
+	if #choices == 0 then
+		for _, flower in pairs(FlowerDatabase.GetAll()) do
+			if type(flower) == "table" and flower.id and flower.obtainedBy == "Shop" then
+				table.insert(choices, flower)
+			end
+		end
+	end
+	if #choices == 0 then
+		return nil
+	end
+	local flower = choices[math.random(1, #choices)]
+	return { id = FlowerDatabase.GetSeedId(flower.id), flowerId = flower.id, name = flower.name, rarity = flower.rarity }
+end
+
+-- Pays the level and returns what was handed over, for the card to show
+local function payLevel(player, level)
+	local reward = { petals = PETALS_PER_LEVEL * level }
+	_G.PlayerData.AddCurrency(player, "petals", reward.petals)
+
+	local seed = pickSeed(level)
+	if seed then
+		_G.PlayerData.AddItem(player, "seeds", seed.id)
+		reward.seed = seed
+	end
+
+	if level % DEWDROPS_EVERY == 0 then
+		reward.dewdrops = DEWDROPS_AMOUNT
+		_G.PlayerData.AddCurrency(player, "dewdrops", reward.dewdrops)
+	end
+	return reward
+end
+
 local function discoveredSet(data, key)
 	local set = {}
 	for _, id in pairs(data and data.collection and data.collection[key] or {}) do
@@ -109,12 +171,14 @@ _G.OnGardenLevelUp = function(player, newLevel)
 		return
 	end
 	local found, total = progress(player)
+	local reward = _G.PlayerData and payLevel(player, newLevel) or nil
 	GardenLevelUp:FireClient(player, {
 		level = newLevel,
 		unlock = UNLOCKS[newLevel],
 		teaser = pickTeaser(player),
 		discovered = found,
 		totalSpecies = total,
+		reward = reward,
 	})
 	if _G.NotifyLevelUp then
 		_G.NotifyLevelUp(player, newLevel)
