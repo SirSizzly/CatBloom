@@ -49,19 +49,82 @@ local function getWingForItem(itemType)
 end
 
 -- Name, rarity and color of a species, for display
+local BONUS_WORDS = {
+	growthSpeed = "faster growth", luck = "hybrid luck", sellBonus = "more Petals from harvests",
+	seedBonus = "chance to get the seed back", harvestBonus = "chance of a second bloom", allStats = "to everything",
+	friendshipSpeed = "chance a pet counts twice", rebirthXp = "garden experience",
+}
+
+local function describeDuration(seconds)
+	if type(seconds) ~= "number" then
+		return nil
+	end
+	if seconds < 3600 then
+		return math.max(1, math.floor(seconds / 60 + 0.5)) .. " minutes"
+	elseif seconds < 86400 then
+		local hours = math.floor(seconds / 360 + 0.5) / 10
+		return hours .. (hours == 1 and " hour" or " hours")
+	end
+	local days = math.floor(seconds / 8640 + 0.5) / 10
+	return days .. (days == 1 and " day" or " days")
+end
+
+-- Display names for a list of species ids, such as the cats a flower attracts
+local function namesOf(ids, database)
+	local names = {}
+	for _, id in ipairs(type(ids) == "table" and ids or {}) do
+		local entry = database.GetById(id)
+		table.insert(names, entry and entry.name or id)
+	end
+	return #names > 0 and table.concat(names, ", ") or nil
+end
+
+local function addFact(facts, label, value)
+	if value and value ~= "" then
+		table.insert(facts, { label = label, value = tostring(value) })
+	end
+end
+
+-- What a display shows about its species: name, rarity, a line of lore and a few facts
 local function lookupSpecies(itemType, speciesId)
 	local entry = nil
-	if itemType == "flower" then
+	local facts = {}
+	if itemType == "flower" or itemType == "seasonal" then
 		entry = FlowerDatabase.GetById(speciesId)
+		if entry then
+			addFact(facts, "Grows in", describeDuration(entry.growthTime))
+			addFact(facts, "Found by", entry.obtainedBy)
+			addFact(facts, "Shape", entry.shape)
+			addFact(facts, "Loved by", namesOf(entry.catAttraction, CatDatabase))
+			addFact(facts, "Visited by", namesOf(entry.butterflyAttraction, ButterflyDatabase))
+		end
 	elseif itemType == "cat" then
 		entry = CatDatabase.GetById(speciesId)
+		if entry then
+			addFact(facts, "Personality", entry.personalityTrait)
+			local bonus = entry.passiveBonus
+			if type(bonus) == "table" and type(bonus.value) == "number" then
+				addFact(facts, "Gift", "+" .. math.floor(bonus.value * 100 + 0.5) .. "% " .. (BONUS_WORDS[bonus.type] or tostring(bonus.type)))
+			end
+			addFact(facts, "Drawn to", namesOf(entry.attractedByFlowers, FlowerDatabase))
+		end
 	elseif itemType == "butterfly" then
 		entry = ButterflyDatabase.GetById(speciesId)
+		if entry then
+			addFact(facts, "Wings", entry.wingPattern)
+			addFact(facts, "Drawn to", namesOf(entry.attractedByFlowers, FlowerDatabase))
+			addFact(facts, "Weather", entry.weatherCondition)
+			addFact(facts, "Season", entry.seasonCondition)
+			addFact(facts, "Time", entry.timeCondition)
+		end
 	end
 	if not entry then
-		return { id = speciesId, name = speciesId, rarity = "Common" }
+		return { id = speciesId, name = speciesId, rarity = "Common", facts = facts }
 	end
-	return { id = speciesId, name = entry.name, rarity = entry.rarity, color = entry.color or entry.wingColor }
+	return {
+		id = speciesId, name = entry.name, rarity = entry.rarity, color = entry.color or entry.wingColor,
+		description = entry.description, facts = facts,
+	}
 end
 
 -- Find a display slot by its ID. Returns the wing and the slot.
@@ -355,8 +418,10 @@ GetMuseumStateRemote.OnServerInvoke = function(player, target)
 				local donatedItem = nil
 				local canDonate = false
 				if slot.acceptsItemId then
-					if donations[wing.id .. ":" .. slot.acceptsItemId] then
+					local donation = donations[wing.id .. ":" .. slot.acceptsItemId]
+					if donation then
 						donatedItem = lookupSpecies(wing.acceptsType, slot.acceptsItemId)
+						donatedItem.donatedAt = type(donation) == "table" and donation.donatedAt or nil
 					elseif isOwner then
 						local category = INVENTORY_FOR_TYPE[wing.acceptsType]
 						canDonate = category ~= nil and _G.PlayerData.HasItem(player, category, slot.acceptsItemId)
