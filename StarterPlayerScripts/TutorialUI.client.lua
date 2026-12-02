@@ -65,6 +65,7 @@ dotsContainer.Position = UDim2.new(0.5, 0, 0, 20)
 dotsContainer.AnchorPoint = Vector2.new(0.5, 0)
 dotsContainer.BackgroundTransparency = 1
 dotsContainer.ZIndex = 10
+dotsContainer.Visible = false   -- No progress dots, just Next and Skip
 dotsContainer.Parent = screenGui
 
 local dotsLayout = Instance.new("UIListLayout")
@@ -93,7 +94,7 @@ end
 -- Dialogue box (bottom of screen)
 local dialogueFrame = Instance.new("Frame")
 dialogueFrame.Name = "DialogueBox"
-dialogueFrame.Size = UDim2.new(0.9, 0, 0, 104)
+dialogueFrame.Size = UDim2.new(0.9, 0, 0, 122)
 dialogueFrame.Position = UDim2.new(0.5, 0, 1, 10)
 dialogueFrame.AnchorPoint = Vector2.new(0.5, 1)
 dialogueFrame.BackgroundColor3 = COLORS.dialogueBg
@@ -101,7 +102,7 @@ dialogueFrame.ZIndex = 10
 dialogueFrame.Parent = screenGui
 
 local dialogueLimit = Instance.new("UISizeConstraint")
-dialogueLimit.MaxSize = Vector2.new(460, 104)
+dialogueLimit.MaxSize = Vector2.new(460, 122)
 dialogueLimit.Parent = dialogueFrame
 
 local dialogueCorner = Instance.new("UICorner")
@@ -190,7 +191,7 @@ nameLabel.Parent = dialogueFrame
 -- Dialogue text
 local dialogueText = Instance.new("TextLabel")
 dialogueText.Name = "DialogueText"
-dialogueText.Size = UDim2.new(1, -164, 1, -34)
+dialogueText.Size = UDim2.new(1, -100, 1, -78)
 dialogueText.Position = UDim2.new(0, 86, 0, 26)
 dialogueText.BackgroundTransparency = 1
 dialogueText.Text = ""
@@ -246,18 +247,18 @@ waitingLabel.Parent = dialogueFrame
 -- Skip button (top right of screen, subtle)
 local skipButton = Instance.new("TextButton")
 skipButton.Name = "SkipButton"
-skipButton.Size = UDim2.new(0, 60, 0, 28)
-skipButton.Position = UDim2.new(1, -15, 0, 15)
-skipButton.AnchorPoint = Vector2.new(1, 0)
+skipButton.Size = UDim2.new(0, 96, 0, 26)
+skipButton.Position = UDim2.new(1, -84, 1, -18)
+skipButton.AnchorPoint = Vector2.new(1, 1)
 skipButton.BackgroundColor3 = COLORS.skipButton
 skipButton.BackgroundTransparency = 0.3
-skipButton.Text = "Skip"
+skipButton.Text = "Skip tutorial"
 skipButton.TextColor3 = COLORS.textSecondary
 skipButton.TextSize = 12
 skipButton.Font = Enum.Font.Gotham
-skipButton.ZIndex = 10
-skipButton.Visible = false
-skipButton.Parent = screenGui
+skipButton.ZIndex = 12
+skipButton.Visible = true
+skipButton.Parent = dialogueFrame
 
 local skipCorner = Instance.new("UICorner")
 skipCorner.CornerRadius = UDim.new(0, 6)
@@ -338,13 +339,12 @@ local function showStep(stepData)
 	updateDots(currentStepIndex)
 
 	-- Determine if Next button or waiting indicator should show
-	local showNext = (stepData.completionEvent == "dialogue_next")
-	nextButton.Visible = showNext
-	waitingLabel.Visible = not showNext
+	nextButton.Visible = true
+	waitingLabel.Visible = false
 
 	-- Show skip button if allowed
-	skipButton.Visible = stepData.canSkip or false
-	canSkip = stepData.canSkip or false
+	skipButton.Visible = true
+	canSkip = true
 
 	-- Typewrite the dialogue
 	task.spawn(function()
@@ -377,7 +377,7 @@ nextButton.MouseButton1Click:Connect(function()
 		return
 	end
 	-- Send dialogue_next action to server
-	TutorialActionRemote:FireServer("dialogue_next")
+	TutorialActionRemote:FireServer("next_pressed")
 end)
 
 -- Skip button handler

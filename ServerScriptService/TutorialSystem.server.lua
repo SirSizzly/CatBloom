@@ -27,7 +27,7 @@ local TUTORIAL_STEPS = {
 }
 
 local TOTAL_STEPS = #TUTORIAL_STEPS
-local SKIP_AFTER_STEP = 3
+local SKIP_AFTER_STEP = 0   -- The tutorial can be skipped at any time
 
 local function grantRewards(player, rewards)
 	if not rewards or not _G.PlayerData then return end
@@ -94,7 +94,8 @@ _G.TutorialAction = function(player, actionType)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data or not data.tutorial or data.tutorial.completed then return end
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
-	if step and actionType == step.completionEvent then
+	-- The Next button moves on from any step, so nobody gets stuck
+	if step and (actionType == step.completionEvent or actionType == "next_pressed") then
 		advanceStep(player, data)
 	end
 end
