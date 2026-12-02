@@ -282,6 +282,17 @@ local function placeMesh(model, deco, base, fw, fd)
 	clone:PivotTo(base * CFrame.new(0, height / 2, 0))
 	clone.Name = "Mesh"
 	clone.Parent = model
+	-- Lamps and lanterns light the yard at night
+	if deco.category == "Lighting" then
+		local holder = clone:FindFirstChildWhichIsA("BasePart", true)
+		if holder then
+			local light = Instance.new("PointLight")
+			light.Color = PALETTE.lamp
+			light.Range = 12
+			light.Brightness = 0.8
+			light.Parent = holder
+		end
+	end
 	return true
 end
 
