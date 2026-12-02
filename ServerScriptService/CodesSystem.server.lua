@@ -87,7 +87,7 @@ local codeTable = {
 	},
 	GARDEN = {
 		code = "GARDEN",
-		reward = { decorations = { "WoodenBench", "StoneLantern", "GardenGnome" } },
+		reward = { decorations = { "wooden_bench", "garden_lantern", "garden_gnome" } },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
@@ -220,7 +220,7 @@ local function grantRewards(player, reward)
 	if reward.decorations then
 		if _G.PlayerData and _G.PlayerData.AddItem then
 			for _, decoId in ipairs(reward.decorations) do
-				_G.PlayerData.AddItem(player, "decorations", { id = decoId })
+				_G.PlayerData.AddItem(player, "decorations", decoId)
 			end
 		end
 		granted.decorations = reward.decorations

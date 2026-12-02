@@ -104,6 +104,18 @@ commands.Butterflies = function(player)
 	return "Added one of each butterfly (" .. count .. ")."
 end
 
+commands.Decor = function(player)
+	local DecorationDatabase = require(ServerStorage:WaitForChild("DecorationDatabase"))
+	local count = 0
+	for _, deco in ipairs(DecorationDatabase.Decorations) do
+		if not _G.PlayerData.HasItem(player, "decorations", deco.id) then
+			_G.PlayerData.AddItem(player, "decorations", deco.id)
+			count = count + 1
+		end
+	end
+	return "Added " .. count .. " decorations to your bag. Open More, then Decorate."
+end
+
 commands.Land = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.garden = data.garden or {}
@@ -262,10 +274,10 @@ for _, weather in ipairs({ "Sunny", "Rain", "Storm", "Snow", "Fog", "Wind", "Ove
 end
 
 commands.Everything = function(player)
-	for _, name in ipairs({ "Petals", "Seeds", "Flowers", "Cats", "Butterflies", "Land", "SkipTutorial" }) do
+	for _, name in ipairs({ "Petals", "Seeds", "Flowers", "Cats", "Butterflies", "Decor", "Land", "SkipTutorial" }) do
 		commands[name](player)
 	end
-	return "Done: currency, every seed, flower, cat and butterfly, all land, tutorial skipped."
+	return "Done: currency, every seed, flower, cat, butterfly and decoration, all land, tutorial skipped."
 end
 
 AdminCommand.OnServerInvoke = function(player, name)

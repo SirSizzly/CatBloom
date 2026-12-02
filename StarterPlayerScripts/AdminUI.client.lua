@@ -20,7 +20,7 @@ local BUTTONS = {
 	{ "Everything", "Give me everything" }, { "Petals", "1M Petals + Dewdrops" },
 	{ "Seeds", "All seeds x3" }, { "Flowers", "All flowers" },
 	{ "Cats", "All cats (bag)" }, { "Butterflies", "All butterflies" },
-	{ "Land", "Unlock all land" }, { "PlantAll", "Plant every plot, grown" },
+	{ "Decor", "All decorations" }, { "Land", "Unlock all land" }, { "PlantAll", "Plant every plot, grown" },
 	{ "Grow", "Finish growing" }, { "ClearGarden", "Empty every plot" },
 	{ "ClearCats", "Forget my cats" }, { "FreshStart", "Wipe save (new player)" }, { "SpawnCats", "Cats visit garden" },
 	{ "SpawnButterfly", "Spawn a butterfly" }, { "SkipTutorial", "Skip tutorial" },

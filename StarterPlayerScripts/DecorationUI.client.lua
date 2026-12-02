@@ -1,619 +1,602 @@
 -- DecorationUI.client.lua (StarterPlayerScripts)
--- Decoration placement interface for CatBloom
--- Inventory panel, grid placement mode, rotation, mobile drag support
+-- Decorating the front yard.
+--
+-- Open it from More > Decorate. The panel lists the decorations in your bag
+-- and the ones already in your yard. Pressing Place lifts the camera above
+-- your front yard and shows the grid: tap a tile, turn the piece if you like,
+-- then press Place. The server checks every placement.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local mouse = player:GetMouse()
+local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PlaceDecorationRemote = Remotes:WaitForChild("PlaceDecoration")
-local MoveDecorationRemote = Remotes:WaitForChild("MoveDecoration")
 local RotateDecorationRemote = Remotes:WaitForChild("RotateDecoration")
 local RemoveDecorationRemote = Remotes:WaitForChild("RemoveDecoration")
 local GetDecorationLayoutRemote = Remotes:WaitForChild("GetDecorationLayout")
 local DecorationUpdatedRemote = Remotes:WaitForChild("DecorationUpdated")
 
--- Colors (pastel cozy theme)
+local DECOR = WorldConfig.Decor
+local GRID = DECOR.GridSize
+local TILE = DECOR.Tile
+
 local COLORS = {
-	bg = Color3.fromRGB(255, 248, 240),
-	panel = Color3.fromRGB(255, 255, 255),
-	accent = Color3.fromRGB(180, 220, 160),
-	accentDark = Color3.fromRGB(120, 180, 100),
-	textPrimary = Color3.fromRGB(80, 70, 60),
-	textSecondary = Color3.fromRGB(140, 130, 120),
-	tabActive = Color3.fromRGB(180, 220, 160),
-	tabInactive = Color3.fromRGB(230, 225, 215),
-	gridLine = Color3.fromRGB(200, 230, 180),
-	ghostValid = Color3.fromRGB(160, 230, 140),
-	ghostInvalid = Color3.fromRGB(230, 140, 140),
-	buttonConfirm = Color3.fromRGB(140, 200, 120),
-	buttonCancel = Color3.fromRGB(220, 140, 130),
-	buttonRotate = Color3.fromRGB(170, 190, 230),
-	rarityCommon = Color3.fromRGB(200, 200, 200),
-	rarityUncommon = Color3.fromRGB(140, 200, 140),
-	rarityRare = Color3.fromRGB(130, 170, 230),
-	rarityEpic = Color3.fromRGB(180, 130, 220),
-	rarityLegendary = Color3.fromRGB(240, 180, 80),
-	rarityMythic = Color3.fromRGB(240, 140, 200),
+	panel = Color3.fromRGB(255, 249, 240),
+	card = Color3.fromRGB(246, 238, 226),
+	text = Color3.fromRGB(92, 74, 60),
+	soft = Color3.fromRGB(150, 130, 112),
+	green = Color3.fromRGB(150, 205, 140),
+	greenDark = Color3.fromRGB(70, 120, 70),
+	lavender = Color3.fromRGB(205, 190, 235),
+	red = Color3.fromRGB(225, 120, 120),
+	stroke = Color3.fromRGB(226, 212, 190),
+	tileFree = Color3.fromRGB(170, 225, 160),
+	tileTaken = Color3.fromRGB(235, 150, 150),
+	ghost = Color3.fromRGB(255, 226, 150),
 }
 
-local RARITY_COLORS = {
-	Common = COLORS.rarityCommon,
-	Uncommon = COLORS.rarityUncommon,
-	Rare = COLORS.rarityRare,
-	Epic = COLORS.rarityEpic,
-	Legendary = COLORS.rarityLegendary,
-	Mythic = COLORS.rarityMythic,
-}
+------------------------------------------------------------------------
+-- Small builders
+------------------------------------------------------------------------
 
--- Categories for tab display
-local CATEGORIES = {
-	"All", "Fences", "Paths", "Seating", "Lighting",
-	"WaterFeatures", "Statues", "Planters", "Arches", "Signs",
-}
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
 
--- State
-local isPlacementMode = false
-local selectedDecoId = nil
-local currentRotation = 0
-local currentGhostX = 0
-local currentGhostZ = 0
-local activeCategory = "All"
+local function label(parent, text, size, color, font)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextSize = size
+	l.TextColor3 = color or COLORS.text
+	l.Font = font or Enum.Font.GothamMedium
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.Parent = parent
+	return l
+end
 
--- Detect if on mobile
-local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local function button(parent, text, color, textColor)
+	local b = Instance.new("TextButton")
+	b.BackgroundColor3 = color
+	b.Text = text
+	b.TextSize = 13
+	b.TextColor3 = textColor or COLORS.text
+	b.Font = Enum.Font.FredokaOne
+	b.AutoButtonColor = true
+	b.Parent = parent
+	corner(b, 10)
+	return b
+end
 
--- ========================================
--- GUI CONSTRUCTION
--- ========================================
+------------------------------------------------------------------------
+-- Panel
+------------------------------------------------------------------------
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "DecorationGui"
 screenGui.ResetOnSpawn = false
-screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.DisplayOrder = 20
 screenGui.Parent = playerGui
 
--- Main decoration panel (inventory view)
 local decoPanel = Instance.new("Frame")
 decoPanel.Name = "DecoPanel"
-decoPanel.Size = UDim2.new(0, 340, 0, 420)
-decoPanel.Position = UDim2.new(1, -10, 1, -70)
-decoPanel.AnchorPoint = Vector2.new(1, 1)
-decoPanel.BackgroundColor3 = COLORS.bg
+decoPanel.Size = UDim2.new(0, 440, 0, 420)
+decoPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+decoPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+decoPanel.BackgroundColor3 = COLORS.panel
 decoPanel.Visible = false
 decoPanel.Parent = screenGui
-
-local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 12)
-panelCorner.Parent = decoPanel
-
+corner(decoPanel, 18)
 local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = Color3.fromRGB(210, 200, 190)
-panelStroke.Thickness = 1
+panelStroke.Color = COLORS.stroke
+panelStroke.Thickness = 2
 panelStroke.Parent = decoPanel
+local panelFit = Instance.new("UISizeConstraint")
+panelFit.MaxSize = Vector2.new(440, 420)
+panelFit.Parent = decoPanel
 
--- Panel title bar
-local titleBar = Instance.new("Frame")
-titleBar.Name = "TitleBar"
-titleBar.Size = UDim2.new(1, 0, 0, 36)
-titleBar.BackgroundColor3 = COLORS.accent
-titleBar.Parent = decoPanel
+local title = label(decoPanel, "Decorate your front yard", 20, COLORS.text, Enum.Font.FredokaOne)
+title.Size = UDim2.new(1, -70, 0, 30)
+title.Position = UDim2.new(0, 18, 0, 12)
 
-local titleCorner = Instance.new("UICorner")
-titleCorner.CornerRadius = UDim.new(0, 12)
-titleCorner.Parent = titleBar
+local countLabel = label(decoPanel, "", 12, COLORS.soft)
+countLabel.Size = UDim2.new(1, -70, 0, 16)
+countLabel.Position = UDim2.new(0, 18, 0, 42)
 
--- Square off bottom corners of title bar
-local titleFill = Instance.new("Frame")
-titleFill.Size = UDim2.new(1, 0, 0, 12)
-titleFill.Position = UDim2.new(0, 0, 1, -12)
-titleFill.BackgroundColor3 = COLORS.accent
-titleFill.BorderSizePixel = 0
-titleFill.Parent = titleBar
+local closeBtn = button(decoPanel, "X", COLORS.red, Color3.new(1, 1, 1))
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -12, 0, 12)
+closeBtn.AnchorPoint = Vector2.new(1, 0)
+corner(closeBtn, 15)
 
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -40, 1, 0)
-titleLabel.Position = UDim2.new(0, 12, 0, 0)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "Decorations"
-titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-titleLabel.TextSize = 16
-titleLabel.Font = Enum.Font.GothamBold
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = titleBar
+local list = Instance.new("ScrollingFrame")
+list.Name = "List"
+list.Size = UDim2.new(1, -28, 1, -78)
+list.Position = UDim2.new(0, 14, 0, 66)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 5
+list.ScrollBarImageColor3 = COLORS.stroke
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.Parent = decoPanel
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 6)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = list
 
--- Close button
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -32, 0, 4)
-closeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-closeBtn.BackgroundTransparency = 0.5
-closeBtn.Text = "X"
-closeBtn.TextColor3 = COLORS.textPrimary
-closeBtn.TextSize = 14
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Parent = titleBar
+------------------------------------------------------------------------
+-- Placement toolbar
+------------------------------------------------------------------------
 
-local closeBtnCorner = Instance.new("UICorner")
-closeBtnCorner.CornerRadius = UDim.new(0, 14)
-closeBtnCorner.Parent = closeBtn
-
--- Category tabs (horizontal scroll)
-local tabScroll = Instance.new("ScrollingFrame")
-tabScroll.Name = "TabScroll"
-tabScroll.Size = UDim2.new(1, -16, 0, 32)
-tabScroll.Position = UDim2.new(0, 8, 0, 42)
-tabScroll.BackgroundTransparency = 1
-tabScroll.ScrollBarThickness = 0
-tabScroll.CanvasSize = UDim2.new(0, 0, 0, 32)
-tabScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
-tabScroll.ScrollingDirection = Enum.ScrollingDirection.X
-tabScroll.Parent = decoPanel
-
-local tabLayout = Instance.new("UIListLayout")
-tabLayout.FillDirection = Enum.FillDirection.Horizontal
-tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-tabLayout.Padding = UDim.new(0, 4)
-tabLayout.Parent = tabScroll
-
-local tabButtons = {}
-
-for i, category in ipairs(CATEGORIES) do
-	local displayName = category
-	if category == "WaterFeatures" then
-		displayName = "Water"
-	end
-
-	local tab = Instance.new("TextButton")
-	tab.Name = "Tab_" .. category
-	tab.Size = UDim2.new(0, 70, 0, 28)
-	tab.BackgroundColor3 = (category == "All") and COLORS.tabActive or COLORS.tabInactive
-	tab.Text = displayName
-	tab.TextColor3 = COLORS.textPrimary
-	tab.TextSize = 11
-	tab.Font = Enum.Font.GothamBold
-	tab.LayoutOrder = i
-	tab.Parent = tabScroll
-
-	local tabCornerInner = Instance.new("UICorner")
-	tabCornerInner.CornerRadius = UDim.new(0, 6)
-	tabCornerInner.Parent = tab
-
-	tabButtons[category] = tab
-
-	tab.MouseButton1Click:Connect(function()
-		activeCategory = category
-		for cat, btn in pairs(tabButtons) do
-			btn.BackgroundColor3 = (cat == category) and COLORS.tabActive or COLORS.tabInactive
-		end
-		-- Refresh item grid (called below)
-		refreshItemGrid()
-	end)
-end
-
--- Item grid (scrollable)
-local itemGrid = Instance.new("ScrollingFrame")
-itemGrid.Name = "ItemGrid"
-itemGrid.Size = UDim2.new(1, -16, 1, -130)
-itemGrid.Position = UDim2.new(0, 8, 0, 80)
-itemGrid.BackgroundTransparency = 1
-itemGrid.ScrollBarThickness = 4
-itemGrid.ScrollBarImageColor3 = COLORS.textSecondary
-itemGrid.CanvasSize = UDim2.new(0, 0, 0, 0)
-itemGrid.AutomaticCanvasSize = Enum.AutomaticSize.Y
-itemGrid.Parent = decoPanel
-
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.new(0, 95, 0, 110)
-gridLayout.CellPadding = UDim2.new(0, 6, 0, 6)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.Parent = itemGrid
-
--- Count and limit display
-local countLabel = Instance.new("TextLabel")
-countLabel.Name = "CountLabel"
-countLabel.Size = UDim2.new(1, -16, 0, 20)
-countLabel.Position = UDim2.new(0, 8, 1, -40)
-countLabel.BackgroundTransparency = 1
-countLabel.Text = "Placed: 0 / 15"
-countLabel.TextColor3 = COLORS.textSecondary
-countLabel.TextSize = 12
-countLabel.Font = Enum.Font.Gotham
-countLabel.TextXAlignment = Enum.TextXAlignment.Left
-countLabel.Parent = decoPanel
-
--- Shop button
-local shopBtn = Instance.new("TextButton")
-shopBtn.Name = "ShopBtn"
-shopBtn.Size = UDim2.new(0, 80, 0, 28)
-shopBtn.Position = UDim2.new(1, -88, 1, -38)
-shopBtn.BackgroundColor3 = COLORS.accent
-shopBtn.Text = "Shop"
-shopBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-shopBtn.TextSize = 12
-shopBtn.Font = Enum.Font.GothamBold
-shopBtn.Parent = decoPanel
-
-local shopBtnCorner = Instance.new("UICorner")
-shopBtnCorner.CornerRadius = UDim.new(0, 6)
-shopBtnCorner.Parent = shopBtn
-
--- ========================================
--- PLACEMENT MODE TOOLBAR (shown during placement)
--- ========================================
-
-local placementToolbar = Instance.new("Frame")
-placementToolbar.Name = "PlacementToolbar"
-placementToolbar.Size = UDim2.new(0, 220, 0, 50)
-placementToolbar.Position = UDim2.new(0.5, 0, 1, -20)
-placementToolbar.AnchorPoint = Vector2.new(0.5, 1)
-placementToolbar.BackgroundColor3 = COLORS.bg
-placementToolbar.Visible = false
-placementToolbar.Parent = screenGui
-
-local toolbarCorner = Instance.new("UICorner")
-toolbarCorner.CornerRadius = UDim.new(0, 10)
-toolbarCorner.Parent = placementToolbar
-
+local toolbar = Instance.new("Frame")
+toolbar.Name = "PlacementToolbar"
+toolbar.Size = UDim2.new(0, 380, 0, 92)
+toolbar.Position = UDim2.new(0.5, 0, 1, -84)
+toolbar.AnchorPoint = Vector2.new(0.5, 1)
+toolbar.BackgroundColor3 = COLORS.panel
+toolbar.Visible = false
+toolbar.Parent = screenGui
+corner(toolbar, 16)
 local toolbarStroke = Instance.new("UIStroke")
-toolbarStroke.Color = Color3.fromRGB(210, 200, 190)
-toolbarStroke.Thickness = 1
-toolbarStroke.Parent = placementToolbar
+toolbarStroke.Color = COLORS.stroke
+toolbarStroke.Thickness = 2
+toolbarStroke.Parent = toolbar
 
-local toolbarLayout = Instance.new("UIListLayout")
-toolbarLayout.FillDirection = Enum.FillDirection.Horizontal
-toolbarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-toolbarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-toolbarLayout.Padding = UDim.new(0, 8)
-toolbarLayout.Parent = placementToolbar
+local hint = label(toolbar, "", 13, COLORS.text)
+hint.Size = UDim2.new(1, -24, 0, 34)
+hint.Position = UDim2.new(0, 12, 0, 6)
+hint.TextXAlignment = Enum.TextXAlignment.Center
+hint.TextWrapped = true
+hint.TextTruncate = Enum.TextTruncate.None
 
--- Rotate button
-local rotateBtn = Instance.new("TextButton")
-rotateBtn.Name = "RotateBtn"
-rotateBtn.Size = UDim2.new(0, 60, 0, 36)
-rotateBtn.BackgroundColor3 = COLORS.buttonRotate
-rotateBtn.Text = "Rotate"
-rotateBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-rotateBtn.TextSize = 13
-rotateBtn.Font = Enum.Font.GothamBold
-rotateBtn.Parent = placementToolbar
+local turnBtn = button(toolbar, "Turn", COLORS.lavender)
+turnBtn.Size = UDim2.new(0, 104, 0, 36)
+turnBtn.Position = UDim2.new(0, 14, 1, -46)
+local placeBtn = button(toolbar, "Place", COLORS.green, COLORS.greenDark)
+placeBtn.Size = UDim2.new(0, 124, 0, 36)
+placeBtn.Position = UDim2.new(0.5, 0, 1, -46)
+placeBtn.AnchorPoint = Vector2.new(0.5, 0)
+local cancelBtn = button(toolbar, "Cancel", COLORS.card)
+cancelBtn.Size = UDim2.new(0, 104, 0, 36)
+cancelBtn.Position = UDim2.new(1, -14, 1, -46)
+cancelBtn.AnchorPoint = Vector2.new(1, 0)
 
-local rotateBtnCorner = Instance.new("UICorner")
-rotateBtnCorner.CornerRadius = UDim.new(0, 8)
-rotateBtnCorner.Parent = rotateBtn
+------------------------------------------------------------------------
+-- State
+------------------------------------------------------------------------
 
--- Confirm button
-local confirmBtn = Instance.new("TextButton")
-confirmBtn.Name = "ConfirmBtn"
-confirmBtn.Size = UDim2.new(0, 60, 0, 36)
-confirmBtn.BackgroundColor3 = COLORS.buttonConfirm
-confirmBtn.Text = "Place"
-confirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-confirmBtn.TextSize = 13
-confirmBtn.Font = Enum.Font.GothamBold
-confirmBtn.Parent = placementToolbar
+local layout = { layout = {}, owned = {}, count = 0, limit = 15 }
+local placing = nil          -- { decoId, name, w, d } while choosing a spot
+local ghostX, ghostZ = 0, 0
+local ghostRotation = 0
+local overlay = nil          -- Folder of tile parts and the ghost
+local savedCamera = nil
 
-local confirmBtnCorner = Instance.new("UICorner")
-confirmBtnCorner.CornerRadius = UDim.new(0, 8)
-confirmBtnCorner.Parent = confirmBtn
-
--- Cancel button
-local cancelBtn = Instance.new("TextButton")
-cancelBtn.Name = "CancelBtn"
-cancelBtn.Size = UDim2.new(0, 60, 0, 36)
-cancelBtn.BackgroundColor3 = COLORS.buttonCancel
-cancelBtn.Text = "Cancel"
-cancelBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-cancelBtn.TextSize = 13
-cancelBtn.Font = Enum.Font.GothamBold
-cancelBtn.Parent = placementToolbar
-
-local cancelBtnCorner = Instance.new("UICorner")
-cancelBtnCorner.CornerRadius = UDim.new(0, 8)
-cancelBtnCorner.Parent = cancelBtn
-
--- ========================================
--- ITEM GRID POPULATION
--- ========================================
-
--- Placeholder decoration inventory for the client
--- In production, this comes from PlayerDataManager
-local ownedDecorations = {}
-
-local function createDecoCard(decoInfo, layoutOrder)
-	local card = Instance.new("TextButton")
-	card.Name = "Deco_" .. decoInfo.id
-	card.BackgroundColor3 = COLORS.panel
-	card.Text = ""
-	card.LayoutOrder = layoutOrder
-	card.AutoButtonColor = true
-
-	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 8)
-	cardCorner.Parent = card
-
-	-- Rarity indicator bar at top
-	local rarityBar = Instance.new("Frame")
-	rarityBar.Size = UDim2.new(1, 0, 0, 3)
-	rarityBar.Position = UDim2.new(0, 0, 0, 0)
-	rarityBar.BackgroundColor3 = RARITY_COLORS[decoInfo.rarity] or COLORS.rarityCommon
-	rarityBar.BorderSizePixel = 0
-	rarityBar.Parent = card
-
-	-- Icon placeholder
-	local iconFrame = Instance.new("Frame")
-	iconFrame.Size = UDim2.new(0, 50, 0, 50)
-	iconFrame.Position = UDim2.new(0.5, 0, 0, 10)
-	iconFrame.AnchorPoint = Vector2.new(0.5, 0)
-	iconFrame.BackgroundColor3 = COLORS.tabInactive
-	iconFrame.Parent = card
-
-	local iconCorner = Instance.new("UICorner")
-	iconCorner.CornerRadius = UDim.new(0, 8)
-	iconCorner.Parent = iconFrame
-
-	local iconText = Instance.new("TextLabel")
-	iconText.Size = UDim2.new(1, 0, 1, 0)
-	iconText.BackgroundTransparency = 1
-	iconText.Text = string.sub(decoInfo.name, 1, 2)
-	iconText.TextColor3 = COLORS.textSecondary
-	iconText.TextSize = 18
-	iconText.Font = Enum.Font.GothamBold
-	iconText.Parent = iconFrame
-
-	-- Name
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(1, -8, 0, 24)
-	nameLabel.Position = UDim2.new(0, 4, 0, 65)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = decoInfo.name
-	nameLabel.TextColor3 = COLORS.textPrimary
-	nameLabel.TextSize = 10
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextWrapped = true
-	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	nameLabel.Parent = card
-
-	-- Size indicator
-	local sizeLabel = Instance.new("TextLabel")
-	sizeLabel.Size = UDim2.new(1, -8, 0, 12)
-	sizeLabel.Position = UDim2.new(0, 4, 0, 90)
-	sizeLabel.BackgroundTransparency = 1
-	sizeLabel.Text = decoInfo.gridSize[1] .. "x" .. decoInfo.gridSize[2]
-	sizeLabel.TextColor3 = COLORS.textSecondary
-	sizeLabel.TextSize = 9
-	sizeLabel.Font = Enum.Font.Gotham
-	sizeLabel.Parent = card
-
-	-- Click to enter placement mode
-	card.MouseButton1Click:Connect(function()
-		enterPlacementMode(decoInfo.id)
-	end)
-
-	return card
+local function footprint(gridSize, rotation)
+	local size = gridSize or {}
+	local w, d = size.width or size[1] or 1, size.depth or size[2] or 1
+	if rotation == 90 or rotation == 270 then
+		w, d = d, w
+	end
+	return w, d
 end
 
-function refreshItemGrid()
-	-- Clear existing cards
-	for _, child in ipairs(itemGrid:GetChildren()) do
-		if child:IsA("TextButton") then
+local function findMyLot()
+	local world = Workspace:FindFirstChild(WorldConfig.WorldFolderName)
+	local lots = world and world:FindFirstChild("GardenLots")
+	for _, lot in ipairs(lots and lots:GetChildren() or {}) do
+		if lot:GetAttribute("OwnerUserId") == player.UserId then
+			return lot
+		end
+	end
+	return nil
+end
+
+local function lotBase()
+	local lot = findMyLot()
+	if not lot then
+		return nil
+	end
+	return WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+end
+
+-- Tiles in use, keyed "x,z". ignoreId leaves one placement out.
+local function takenTiles(ignoreId)
+	local taken = {}
+	for key in pairs(DECOR.Blocked) do
+		taken[key] = true
+	end
+	for _, entry in ipairs(layout.layout or {}) do
+		if entry.id ~= ignoreId then
+			local w, d = footprint(entry.gridSize, entry.rotation)
+			for dx = 0, w - 1 do
+				for dz = 0, d - 1 do
+					taken[(entry.gridX + dx) .. "," .. (entry.gridZ + dz)] = true
+				end
+			end
+		end
+	end
+	return taken
+end
+
+local function fetchLayout()
+	local ok, result = pcall(function()
+		return GetDecorationLayoutRemote:InvokeServer()
+	end)
+	if ok and type(result) == "table" and result.success then
+		layout = result
+		layout.layout = layout.layout or {}
+		layout.owned = layout.owned or {}
+	end
+end
+
+------------------------------------------------------------------------
+-- Placement mode
+------------------------------------------------------------------------
+
+local function clearOverlay()
+	if overlay then
+		overlay:Destroy()
+		overlay = nil
+	end
+end
+
+local function ghostFits()
+	if not placing then
+		return false
+	end
+	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
+	if ghostX < 0 or ghostZ < 0 or ghostX + w > GRID or ghostZ + d > GRID then
+		return false
+	end
+	local taken = takenTiles(nil)
+	for dx = 0, w - 1 do
+		for dz = 0, d - 1 do
+			if taken[(ghostX + dx) .. "," .. (ghostZ + dz)] then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function drawOverlay()
+	clearOverlay()
+	local base = lotBase()
+	if not base or not placing then
+		return
+	end
+	overlay = Instance.new("Folder")
+	overlay.Name = "DecorPlacementOverlay"
+	local taken = takenTiles(nil)
+	for x = 0, GRID - 1 do
+		for z = 0, GRID - 1 do
+			local tile = Instance.new("Part")
+			tile.Size = Vector3.new(TILE - 0.15, 0.1, TILE - 0.15)
+			tile.CFrame = base * CFrame.new(WorldConfig.GetDecorLocalPosition(x, z, 1, 1)) * CFrame.new(0, 0.5, 0)
+			tile.Color = taken[x .. "," .. z] and COLORS.tileTaken or COLORS.tileFree
+			tile.Material = Enum.Material.SmoothPlastic
+			tile.Transparency = 0.45
+			tile.Anchored = true
+			tile.CanCollide = false
+			tile.CanQuery = false
+			tile.CanTouch = false
+			tile.CastShadow = false
+			tile.Parent = overlay
+		end
+	end
+	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
+	local ghost = Instance.new("Part")
+	ghost.Name = "Ghost"
+	ghost.Size = Vector3.new(w * TILE - 0.1, 2.2, d * TILE - 0.1)
+	ghost.CFrame = base * CFrame.new(WorldConfig.GetDecorLocalPosition(ghostX, ghostZ, w, d)) * CFrame.new(0, 1.6, 0)
+	ghost.Color = ghostFits() and COLORS.ghost or COLORS.tileTaken
+	ghost.Material = Enum.Material.Neon
+	ghost.Transparency = 0.45
+	ghost.Anchored = true
+	ghost.CanCollide = false
+	ghost.CanQuery = false
+	ghost.CanTouch = false
+	ghost.CastShadow = false
+	ghost.Parent = overlay
+	overlay.Parent = Workspace
+	placeBtn.BackgroundColor3 = ghostFits() and COLORS.green or COLORS.card
+end
+
+local function setHint(text)
+	hint.Text = text
+end
+
+local function liftCamera()
+	local base = lotBase()
+	local camera = Workspace.CurrentCamera
+	if not base or not camera then
+		return
+	end
+	savedCamera = { type = camera.CameraType, subject = camera.CameraSubject }
+	local centre = WorldConfig.GetDecorLocalPosition(0, 0, GRID, GRID)
+	local eye = (base * CFrame.new(centre.X, 30, centre.Z - 13)).Position
+	local target = (base * CFrame.new(centre.X, 0, centre.Z + 1)).Position
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.new(eye, target)
+end
+
+local function restoreCamera()
+	local camera = Workspace.CurrentCamera
+	if camera and savedCamera then
+		camera.CameraType = savedCamera.type or Enum.CameraType.Custom
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		camera.CameraSubject = humanoid or savedCamera.subject
+	end
+	savedCamera = nil
+end
+
+local refreshPanel
+
+local function exitPlacement(reopen)
+	placing = nil
+	toolbar.Visible = false
+	clearOverlay()
+	restoreCamera()
+	if reopen then
+		fetchLayout()
+		refreshPanel()
+		decoPanel.Visible = true
+	end
+end
+
+local function enterPlacement(entry)
+	if not findMyLot() then
+		return
+	end
+	local w, d = footprint(entry.gridSize, 0)
+	placing = { decoId = entry.decoId, name = entry.name, w = w, d = d }
+	ghostRotation = 0
+	ghostX = math.floor((GRID - w) / 2)
+	ghostZ = math.floor((GRID - d) / 2)
+	decoPanel.Visible = false
+	toolbar.Visible = true
+	setHint("Tap a spot in your front yard for the " .. entry.name .. ".")
+	liftCamera()
+	drawOverlay()
+end
+
+-- Screen point to grid tile, or nil when it misses the yard
+local function tileAt(screenX, screenY)
+	local base = lotBase()
+	local camera = Workspace.CurrentCamera
+	if not base or not camera then
+		return nil
+	end
+	local ray = camera:ViewportPointToRay(screenX, screenY)
+	if math.abs(ray.Direction.Y) < 0.001 then
+		return nil
+	end
+	local groundY = base.Position.Y + 0.4
+	local t = (groundY - ray.Origin.Y) / ray.Direction.Y
+	if t <= 0 then
+		return nil
+	end
+	local hit = ray.Origin + ray.Direction * t
+	local localPoint = base:PointToObjectSpace(hit)
+	local x = math.floor((localPoint.X - DECOR.OriginX) / TILE)
+	local z = math.floor((localPoint.Z - DECOR.OriginZ) / TILE)
+	if x < 0 or z < 0 or x >= GRID or z >= GRID then
+		return nil
+	end
+	return x, z
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if not placing or gameProcessed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local x, z = tileAt(input.Position.X, input.Position.Y)
+		if x then
+			local w, d = footprint({ placing.w, placing.d }, ghostRotation)
+			ghostX = math.clamp(x, 0, GRID - w)
+			ghostZ = math.clamp(z, 0, GRID - d)
+			drawOverlay()
+		end
+	elseif input.KeyCode == Enum.KeyCode.R then
+		ghostRotation = (ghostRotation + 90) % 360
+		drawOverlay()
+	end
+end)
+
+turnBtn.MouseButton1Click:Connect(function()
+	if not placing then
+		return
+	end
+	ghostRotation = (ghostRotation + 90) % 360
+	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
+	ghostX = math.clamp(ghostX, 0, GRID - w)
+	ghostZ = math.clamp(ghostZ, 0, GRID - d)
+	drawOverlay()
+end)
+
+cancelBtn.MouseButton1Click:Connect(function()
+	exitPlacement(true)
+end)
+
+local placeBusy = false
+placeBtn.MouseButton1Click:Connect(function()
+	if not placing or placeBusy then
+		return
+	end
+	if not ghostFits() then
+		setHint("That spot is taken. Pick a green tile.")
+		return
+	end
+	placeBusy = true
+	local ok, result = pcall(function()
+		return PlaceDecorationRemote:InvokeServer(placing.decoId, ghostX, ghostZ, ghostRotation)
+	end)
+	placeBusy = false
+	if ok and type(result) == "table" and result.success then
+		exitPlacement(true)
+	else
+		setHint((ok and type(result) == "table" and result.message) or "Could not place that here.")
+	end
+end)
+
+------------------------------------------------------------------------
+-- Panel contents
+------------------------------------------------------------------------
+
+local function sectionHeader(text, order)
+	local header = label(list, text, 13, COLORS.soft, Enum.Font.FredokaOne)
+	header.Size = UDim2.new(1, -8, 0, 20)
+	header.LayoutOrder = order
+	return header
+end
+
+local function row(order)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -8, 0, 46)
+	frame.BackgroundColor3 = COLORS.card
+	frame.LayoutOrder = order
+	frame.Parent = list
+	corner(frame, 10)
+	return frame
+end
+
+local function sizeText(gridSize)
+	local w, d = footprint(gridSize, 0)
+	return w .. " x " .. d
+end
+
+refreshPanel = function()
+	for _, child in ipairs(list:GetChildren()) do
+		if not child:IsA("UIListLayout") then
 			child:Destroy()
 		end
 	end
+	countLabel.Text = "In your yard: " .. (layout.count or 0) .. " of " .. (layout.limit or 15)
+	local order = 1
 
-	-- In production, fetch owned decorations from PlayerDataManager
-	-- For now, show all decorations from the database as available
-	local ServerStorage = game:GetService("ServerStorage")
-	-- Client cannot access ServerStorage directly; in production, fetch via RemoteFunction
-	-- Placeholder: build a sample list
-	local allDecos = {
-		-- This would come from a remote call to the server
-		-- For demonstration, we show placeholder items
-	}
-
-	-- Fetch layout to show count
-	local layoutData = GetDecorationLayoutRemote:InvokeServer()
-	if layoutData and layoutData.success then
-		countLabel.Text = "Placed: " .. layoutData.count .. " / " .. layoutData.limit
+	sectionHeader("In your bag", order)
+	order = order + 1
+	if #layout.owned == 0 then
+		local empty = label(list, "Nothing to place yet. Buy decorations in the Shop.", 12, COLORS.soft)
+		empty.Size = UDim2.new(1, -8, 0, 30)
+		empty.LayoutOrder = order
+		order = order + 1
+	end
+	for _, entry in ipairs(layout.owned) do
+		local frame = row(order)
+		order = order + 1
+		local name = label(frame, entry.name .. (entry.count > 1 and ("  x" .. entry.count) or ""), 14)
+		name.Size = UDim2.new(1, -120, 0, 20)
+		name.Position = UDim2.new(0, 12, 0, 5)
+		local detail = label(frame, entry.rarity .. "  ·  " .. sizeText(entry.gridSize) .. " tiles", 11, COLORS.soft)
+		detail.Size = UDim2.new(1, -120, 0, 16)
+		detail.Position = UDim2.new(0, 12, 0, 25)
+		local place = button(frame, "Place", COLORS.green, COLORS.greenDark)
+		place.Size = UDim2.new(0, 84, 0, 30)
+		place.Position = UDim2.new(1, -10, 0.5, 0)
+		place.AnchorPoint = Vector2.new(1, 0.5)
+		place.MouseButton1Click:Connect(function()
+			if (layout.count or 0) >= (layout.limit or 15) then
+				countLabel.Text = "Your yard is full. Pick something up first."
+				return
+			end
+			enterPlacement(entry)
+		end)
 	end
 
-	-- Placeholder message if no items
-	if #allDecos == 0 then
-		local emptyLabel = Instance.new("TextLabel")
-		emptyLabel.Name = "EmptyLabel"
-		emptyLabel.Size = UDim2.new(1, 0, 0, 60)
-		emptyLabel.BackgroundTransparency = 1
-		emptyLabel.Text = "Open the Shop to buy decorations for your garden."
-		emptyLabel.TextColor3 = COLORS.textSecondary
-		emptyLabel.TextSize = 13
-		emptyLabel.Font = Enum.Font.Gotham
-		emptyLabel.TextWrapped = true
-		emptyLabel.Parent = itemGrid
+	sectionHeader("In your yard", order)
+	order = order + 1
+	if #layout.layout == 0 then
+		local empty = label(list, "Your yard is empty.", 12, COLORS.soft)
+		empty.Size = UDim2.new(1, -8, 0, 30)
+		empty.LayoutOrder = order
+		order = order + 1
 	end
-
-	local order = 0
-	for _, deco in ipairs(allDecos) do
-		if activeCategory == "All" or deco.category == activeCategory then
-			local card = createDecoCard(deco, order)
-			card.Parent = itemGrid
-			order = order + 1
-		end
+	for _, entry in ipairs(layout.layout) do
+		local frame = row(order)
+		order = order + 1
+		local name = label(frame, entry.name, 14)
+		name.Size = UDim2.new(1, -190, 0, 20)
+		name.Position = UDim2.new(0, 12, 0, 13)
+		local pickUp = button(frame, "Pick up", COLORS.card)
+		pickUp.Size = UDim2.new(0, 78, 0, 30)
+		pickUp.Position = UDim2.new(1, -10, 0.5, 0)
+		pickUp.AnchorPoint = Vector2.new(1, 0.5)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = COLORS.stroke
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = pickUp
+		local turn = button(frame, "Turn", COLORS.lavender)
+		turn.Size = UDim2.new(0, 68, 0, 30)
+		turn.Position = UDim2.new(1, -96, 0.5, 0)
+		turn.AnchorPoint = Vector2.new(1, 0.5)
+		pickUp.MouseButton1Click:Connect(function()
+			pcall(function()
+				RemoveDecorationRemote:InvokeServer(entry.id)
+			end)
+			fetchLayout()
+			refreshPanel()
+		end)
+		turn.MouseButton1Click:Connect(function()
+			local ok, result = pcall(function()
+				return RotateDecorationRemote:InvokeServer(entry.id)
+			end)
+			if ok and type(result) == "table" and not result.success then
+				countLabel.Text = result.message or "It cannot turn there."
+			end
+			fetchLayout()
+		end)
 	end
 end
 
--- ========================================
--- PLACEMENT MODE
--- ========================================
+------------------------------------------------------------------------
+-- Opening and closing
+------------------------------------------------------------------------
 
-function enterPlacementMode(decoId)
-	isPlacementMode = true
-	selectedDecoId = decoId
-	currentRotation = 0
-	decoPanel.Visible = false
-	placementToolbar.Visible = true
-	-- In production: show grid overlay on garden, create ghost preview part
-end
-
-local function exitPlacementMode()
-	isPlacementMode = false
-	selectedDecoId = nil
-	currentRotation = 0
-	placementToolbar.Visible = false
-	-- In production: hide grid overlay, destroy ghost preview
-end
-
--- Rotate button
-rotateBtn.MouseButton1Click:Connect(function()
-	if isPlacementMode then
-		currentRotation = (currentRotation + 90) % 360
-		-- In production: update ghost preview rotation
-	end
-end)
-
--- Confirm placement
-confirmBtn.MouseButton1Click:Connect(function()
-	if not isPlacementMode or not selectedDecoId then
-		return
-	end
-
-	confirmBtn.Active = false
-	confirmBtn.Text = "..."
-
-	local result = PlaceDecorationRemote:InvokeServer(
-		selectedDecoId,
-		currentGhostX,
-		currentGhostZ,
-		currentRotation
-	)
-
-	if result and result.success then
-		exitPlacementMode()
-		-- Show brief success feedback
-	else
-		confirmBtn.Text = "Place"
-		confirmBtn.Active = true
-		-- Show error message
-		if result and result.message then
-			warn("Placement failed: " .. result.message)
-		end
-	end
-end)
-
--- Cancel placement
-cancelBtn.MouseButton1Click:Connect(function()
-	exitPlacementMode()
-end)
-
--- ========================================
--- TOGGLE BUTTON
--- ========================================
-
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Name = "DecoToggle"
-toggleBtn.Size = UDim2.new(0, 50, 0, 50)
-toggleBtn.Position = UDim2.new(1, -65, 1, -120)
-toggleBtn.AnchorPoint = Vector2.new(1, 1)
-toggleBtn.BackgroundColor3 = COLORS.accent
-toggleBtn.Text = "D"
-toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-toggleBtn.TextSize = 22
-toggleBtn.Font = Enum.Font.GothamBold
-toggleBtn.Parent = screenGui
-
-local toggleCorner = Instance.new("UICorner")
-toggleCorner.CornerRadius = UDim.new(0, 25)
-toggleCorner.Parent = toggleBtn
-
-local panelOpen = false
--- Opened from the menu dock in GardenUI, so this script's own button stays hidden
+-- Opened from the menu dock in GardenUI
 local dockEvent = Instance.new("BindableEvent")
 _G.CatBloomDock = _G.CatBloomDock or {}
 _G.CatBloomDock.Decorate = function()
 	dockEvent:Fire()
 end
-toggleBtn.Visible = false
 dockEvent.Event:Connect(function()
-	if isPlacementMode then
-		return -- Do not toggle panel while placing
+	if placing then
+		return
 	end
-	panelOpen = not decoPanel.Visible
-	decoPanel.Visible = panelOpen
-	if panelOpen then
-		refreshItemGrid()
+	if decoPanel.Visible then
+		decoPanel.Visible = false
+		return
 	end
+	fetchLayout()
+	refreshPanel()
+	decoPanel.Visible = true
 end)
 
 closeBtn.MouseButton1Click:Connect(function()
-	panelOpen = false
 	decoPanel.Visible = false
 end)
 
-shopBtn.MouseButton1Click:Connect(function()
-	-- Integration point: open the ShopUI decoration tab
-	-- For now, just log
-	print("Open decoration shop")
+DecorationUpdatedRemote.OnClientEvent:Connect(function()
+	if decoPanel.Visible then
+		fetchLayout()
+		refreshPanel()
+	end
 end)
 
--- ========================================
--- LISTEN FOR UPDATES FROM SERVER
--- ========================================
-
-DecorationUpdatedRemote.OnClientEvent:Connect(function(data)
-	-- Refresh the grid count if the panel is open
-	if panelOpen then
-		local layoutData = GetDecorationLayoutRemote:InvokeServer()
-		if layoutData and layoutData.success then
-			countLabel.Text = "Placed: " .. layoutData.count .. " / " .. layoutData.limit
-		end
-	end
-
-	-- In production: update visual decoration models in the 3D world
-	-- based on data.action (place, move, rotate, remove) and data.placement
-end)
-
--- ========================================
--- INPUT HANDLING FOR PLACEMENT MODE
--- ========================================
-
--- Mouse/touch input to position the ghost decoration
-if isMobile then
-	-- Touch-based: tap to position, tap confirm to place
-	UserInputService.TouchTap:Connect(function(touchPositions, gameProcessed)
-		if not isPlacementMode or gameProcessed then
-			return
-		end
-		-- In production: raycast from touch position to garden ground plane
-		-- Convert world position to grid coordinates
-		-- Update currentGhostX and currentGhostZ
-	end)
-else
-	-- Mouse-based: ghost follows mouse cursor
-	RunService.RenderStepped:Connect(function()
-		if not isPlacementMode then
-			return
-		end
-		-- In production: raycast from mouse to garden ground plane
-		-- Convert world position to grid coordinates
-		-- Update ghost position and color (valid vs invalid)
-	end)
-end
-
--- Keyboard shortcut: R to rotate
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then
-		return
-	end
-	if isPlacementMode and input.KeyCode == Enum.KeyCode.R then
-		currentRotation = (currentRotation + 90) % 360
-	end
-	if isPlacementMode and input.KeyCode == Enum.KeyCode.Escape then
-		exitPlacementMode()
+player.CharacterAdded:Connect(function()
+	if placing then
+		exitPlacement(false)
 	end
 end)

@@ -120,6 +120,26 @@ function WorldConfig.GetGardenBackZ(maxPlots)
 	return lot.FirstRowOffset + (rows - 1) * lot.PlotSpacing + lot.PlotSize / 2 + 2
 end
 
+-- Decorations go in the front yard beside the cottage, where the whole street
+-- can admire them. The yard is a grid of square tiles in lot space.
+WorldConfig.Decor = {
+	GridSize = 10,      -- Tiles per side
+	Tile = 1.8,         -- Studs per tile
+	OriginX = 2.4,      -- Lot-space X of the grid's first column edge
+	OriginZ = 1.2,      -- Lot-space Z of the grid's first row edge
+	-- Tiles taken by things that are always there (the yard tree)
+	Blocked = { ["7,4"] = true },
+}
+
+-- Centre of a footprint of w by d tiles whose first tile is (gridX, gridZ), in lot space
+function WorldConfig.GetDecorLocalPosition(gridX, gridZ, w, d)
+	local decor = WorldConfig.Decor
+	return Vector3.new(
+		decor.OriginX + (gridX + (w or 1) / 2) * decor.Tile,
+		0,
+		decor.OriginZ + (gridZ + (d or 1) / 2) * decor.Tile)
+end
+
 -- Position of a plot inside its lot, in lot space
 function WorldConfig.GetPlotLocalPosition(slotIndex)
 	local lot = WorldConfig.Lot
