@@ -135,6 +135,7 @@ function WelcomeBackReport.Build(data, offline, now)
 		picked = harvest and harvest.picked or 0,
 		bonusBlooms = harvest and harvest.bonusBlooms or 0,
 		savedSeeds = harvest and harvest.savedSeeds or 0,
+		returnedSeeds = harvest and harvest.returnedSeeds or 0,
 		bestCat = harvest and harvest.bestCat or nil,
 		-- What the fairy sowed again behind them, and what it ran out of seed for
 		sown = replant and replant.sown or 0,

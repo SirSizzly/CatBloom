@@ -29,11 +29,11 @@
 -- chances are multiplied, so a Mythic on the night shift is better than twice
 -- as likely to turn up a second flower as it is standing in the garden.
 --
--- Plots are left empty. The cats pick, they do not replant. So a garden can
--- only ever pay out what was planted in it, and the reason to come back in the
--- morning is that there is bare earth waiting. That cap is the whole balance
--- of the system: there is no time limit, because time stops mattering once
--- everything ready has been picked.
+-- Plots are left empty, and the fairy fills them again out of the bag. Since
+-- every pick returns its own seed, a stocked garden keeps running: seeds are
+-- what a player buys to make the garden bigger, not to keep it going. The cap
+-- is the number of squares planted, which is why there is no time limit: time
+-- stops mattering once everything ready has been picked.
 
 local ServerStorage = game:GetService("ServerStorage")
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
@@ -242,7 +242,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 	data.inventory.seeds = data.inventory.seeds or {}
 
 	local counts, order = {}, {}
-	local bonusBlooms, savedSeeds = 0, 0
+	local bonusBlooms, savedSeeds, returnedSeeds = 0, 0, 0
 	local emptied = {}
 
 	for index = 1, toPick do
@@ -263,6 +263,15 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 			})
 			bonusBlooms = bonusBlooms + 1
 		end
+		-- Every pick returns its own seed, the same as a harvest by hand, which
+		-- is what lets the fairy keep a stocked garden running. Seasonal
+		-- variants retire with their event and must not seed themselves.
+		if not flower.isVariant then
+			table.insert(data.inventory.seeds, FlowerDatabase.GetSeedId(flower.id))
+			returnedSeeds = returnedSeeds + 1
+		end
+
+		-- And a cat with a seed bonus turns up a spare on top
 		if capacity.seedChance > 0 and not flower.isVariant and random() < capacity.seedChance then
 			table.insert(data.inventory.seeds, FlowerDatabase.GetSeedId(flower.id))
 			savedSeeds = savedSeeds + 1
@@ -303,6 +312,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		leftStanding = #ready - toPick,
 		bonusBlooms = bonusBlooms,
 		savedSeeds = savedSeeds,
+		returnedSeeds = returnedSeeds,
 		species = order,
 		bestCat = (function()
 			local best, rank = nil, -1

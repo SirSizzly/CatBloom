@@ -409,8 +409,8 @@ local function present(report)
 	end
 	if (report.savedSeeds or 0) > 0 then
 		addLine(slot(), "\u{25CF}", report.savedSeeds == 1
-			and "One seed dug back up"
-			or (report.savedSeeds .. " seeds dug back up"))
+			and "They dug up one spare seed"
+			or ("They dug up " .. report.savedSeeds .. " spare seeds"))
 	end
 
 
