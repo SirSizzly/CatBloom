@@ -34,7 +34,7 @@ folder.Parent = Workspace
 local companions = {}   -- userId -> model
 local saveTickets = {}
 
-local TROT_HEIGHT = 0.1       -- How far off the ground it rides
+local CAT_HEIGHT = 2.6        -- The companion is scaled to this tall
 local BESIDE = 2.6            -- Studs to the player's left
 local BEHIND = 2.2            -- Studs behind them
 
@@ -85,7 +85,7 @@ local function show(player, species)
 		body.Parent = model
 		-- A companion is a little smaller than a garden cat, so it reads as a pet
 		local size = body:GetExtentsSize()
-		body:ScaleTo(body:GetScale() * 2.6 / math.max(size.X, size.Y, size.Z, 0.01))
+		body:ScaleTo(body:GetScale() * CAT_HEIGHT / math.max(size.X, size.Y, size.Z, 0.01))
 		body:PivotTo(root.CFrame)
 		for _, item in ipairs(body:GetDescendants()) do
 			if item:IsA("BasePart") then
@@ -138,12 +138,17 @@ local function show(player, species)
 			local body = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if body then
+				-- The root of a character floats above its feet by the hip height
+				-- plus half the root. Sit the cat on the ground from there, so it
+				-- works whatever avatar the player is wearing.
+				local toFeet = -((humanoid and humanoid.HipHeight or 2) + body.Size.Y / 2)
+				local ride = toFeet + CAT_HEIGHT / 2
 				local moving = humanoid and humanoid.MoveDirection.Magnitude > 0.1
 				-- A trotting bounce while the owner walks, a slow breath while they stand
 				local bounce = moving and math.abs(math.sin(clock * 6)) * 0.35 or math.sin(clock * 1.4) * 0.06
 				local lean = moving and math.sin(clock * 6) * 0.12 or 0
 				local target = body.CFrame
-					* CFrame.new(-BESIDE, -2.2 + TROT_HEIGHT + bounce, BEHIND)
+					* CFrame.new(-BESIDE, ride + bounce, BEHIND)
 					* CFrame.Angles(0, math.rad(12), lean)
 				local distance = (target.Position - root.Position).Magnitude
 				if distance > 60 then
