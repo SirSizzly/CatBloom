@@ -14,7 +14,14 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
-local WorldCues = require(ServerStorage:WaitForChild("WorldCues"))
+-- A cue is polish, so a missing module must never take a system down with it.
+-- A bare WaitForChild here would block this whole script for ever if only the
+-- scripts were synced and ServerStorage was not.
+local cuesModule = ServerStorage:WaitForChild("WorldCues", 10)
+local WorldCues = cuesModule and require(cuesModule) or { Play = function() end }
+if not cuesModule then
+	warn("[GardenCatRenderer] ServerStorage.WorldCues is missing, so its cues are off")
+end
 
 local WALK_SPEED = 5            -- Studs per second
 local REST_MIN, REST_MAX = 2, 7 -- Seconds a cat pauses between walks

@@ -36,7 +36,14 @@ local Workspace = game:GetService("Workspace")
 
 local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
-local WorldCues = require(ServerStorage:WaitForChild("WorldCues"))
+-- A cue is polish, so a missing module must never take a system down with it.
+-- A bare WaitForChild here would block this whole script for ever if only the
+-- scripts were synced and ServerStorage was not.
+local cuesModule = ServerStorage:WaitForChild("WorldCues", 10)
+local WorldCues = cuesModule and require(cuesModule) or { Play = function() end }
+if not cuesModule then
+	warn("[DailyGarden] ServerStorage.WorldCues is missing, so its cues are off")
+end
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local PATCH_NAME = "WildflowerPatch"
