@@ -16,6 +16,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local ButterflyDatabase = require(ServerStorage:WaitForChild("ButterflyDatabase"))
+local ExpConfig = require(ServerStorage:WaitForChild("ExpConfig"))
 local RarityConfig = require(ServerStorage:WaitForChild("RarityConfig"))
 local CatchConfig = require(ServerStorage:WaitForChild("ButterflyCatchConfig"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
@@ -420,6 +421,10 @@ local function completeCatch(player, bfInstance)
 
 	-- Check for new discovery
 	local isNewDiscovery = _G.PlayerData and _G.PlayerData.AddDiscovery(player, "Butterflies", bfInstance.species)
+	-- Garden exp for the catch, by rarity, with a lump for a first of its kind
+	if _G.AddGardenExp then
+		_G.AddGardenExp(player, ExpConfig.ForCatch(bfInstance.rarity) + (isNewDiscovery and ExpConfig.Discovery or 0), "catch")
+	end
 
 	-- Notify systems
 	if _G.QuestProgress then

@@ -60,7 +60,33 @@ local MAX_PLOTS_EXPANDED = WorldConfig.Lot.ExpandedPlots
 local WATER_SPEED_BONUS = 0.15      -- 15% faster when watered
 local WATER_COOLDOWN = 60            -- Can re-water every 60 seconds
 local GROWTH_CHECK_INTERVAL = 5      -- Check growth every 5 seconds
-local GARDEN_EXP_PER_HARVEST = 10
+local ExpConfig = require(ServerStorage:WaitForChild("ExpConfig"))
+
+-- Garden exp from anywhere: harvests here, cats and butterflies elsewhere.
+-- Handles the level up, which LevelUpShowcase turns into a moment.
+_G.AddGardenExp = function(player, amount, reason)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or type(amount) ~= "number" or amount <= 0 then
+		return
+	end
+	data.garden = data.garden or { plots = {}, level = 1, exp = 0 }
+	data.garden.level = data.garden.level or 1
+	data.garden.exp = (data.garden.exp or 0) + math.floor(amount + 0.5)
+	-- A big lump can cross more than one level
+	local needed = ExpConfig.NeededFor(data.garden.level)
+	while data.garden.exp >= needed do
+		data.garden.level = data.garden.level + 1
+		data.garden.exp = data.garden.exp - needed
+		needed = ExpConfig.NeededFor(data.garden.level)
+		if _G.OnGardenLevelUp then
+			local reached = data.garden.level
+			task.defer(_G.OnGardenLevelUp, player, reached)
+		end
+	end
+	if _G.LogAnalytics and reason then
+		_G.LogAnalytics("GardenExp", player, { amount = amount, reason = reason })
+	end
+end
 local GRID_COLUMNS = WorldConfig.Lot.GridColumns  -- Plots per row, shared with the world builder
 local HYBRID_ATTEMPT_COOLDOWN = 300  -- Seconds between hybrid attempts on the same parent plots
 
@@ -620,20 +646,12 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		tellPlayer(player, "An extra seed", "Your cats dug up a spare " .. flowerData.name .. " seed.")
 	end
 
-	-- Add garden exp
-	data.garden.exp = (data.garden.exp or 0)
-		+ math.floor(GARDEN_EXP_PER_HARVEST * (1 + (catBonuses.gardenExp or 0)) + 0.5)
-	-- Level up check (every 100 exp)
-	local expForLevel = data.garden.level * 100
-	if data.garden.exp >= expForLevel then
-		data.garden.level = data.garden.level + 1
-		data.garden.exp = data.garden.exp - expForLevel
-		-- Levelling is a moment, not a silent number. LevelUpShowcase runs it.
-		if _G.OnGardenLevelUp then
-			local reached = data.garden.level
-			task.defer(_G.OnGardenLevelUp, player, reached)
-		end
+	-- Garden exp follows rarity, and a first discovery pays a lump on top
+	local exp = ExpConfig.ForHarvest(flowerData.rarity) * (1 + (catBonuses.gardenExp or 0))
+	if isNewDiscovery then
+		exp = exp + ExpConfig.Discovery
 	end
+	_G.AddGardenExp(player, exp, "harvest")
 
 	pcall(WorldCues.Play, "flowerHarvested", { to = player, parent = workspace, at = plotPosition(player, slotIndex), color = flowerData.color })
 

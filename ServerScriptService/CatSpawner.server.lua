@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+local ExpConfig = require(ServerStorage:WaitForChild("ExpConfig"))
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local RarityConfig = require(ServerStorage:WaitForChild("RarityConfig"))
 local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
@@ -480,6 +481,10 @@ local function adoptCat(player, cat)
 	local isNew = _G.PlayerData.AddDiscovery(player, "Cats", cat.species)
 	if isNew and _G.AchievementCheck then
 		_G.AchievementCheck.Snapshot(player, "uniqueCatsDiscovered", _G.PlayerData.GetDiscoveryCount(player, "Cats"))
+	end
+	-- Garden exp for a new friend, by rarity, with a lump for a first of its kind
+	if _G.AddGardenExp then
+		_G.AddGardenExp(player, ExpConfig.ForBefriend(cat.rarity) + (isNew and ExpConfig.Discovery or 0), "befriend")
 	end
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "BefriendCat", 1, {})
