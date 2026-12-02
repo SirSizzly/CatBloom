@@ -81,12 +81,17 @@ DailyGardenConfig.PatchRadius = 1.9
 -- ground: the south pavement runs from z -12 to z -8 at y 0.25, the street
 -- itself starts at z -7, and the grass behind starts at z -13. Juniper and his
 -- cart take x -15.7 to -10.7 of it, so the cat is put a few studs along at
--- x -7.5, which is clear of him and still the same spot a player walks to.
+-- x -6, which is clear of him and still the same spot a player walks to.
+--
+-- Six rather than seven and a half, which was the first number: at seven and a
+-- half the cat could get within about half a stud of Juniper's elbow at the
+-- near end of its patch, which read as crowding him. At six the closest it
+-- gets is a little over two studs, and the pavement is clear out to x 6.
 --
 -- The reach is how far it may pad along the pavement and across it. Across is
 -- the short one on purpose: 1.3 keeps every step of it on the flagstones
 -- rather than out into the road.
-DailyGardenConfig.StreetCatSpot = Vector3.new(-7.5, 1.7, -10.2)
+DailyGardenConfig.StreetCatSpot = Vector3.new(-6, 1.7, -10.2)
 DailyGardenConfig.StreetCatReach = Vector3.new(2.4, 0, 1.3)
 
 ------------------------------------------------------------------------
