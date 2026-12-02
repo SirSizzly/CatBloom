@@ -27,41 +27,70 @@ local SUBSTITUTES = {
 -- Flatten what was typed down to bare letters: fold the case, swap the usual
 -- stand in characters back, drop everything that is not a letter, and squash a
 -- run of the same letter to one. "N 1 g g 3 rrr" and "nigger" come out alike.
+--
+-- The run is squashed a character at a time rather than with a pattern, because
+-- Luau's string.gsub has no back references: "(.)%1+" quietly matches nothing
+-- and leaves every repeat in place, which is a screen that passes everything.
 local function flatten(text)
-	local lowered = string.lower(text)
-	local swapped = {}
-	for i = 1, #lowered do
-		local ch = string.sub(lowered, i, i)
-		table.insert(swapped, SUBSTITUTES[ch] or ch)
+	local out = {}
+	local last = nil
+	for i = 1, #text do
+		local ch = string.lower(string.sub(text, i, i))
+		ch = SUBSTITUTES[ch] or ch
+		if ch >= "a" and ch <= "z" and ch ~= last then
+			table.insert(out, ch)
+			last = ch
+		elseif ch >= "a" and ch <= "z" then
+			-- same letter again, so it is dropped, but it is still the last one
+			last = ch
+		end
 	end
-	local letters = string.gsub(table.concat(swapped), "[^a-z]", "")
-	local squashed = string.gsub(letters, "(.)%1+", "%1")
-	return squashed
+	return table.concat(out)
 end
 
 -- Roots that are offensive wherever they turn up, because no name anybody
--- wants contains one. Written here as they come out of flatten, so a word with
--- a doubled letter loses it: "fagott" is covered by "fagot".
+-- wants contains one. Written as the plain word and flattened below, so an
+-- entry can never fall out of step with the flattener.
 local BANNED_ANYWHERE = {
-	"niger", "nigor", "nigra", "negro", "kike", "wetback", "chink", "gook",
-	"tranie", "trany", "fagot", "faget", "retard", "mongloid",
-	"fuck", "shit", "bich", "whore", "slut", "rapist", "molest", "incest",
-	"penis", "vagina", "pussy", "boner", "titty",
+	"nigger", "nigga", "nigra", "negro", "kike", "wetback", "chink", "gook",
+	"tranny", "trannie", "faggot", "fagget", "retard", "mongoloid",
+	"fuck", "shit", "bitch", "whore", "slut", "rapist", "molest", "incest",
+	"penis", "vagina", "pussy", "boner", "titty", "asshole",
 	"nazi", "hitler", "kkk", "klansman", "pedo", "pedophile",
-	"killurself", "kysef",
+	"killyourself", "kysself",
 }
 
 -- Words that are a problem on their own but sit inside perfectly good names.
 -- Checked against each word of the name rather than the whole of it, so Spice,
 -- Cumulus, Janus, Grape and Dickens all come through and Spic, Cum, Anus, Rape
 -- and Dick do not.
+--
+-- One slur is deliberately not here: the one that collapses to "con" once the
+-- doubled letter goes, because it would block a cat called Maine Coon, which in
+-- a game about cats is a name somebody will reasonably want. Roblox's filter
+-- takes that one, which is the sort of call it exists to make.
 local BANNED_ALONE = {
-	"as", "hel", "damn", "crap", "piss", "jiz", "jizm",
+	"ass", "hell", "damn", "crap", "piss", "jizz",
 	"sex", "sexy", "hoe", "thot", "simp",
-	"coon", "jap", "paki", "gyp", "wog", "spic", "dyke",
+	"jap", "paki", "gyp", "wog", "spic", "dyke", "fag",
 	"cum", "anus", "anal", "cunt", "cock", "dick", "tits",
 	"rape", "kys", "suicide",
 }
+
+-- Flatten both lists the same way the input is flattened. Written out once at
+-- load rather than on every check.
+local function flattenList(words)
+	local flat = {}
+	for _, word in ipairs(words) do
+		local f = flatten(word)
+		if f ~= "" then
+			flat[#flat + 1] = f
+		end
+	end
+	return flat
+end
+BANNED_ANYWHERE = flattenList(BANNED_ANYWHERE)
+BANNED_ALONE = flattenList(BANNED_ALONE)
 
 -- Checks a name. Returns nil when it is fine, or a reason to show the player.
 -- The reason never repeats what they typed and never says which word tripped
