@@ -33,15 +33,17 @@ local SIT_CHANCE = 0.35
 --   settle: seconds it stays there, so a bed holds a cat far longer than a bowl
 --   pose:   how it sits once it arrives
 --   room:   how many cats the piece takes at once
---   lift:   how far off the ground the cat ends up, so one on a tower is up
---           on the top platform and one in a bed is down on the grass
+--   rise:   how far up the piece the cat ends up, as a share of its height, so
+--           1 is standing on top of it and 0 is on the grass beside it. A share
+--           rather than a number of studs, because the renderer scales every
+--           mesh to its own footprint and a fixed height would float or sink.
 local COMFORTS = {
-	cat_bed =         { settle = 26, pose = "sleep",  room = 1, lift = 0.2 },
-	window_perch =    { settle = 22, pose = "sleep",  room = 1, lift = 1.5 },
-	cat_tower =       { settle = 20, pose = "sit",    room = 2, lift = 2.2 },
-	yarn_basket =     { settle = 11, pose = "crouch", room = 1, lift = 0.2 },
-	cat_bowl =        { settle = 8,  pose = "crouch", room = 2, lift = 0 },
-	scratching_post = { settle = 7,  pose = "stand",  room = 1, lift = 0 },
+	cat_bed =         { settle = 26, pose = "sleep",  room = 1, rise = 0.5 },
+	window_perch =    { settle = 22, pose = "sleep",  room = 1, rise = 1 },
+	cat_tower =       { settle = 20, pose = "sit",    room = 2, rise = 1 },
+	yarn_basket =     { settle = 11, pose = "crouch", room = 1, rise = 0.5 },
+	cat_bowl =        { settle = 8,  pose = "crouch", room = 2, rise = 0 },
+	scratching_post = { settle = 7,  pose = "stand",  room = 1, rise = 0 },
 }
 local COMFORT_CHANCE = 0.45 -- How often a cat heads for a comfort over the grass
 local DECOR_FOLDER = "Decorations"
@@ -240,7 +242,7 @@ local function freeComfort(lot)
 	local nudge = pick.plan.room > 1 and 0.9 or 0.25
 	local spot = Vector3.new(
 		centre.X + (math.random() * 2 - 1) * nudge,
-		footing + 1.45 + (pick.plan.lift or 0),
+		footing + 1.45 + size.Y * (pick.plan.rise or 0),
 		centre.Z + (math.random() * 2 - 1) * nudge
 	)
 	comfortTaken[pick.model] = (comfortTaken[pick.model] or 0) + 1
