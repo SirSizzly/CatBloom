@@ -105,14 +105,23 @@ shade.BackgroundTransparency = 0.45
 shade.BorderSizePixel = 0
 shade.Parent = gui
 
--- Fixed pixels rather than a scale, for two reasons. ThemeController treats
--- any large top level Frame as a menu panel and caps it at the viewport height
--- less 190, which on a phone left under 200 pixels of card and pushed the
--- flower, the line under it and the whole list off the bottom. And a scale
--- cannot keep a 38 pixel row readable across a phone and a desktop. The card
--- is also in ThemeController's SKIP_PANEL, which is the belt to this brace.
-local CARD_WIDTH = 460
-local CARD_HEIGHT = 520
+-- Fixed pixels rather than a scale, and short rather than tall.
+--
+-- ThemeController treats any large top level Frame as a menu panel and caps it
+-- at the viewport height less 190, which on a phone left under 200 pixels of
+-- card. The card is in SKIP_PANEL now, which is the belt to that brace.
+--
+-- The height is the part that matters. An iPhone 7 in landscape is 374 tall,
+-- so anything over about 350 forces the whole card to scale down, and a 44
+-- pixel touch target scales down with it. At 600 by 340 the card draws at
+-- full size on a landscape phone and the Close button stays 44 pixels, which
+-- is the same trick the merchant card uses.
+--
+-- Being short means being wide, so the flower stands in a column of its own on
+-- the left and the night's news scrolls on the right.
+local CARD_WIDTH = 600
+local CARD_HEIGHT = 340
+local LEFT_COLUMN = 196
 
 local card = Instance.new("Frame")
 card.Name = "WelcomeCard"
@@ -124,9 +133,9 @@ card.BorderSizePixel = 0
 card.Parent = gui
 corner(card, 20)
 
--- Shrinks the whole card evenly on a small screen. Measured against the
--- ScreenGui rather than the camera, because a ScreenGui reports its own
--- usable height and the camera does not know about the top inset.
+-- Shrinks the whole card evenly on a screen too small for it. Measured against
+-- the ScreenGui rather than the camera, because the camera does not know about
+-- the top inset.
 local cardScale = Instance.new("UIScale")
 cardScale.Name = "WelcomeScale"
 cardScale.Parent = card
@@ -146,57 +155,60 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
 
 local banner = Instance.new("TextLabel")
 banner.BackgroundTransparency = 1
-banner.Position = UDim2.new(0, 0, 0, 14)
-banner.Size = UDim2.new(1, 0, 0, 32)
+banner.Position = UDim2.new(0, 0, 0, 12)
+banner.Size = UDim2.new(1, 0, 0, 28)
 banner.Font = Enum.Font.FredokaOne
-banner.TextSize = 28
+banner.TextSize = 24
 banner.TextColor3 = TEXT
 banner.Text = "Welcome back"
 banner.Parent = card
 
 local awayLabel = Instance.new("TextLabel")
 awayLabel.BackgroundTransparency = 1
-awayLabel.Position = UDim2.new(0, 0, 0, 46)
-awayLabel.Size = UDim2.new(1, 0, 0, 18)
+awayLabel.Position = UDim2.new(0, 0, 0, 40)
+awayLabel.Size = UDim2.new(1, 0, 0, 16)
 awayLabel.Font = Enum.Font.Gotham
-awayLabel.TextSize = 13
+awayLabel.TextSize = 12
 awayLabel.TextColor3 = SOFT_TEXT
 awayLabel.Text = ""
 awayLabel.Parent = card
 
--- The flower worth seeing, turning
+-- Left column: the flower worth seeing, turning
 local hero = Instance.new("Frame")
 hero.Name = "Hero"
-hero.AnchorPoint = Vector2.new(0.5, 0)
-hero.Position = UDim2.new(0.5, 0, 0, 68)
-hero.Size = UDim2.new(0, 96, 0, 96)
+hero.Position = UDim2.new(0, 42, 0, 64)
+hero.Size = UDim2.new(0, 112, 0, 112)
 hero.BackgroundTransparency = 1
 hero.Parent = card
 
 local heroName = Instance.new("TextLabel")
 heroName.BackgroundTransparency = 1
-heroName.Position = UDim2.new(0, 16, 0, 168)
-heroName.Size = UDim2.new(1, -32, 0, 24)
+heroName.Position = UDim2.new(0, 10, 0, 180)
+heroName.Size = UDim2.new(0, LEFT_COLUMN - 20, 0, 24)
 heroName.Font = Enum.Font.FredokaOne
-heroName.TextSize = 20
+heroName.TextSize = 19
 heroName.TextColor3 = TEXT
+heroName.TextWrapped = true
 heroName.Text = ""
 heroName.Parent = card
 
 local bloomLabel = Instance.new("TextLabel")
 bloomLabel.BackgroundTransparency = 1
-bloomLabel.Position = UDim2.new(0, 16, 0, 190)
-bloomLabel.Size = UDim2.new(1, -32, 0, 18)
+bloomLabel.Position = UDim2.new(0, 10, 0, 204)
+bloomLabel.Size = UDim2.new(0, LEFT_COLUMN - 20, 0, 34)
 bloomLabel.Font = Enum.Font.GothamBold
-bloomLabel.TextSize = 13
+bloomLabel.TextSize = 12
 bloomLabel.TextColor3 = SOFT_TEXT
+bloomLabel.TextWrapped = true
+bloomLabel.TextYAlignment = Enum.TextYAlignment.Top
 bloomLabel.Text = ""
 bloomLabel.Parent = card
 
+-- Right column: the night's news
 local list = Instance.new("ScrollingFrame")
 list.Name = "Lines"
-list.Position = UDim2.new(0, 16, 0, 214)
-list.Size = UDim2.new(1, -32, 1, -276)
+list.Position = UDim2.new(0, LEFT_COLUMN + 8, 0, 62)
+list.Size = UDim2.new(0, CARD_WIDTH - LEFT_COLUMN - 28, 0, CARD_HEIGHT - 62 - 58)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 3
@@ -211,8 +223,8 @@ listLayout.Parent = list
 local closeButton = Instance.new("TextButton")
 closeButton.Name = "CloseButton"
 closeButton.AnchorPoint = Vector2.new(0.5, 1)
-closeButton.Position = UDim2.new(0.5, 0, 1, -14)
-closeButton.Size = UDim2.new(0, 180, 0, 40)
+closeButton.Position = UDim2.new(0.5, 0, 1, -12)
+closeButton.Size = UDim2.new(0, 190, 0, 44)   -- 44 is the touch target, measured on an iPhone 7
 closeButton.BackgroundColor3 = GOLD
 closeButton.Font = Enum.Font.GothamBold
 closeButton.TextSize = 16
