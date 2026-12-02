@@ -198,6 +198,16 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 			end
 			createParticleEffect(parentPart.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 200, 200), 8)
 		end
+
+	elseif promptName == "StreetCatPrompt" then
+		-- The cat passing through, met out on the street instead of at home. The
+		-- pet itself is answered on the server off the prompt's own Triggered,
+		-- which already knows who pulled it, so there is nothing to send and
+		-- nothing a client could claim. All that is left here is the local polish.
+		if _G.CatBloomSound then
+			_G.CatBloomSound.Play("cat")
+		end
+		createParticleEffect(parentPart.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 200, 200), 8)
 	end
 end)
 

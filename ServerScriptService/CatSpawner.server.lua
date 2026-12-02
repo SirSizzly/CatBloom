@@ -501,36 +501,26 @@ local function adoptCat(player, cat)
 	end
 end
 
-InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
-	if type(catInstanceId) ~= "string" then
-		return
-	end
+------------------------------------------------------------------------
+-- One pet
+--
+-- The same pet whether the player reached the cat in their own garden or met
+-- it out on the street, because it is the same cat either way. Returns what
+-- happened so a caller can match the feedback to it: `petted` is false when a
+-- cooldown turned the pet away, and `adopted` is true on the one pet that won
+-- a visitor over.
+------------------------------------------------------------------------
 
+local function petCat(player, catInstance)
 	local userId = player.UserId
-	local gardenCats = playerGardenCats[userId]
-	if not gardenCats then
-		return
-	end
-
-	-- Find the cat
-	local catInstance = nil
-	for _, cat in ipairs(gardenCats) do
-		if cat.instanceId == catInstanceId then
-			catInstance = cat
-			break
-		end
-	end
-
-	if not catInstance then
-		return
-	end
+	local catInstanceId = catInstance.instanceId
 
 	-- Still a visitor: each pet builds trust until it decides to stay
 	if not catInstance.adopted then
 		lastInteractTimes[userId] = lastInteractTimes[userId] or {}
 		local last = lastInteractTimes[userId][catInstanceId] or 0
 		if os.clock() - last < PET_COOLDOWN then
-			return
+			return { petted = false, reason = "cooldown" }
 		end
 		lastInteractTimes[userId][catInstanceId] = os.clock()
 		catInstance.trust = catInstance.trust + 1
@@ -540,14 +530,16 @@ InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 			catInstance.trust = catInstance.trust + 1
 		end
 		catInstance.leaveAt = math.max(catInstance.leaveAt, os.time() + 30)
+		local wonOver = false
 		if catInstance.trust >= catInstance.trustNeeded then
 			adoptCat(player, catInstance)
 			lastInteractTimes[userId][catInstanceId] = 0
+			wonOver = true
 		end
 		if _G.OnCatUpdated then
 			_G.OnCatUpdated(player, catInstance)
 		end
-		return
+		return { petted = true, adopted = wonOver }
 	end
 
 	-- Check cooldown
@@ -556,7 +548,7 @@ InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 	end
 	local lastTime = lastInteractTimes[userId][catInstanceId] or 0
 	if os.time() - lastTime < INTERACT_COOLDOWN then
-		return
+		return { petted = false, reason = "cooldown" }
 	end
 	lastInteractTimes[userId][catInstanceId] = os.time()
 
@@ -604,7 +596,52 @@ InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 		maxFriendship = MAX_FRIENDSHIP,
 		reachedMax = reachedMax,
 	})
+	return { petted = true, adopted = false, friendship = catInstance.friendship }
+end
+
+InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
+	if type(catInstanceId) ~= "string" then
+		return
+	end
+	for _, cat in ipairs(playerGardenCats[player.UserId] or {}) do
+		if cat.instanceId == catInstanceId then
+			petCat(player, cat)
+			return
+		end
+	end
 end)
+
+------------------------------------------------------------------------
+-- Petting the day's cat out on the street
+--
+-- The cat passing through is also out exploring the village, and petting it
+-- there has to build the same trust as petting it at home, because it is the
+-- same cat. That is the whole point of putting it out there: a player who
+-- walks down the street gets on with winning it over instead of having to go
+-- back through their own gate.
+--
+-- The body on the street is one body shared by everyone in the server, so its
+-- prompt cannot carry a cat id: an id belonging to one player would be
+-- refused for every other player standing at it. The prompt sends nothing at
+-- all and the server looks up the caller's own passing cat, which is the
+-- honest way round anyway.
+--
+-- A player who already owns today's species never had a passing cat, so there
+-- is nothing to find and nothing to win. The street cat is still petted, it
+-- just pays in hearts and no more, which is what the caller does with this.
+------------------------------------------------------------------------
+
+_G.PetDailyCat = function(player)
+	if not player or not player.Parent then
+		return { petted = false, reason = "gone" }
+	end
+	for _, cat in ipairs(playerGardenCats[player.UserId] or {}) do
+		if cat.daily then
+			return petCat(player, cat)
+		end
+	end
+	return { petted = false, reason = "nothing to win" }
+end
 
 ------------------------------------------------------------------------
 -- Client requesting cat list

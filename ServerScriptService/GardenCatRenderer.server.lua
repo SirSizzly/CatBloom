@@ -177,10 +177,13 @@ local function randomSpot(player, lot)
 	return (base * CFrame.new(x, 1.45, z)).Position
 end
 
-local function wander(player, lot, model, root)
+-- `nextSpot` gives the place to walk to next and `alive` says whether there is
+-- still anybody to walk for. A garden cat walks for as long as its owner is in
+-- the server; the cat out on the street belongs to nobody and walks all day.
+local function wander(model, root, nextSpot, alive)
 	task.spawn(function()
-		while model.Parent and player.Parent do
-			local target = randomSpot(player, lot)
+		while model.Parent and alive() do
+			local target = nextSpot()
 			local from = root.Position
 			local flat = Vector3.new(target.X, from.Y, target.Z)
 			local distance = (flat - from).Magnitude
@@ -301,7 +304,11 @@ local function addCat(player, cat)
 
 	model.Parent = catFolder
 	catsByUser[player.UserId][cat.instanceId] = model
-	wander(player, lot, model, root)
+	wander(model, root, function()
+		return randomSpot(player, lot)
+	end, function()
+		return player.Parent ~= nil
+	end)
 end
 
 ------------------------------------------------------------------------
@@ -379,6 +386,165 @@ local function heartBurst(root, count, gold)
 		end)
 	end
 end
+
+------------------------------------------------------------------------
+-- The day's cat, out on the street
+--
+-- The street was dressed in December and then given one reason to walk down
+-- it, which is Juniper's cart, and he is only in town for twelve hours of the
+-- day. The cat passing through is in every garden every day, which is the
+-- other half of a reason to come out of the gate, except that it was sitting
+-- behind the gate rather than beyond it. So it is out here too.
+--
+-- One body, shared by everybody in the server, standing on the pavement a few
+-- studs along from the pitch. It is the same cat as the one at home and not a
+-- second one: petting it builds the same trust, through _G.PetDailyCat, which
+-- looks up the caller's own passing cat rather than trusting an id off the
+-- wire. So a player can win the cat over out here without ever going home,
+-- and a player who goes home finds the hearts already filled in.
+--
+-- Its name tag says nothing about trust, because trust belongs to one player
+-- and this body belongs to all of them. The hearts that float off it when it
+-- is petted are the feedback, and they are true for anybody watching.
+------------------------------------------------------------------------
+
+local STREET_PET_COOLDOWN = 1.5    -- Matches the trust cooldown in CatSpawner
+
+local streetCat = nil              -- The model, while one is standing
+local streetPetAt = {}             -- userId -> os.clock() of their last street pet
+
+local function clearStreetCat()
+	if streetCat then
+		streetCat:Destroy()
+		streetCat = nil
+	end
+end
+
+-- Hearts for whoever just petted it, on the street body rather than the one
+-- at home, because the street body is the one they are looking at
+local function streetReward(player, result, root)
+	if result and result.petted then
+		heartBurst(root, result.adopted and 6 or 3, result.adopted)
+	elseif result and result.reason == "nothing to win" then
+		-- Every player who already owns today's species. The cat likes being
+		-- petted all the same, it just has nothing left to give them.
+		heartBurst(root, 2, false)
+	end
+end
+
+-- `catData` is the CatDatabase entry for today's species, `spot` the centre of
+-- the patch of pavement it may roam, and `radius` how far along and across it
+-- may get. Called again at midnight with tomorrow's cat.
+local function placeStreetCat(catData, spot, radius)
+	clearStreetCat()
+	if type(catData) ~= "table" or not catData.id or typeof(spot) ~= "Vector3" then
+		return nil
+	end
+	local reach = typeof(radius) == "Vector3" and radius or Vector3.new(2.4, 0, 1.3)
+
+	local model = Instance.new("Model")
+	model.Name = "StreetCat_" .. tostring(catData.id)
+
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1.4, 1.2, 2.2)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.CFrame = CFrame.new(spot)
+	root.Parent = model
+	model.PrimaryPart = root
+
+	if not useMesh(model, root, catData.id) then
+		buildBody(model, root, catData.id)
+	end
+
+	local glowColor = RARITY_GLOW[catData.rarity]
+	if glowColor then
+		local glow = Instance.new("PointLight")
+		glow.Color = glowColor
+		glow.Range = 9
+		glow.Brightness = 0.9
+		glow.Parent = root
+	end
+
+	-- Its own prompt name. GardenInteraction leaves it alone apart from the
+	-- sound and the sparkle, because this one is answered on the server: a
+	-- ProximityPrompt's Triggered already says who pulled it, so there is no
+	-- id to send and nothing for a client to claim.
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "StreetCatPrompt"
+	prompt.ActionText = "Say hello"
+	prompt.ObjectText = catData.name or "Cat"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 7
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = root
+	prompt.Triggered:Connect(function(player)
+		if not player or not player.Parent then
+			return
+		end
+		local last = streetPetAt[player.UserId] or 0
+		if os.clock() - last < STREET_PET_COOLDOWN then
+			return
+		end
+		streetPetAt[player.UserId] = os.clock()
+		if not _G.PetDailyCat then
+			return
+		end
+		local ok, result = pcall(_G.PetDailyCat, player)
+		if ok then
+			streetReward(player, result, root)
+		end
+	end)
+
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.fromOffset(170, 44)
+	tag.StudsOffset = Vector3.new(0, 2.8, 0)
+	tag.MaxDistance = 40
+	tag.Parent = root
+	local text = Instance.new("TextLabel")
+	text.Name = "Label"
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	-- No hearts. They would be one player's count on a body everybody shares.
+	text.Text = (catData.name or "Cat") .. "\nout exploring"
+	text.TextColor3 = glowColor or Color3.new(1, 1, 1)
+	text.TextStrokeTransparency = 0.4
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.Parent = tag
+
+	for _, item in ipairs(model:GetDescendants()) do
+		if item:IsA("BasePart") then
+			item.Locked = true
+		end
+	end
+
+	model.Parent = catFolder
+	streetCat = model
+
+	-- Pads about on the pavement all day. Nobody owns it, so it keeps walking
+	-- for as long as it is standing there.
+	wander(model, root, function()
+		return spot + Vector3.new(
+			(math.random() * 2 - 1) * reach.X,
+			0,
+			(math.random() * 2 - 1) * reach.Z
+		)
+	end, function()
+		return streetCat == model
+	end)
+
+	return model
+end
+
+_G.PlaceStreetCat = placeStreetCat
+_G.ClearStreetCat = clearStreetCat
 
 ------------------------------------------------------------------------
 -- Hooks for CatSpawner

@@ -21,7 +21,9 @@
 --
 -- The cat passing through today is dealt from the same day number, in the
 -- same config module, but it is spawned by CatSpawner where visiting cats
--- already live. This script only reports it.
+-- already live. This script only reports it, and puts the one shared body of
+-- it out on the street so the street has something to walk to on the twelve
+-- hours of the day Juniper is not in town.
 --
 --   _G.GetDailyHarvestBonus(flowerId)   extra fraction a harvest pays today
 --   _G.GetDailyGardenState(player)      what the card and the pill draw
@@ -33,6 +35,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
+local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local PATCH_NAME = "WildflowerPatch"
@@ -390,6 +393,35 @@ for _, player in ipairs(Players:GetPlayers()) do
 	task.spawn(onPlayerAdded, player)
 end
 
+------------------------------------------------------------------------
+-- The same cat, out on the street
+--
+-- One body for the whole server, standing on the pavement along from the
+-- pitch. GardenCatRenderer builds it and answers its prompt; the only thing
+-- that belongs here is which species it is and when that changes, which is
+-- the one question this script already knows the answer to.
+--
+-- It is put out whether or not anybody owns the species, because the street
+-- belongs to everyone in the server and a body that came and went with one
+-- player's collection would blink in and out for everybody else. A player who
+-- has nothing left to win off it still gets to pet it.
+------------------------------------------------------------------------
+
+local function placeStreetCat()
+	if not _G.PlaceStreetCat then
+		return
+	end
+	local species = DailyGardenConfig.CatSpecies()
+	local catData = species and CatDatabase.GetById(species.id)
+	if not catData then
+		if _G.ClearStreetCat then
+			_G.ClearStreetCat()
+		end
+		return
+	end
+	_G.PlaceStreetCat(catData, DailyGardenConfig.StreetCatSpot, DailyGardenConfig.StreetCatReach)
+end
+
 -- Midnight comes round while people are still playing, and a new species with
 -- it. Checked once a minute rather than slept until, so a server that has
 -- been up for days still lands on the right day.
@@ -400,11 +432,26 @@ task.spawn(function()
 		local now = DailyGardenConfig.DayNumber()
 		if now ~= day then
 			day = now
+			pcall(placeStreetCat)
 			for _, player in ipairs(Players:GetPlayers()) do
 				refreshFor(player)
 				push(player)
 			end
 		end
+	end
+end)
+
+-- The renderer and the assets both load on their own schedule, so give them a
+-- moment rather than racing them on an empty server
+task.spawn(function()
+	local waited = 0
+	while waited < 20 and not _G.PlaceStreetCat do
+		task.wait(0.5)
+		waited = waited + 0.5
+	end
+	local ok, err = pcall(placeStreetCat)
+	if not ok then
+		warn("[DailyGarden] street cat: " .. tostring(err))
 	end
 end)
 

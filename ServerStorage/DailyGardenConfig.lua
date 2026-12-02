@@ -76,6 +76,19 @@ DailyGardenConfig.CatRarities = { Common = true, Uncommon = true }
 DailyGardenConfig.PatchCenter = Vector3.new(-16.4, 0, 3.6)
 DailyGardenConfig.PatchRadius = 1.9
 
+-- Where the same cat stands when it comes out of the garden and onto the
+-- street, in world space. MEASURED in Studio on December 2 by raying the
+-- ground: the south pavement runs from z -12 to z -8 at y 0.25, the street
+-- itself starts at z -7, and the grass behind starts at z -13. Juniper and his
+-- cart take x -15.7 to -10.7 of it, so the cat is put a few studs along at
+-- x -7.5, which is clear of him and still the same spot a player walks to.
+--
+-- The reach is how far it may pad along the pavement and across it. Across is
+-- the short one on purpose: 1.3 keeps every step of it on the flagstones
+-- rather than out into the road.
+DailyGardenConfig.StreetCatSpot = Vector3.new(-7.5, 1.7, -10.2)
+DailyGardenConfig.StreetCatReach = Vector3.new(2.4, 0, 1.3)
+
 ------------------------------------------------------------------------
 -- Which species today is
 ------------------------------------------------------------------------
