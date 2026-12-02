@@ -194,8 +194,26 @@ ClaimQuestRewardRemote.OnServerInvoke = function(player, questId, isWeekly)
 	if r.petals and r.petals > 0 then _G.PlayerData.AddCurrency(player, "petals", r.petals); granted.petals = r.petals end
 	if r.dewdrops and r.dewdrops > 0 then _G.PlayerData.AddCurrency(player, "dewdrops", r.dewdrops); granted.dewdrops = r.dewdrops end
 	if r.seeds then
-		for _, seedId in ipairs(r.seeds) do _G.PlayerData.AddItem(player, "seeds", seedId) end
-		granted.seeds = r.seeds
+		-- A reward such as "EpicSeedPack" becomes one random seed of that rarity
+		local given = {}
+		for _, seedId in ipairs(r.seeds) do
+			local rarity = string.match(seedId, "^(%a+)SeedPack$")
+			if rarity then
+				local FlowerDatabase = require(game:GetService("ServerStorage"):WaitForChild("FlowerDatabase"))
+				local pool = {}
+				for _, flower in ipairs(FlowerDatabase.GetByRarity(rarity)) do
+					if not flower.isVariant and not flower.plantConditions then
+						table.insert(pool, flower)
+					end
+				end
+				seedId = #pool > 0 and FlowerDatabase.GetSeedId(pool[math.random(1, #pool)].id) or nil
+			end
+			if seedId then
+				_G.PlayerData.AddItem(player, "seeds", seedId)
+				table.insert(given, seedId)
+			end
+		end
+		granted.seeds = given
 	end
 	if r.cosmetic then _G.PlayerData.AddItem(player, "cosmetics", r.cosmetic); granted.cosmetic = r.cosmetic end
 

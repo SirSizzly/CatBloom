@@ -324,7 +324,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Hybridize 5 flowers this week.",
 		targetCount = 5,
 		params = {},
-		reward = { petals = 5000, dewdrops = 40, seeds = { "MythicSeedPack" } },
+		reward = { petals = 5000, dewdrops = 40, seeds = { "EpicSeedPack" } },
 		weight = 5,
 	},
 	{
