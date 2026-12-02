@@ -845,6 +845,7 @@ end
 
 -- "More" menu: everything that used to be a loose button on the screen
 local moreItems = {
+	{ text = "📅  Daily gift", dock = "DailyGift" },
 	{ text = "🏆  Leaderboard", dock = "Leaderboard" },
 	{ text = "⭐  Achievements", dock = "Achievements" },
 	{ text = "🏛  Visit museums", dock = "VisitMuseums" },
@@ -855,16 +856,49 @@ local moreItems = {
 	{ text = "⚙  Settings", global = "ToggleSettings" },
 }
 
-local moreMenu = Instance.new("Frame")
+-- A scrolling list rather than a plain frame. At nine rows the menu is 372
+-- pixels tall, which runs off the top of a phone held in landscape, so it is
+-- capped to the room above the dock and scrolls if the rows do not fit.
+local moreMenu = Instance.new("ScrollingFrame")
 moreMenu.Name = "MoreMenu"
 moreMenu.AnchorPoint = Vector2.new(0.5, 1)
 moreMenu.Position = UDim2.new(0.5, 96, 1, -78)
 moreMenu.Size = UDim2.new(0, 190, 0, #moreItems * 40 + 12)
 moreMenu.BackgroundColor3 = COLORS.panel
 moreMenu.BackgroundTransparency = 0.04
+moreMenu.BorderSizePixel = 0
+moreMenu.CanvasSize = UDim2.new(0, 0, 0, 0)
+moreMenu.AutomaticCanvasSize = Enum.AutomaticSize.Y
+moreMenu.ScrollingDirection = Enum.ScrollingDirection.Y
+moreMenu.ScrollBarThickness = 3
+moreMenu.ScrollBarImageColor3 = COLORS.textSecondary
 moreMenu.Visible = false
 moreMenu.ZIndex = 20
 moreMenu.Parent = screenGui
+
+local function fitMoreMenu()
+	local camera = workspace.CurrentCamera
+	local viewHeight = camera and camera.ViewportSize.Y or 720
+	-- The menu sits 78 above the bottom edge, so this is the room left above it
+	local room = math.max(120, viewHeight - 78 - 16)
+	moreMenu.Size = UDim2.new(0, 190, 0, math.min(#moreItems * 40 + 12, room))
+end
+fitMoreMenu()
+task.spawn(function()
+	-- The camera is usually there already, but on a slow phone it is not
+	local camera = workspace.CurrentCamera
+	for _ = 1, 20 do
+		if camera then
+			break
+		end
+		task.wait(0.25)
+		camera = workspace.CurrentCamera
+	end
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitMoreMenu)
+		fitMoreMenu()
+	end
+end)
 
 local moreCorner = Instance.new("UICorner")
 moreCorner.CornerRadius = UDim.new(0, 14)

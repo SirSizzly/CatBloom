@@ -29,7 +29,14 @@ local SKIP = {
 }
 -- Panels that stay where their script puts them (the decorating tray sits to
 -- one side so the garden stays visible while placing things)
-local SKIP_PANEL = { DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true }
+-- GiftCard is a modal with its own shade, so it does not need the dock left
+-- visible behind it. Themed as a panel it would be capped at the viewport
+-- height less 190, which on a phone is under 200 pixels, and its row of seven
+-- boxes does not fit in that. It keeps its own size and stroke.
+local SKIP_PANEL = {
+	DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true,
+	GiftCard = true,
+}
 
 local BOLD_FONTS = {
 	[Enum.Font.GothamBold] = true, [Enum.Font.GothamBlack] = true, [Enum.Font.SourceSansBold] = true,

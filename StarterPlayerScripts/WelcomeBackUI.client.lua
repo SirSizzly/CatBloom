@@ -287,6 +287,13 @@ local function present(report)
 		end
 	end
 
+	-- Straight after the streak, because this is the one thing on the card
+	-- they can act on right now
+	if report.gift then
+		addLine(slot(), "\u{1F381}", "Day " .. report.gift.day
+			.. " gift is waiting: " .. (report.gift.text or "a gift"), GOLD)
+	end
+
 	-- Until offline income is retuned a night away can pay single digits.
 	-- Saying so out loud makes the garden look worse than saying nothing.
 	if (report.petals or 0) >= 5 then

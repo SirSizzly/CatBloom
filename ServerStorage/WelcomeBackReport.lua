@@ -5,6 +5,7 @@
 
 local ServerStorage = game:GetService("ServerStorage")
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local GiftCalendarConfig = require(ServerStorage:WaitForChild("GiftCalendarConfig"))
 
 local WelcomeBackReport = {}
 
@@ -89,6 +90,17 @@ function WelcomeBackReport.Streak(data)
 	return { count = streak.count, state = "broken" }
 end
 
+-- Whether today's gift is still sitting there, so the streak line on the card
+-- leads somewhere instead of just reporting a number. The calendar card opens
+-- itself a few seconds later, which is where they collect it.
+function WelcomeBackReport.Gift(data, now)
+	local state = GiftCalendarConfig.State(data, now)
+	if state.claimedToday then
+		return nil
+	end
+	return { day = state.waiting, text = state.rewardText }
+end
+
 -- The whole card, or nil when nothing happened worth opening one for.
 -- `offline` is the table PlayerDataManager leaves in data._offlineReport.
 function WelcomeBackReport.Build(data, offline, now)
@@ -123,6 +135,7 @@ function WelcomeBackReport.Build(data, offline, now)
 		bloomTotal = total,
 		streak = WelcomeBackReport.Streak(data),
 		level = data.garden and data.garden.level or 1,
+		gift = WelcomeBackReport.Gift(data, now),
 	}
 
 	if total == 0 and report.petals == 0 and #seeds == 0 and not report.streak then
