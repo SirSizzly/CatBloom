@@ -5,7 +5,7 @@
 --
 -- Every pedestal becomes a mahogany plinth with a dark stone top. Flowers,
 -- cats and seasonal pieces stand under glass cases. Butterflies hang in
--- framed specimen cases with a cream backing board.
+-- framed specimen cases lined with dark green felt.
 --
 -- Run it after BUILD_WORLD_STREET.lua. It restyles what is there and puts
 -- everything it adds in MuseumInterior.ConservatoryDetail, so it is safe to
@@ -38,7 +38,11 @@ local C = {
 	stone = Color3.fromRGB(42, 42, 48),
 	glass = Color3.fromRGB(206, 232, 236),
 	window = Color3.fromRGB(196, 228, 212),
-	board = Color3.fromRGB(244, 236, 220),
+	felt = Color3.fromRGB(34, 50, 44),
+	floorWood = Color3.fromRGB(104, 66, 44),
+	standWood = Color3.fromRGB(50, 30, 22),
+	standPanel = Color3.fromRGB(66, 40, 28),
+	maroon = Color3.fromRGB(74, 12, 26),
 	lamp = Color3.fromRGB(255, 206, 150),
 	clay = Color3.fromRGB(196, 124, 92),
 	leafA = Color3.fromRGB(64, 128, 78),
@@ -91,10 +95,12 @@ end
 ------------------------------------------------------------------------
 -- Room shell
 ------------------------------------------------------------------------
-restyle("Floor", C.mahoganyDark, Enum.Material.WoodPlanks)
-restyle("WingFloor", C.carpet, Enum.Material.Carpet)
-restyle("CenterAisle", C.carpetDeep, Enum.Material.Carpet)
-restyle("CrossAisle", C.carpetDeep, Enum.Material.Carpet)
+-- Warm wood planks across the whole room. The old wing floors are hidden so
+-- the planks show, and maroon carpet runs only along the walkways.
+restyle("Floor", C.floorWood, Enum.Material.WoodPlanks)
+restyle("WingFloor", C.floorWood, Enum.Material.WoodPlanks, { Transparency = 1 })
+restyle("CenterAisle", C.maroon, Enum.Material.Carpet)
+restyle("CrossAisle", C.maroon, Enum.Material.Carpet)
 for _, wallName in ipairs({ "WallNorth", "WallSouth", "WallWest", "WallEast" }) do
 	restyle(wallName, C.wall, Enum.Material.Concrete)
 end
@@ -116,14 +122,28 @@ local shell = Instance.new("Folder")
 shell.Name = "Shell"
 shell.Parent = detail
 
--- Brass edging around each carpet
+-- Maroon runners between the rows of stands in every wing, edged in brass
 for _, floor in ipairs(interior:GetDescendants()) do
 	if floor:IsA("BasePart") and floor.Name == "WingFloor" then
-		local sx, sz = floor.Size.X, floor.Size.Z
+		local sx = floor.Size.X
 		local base = floor.CFrame
+		for _, z in ipairs({ -16, -8, 0, 8, 16 }) do
+			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(0, 0, z), C.maroon, Enum.Material.Carpet)
+			for _, side in ipairs({ -1, 1 }) do
+				part(shell, "RunnerTrim", Vector3.new(sx - 2, 0.11, 0.14), base * CFrame.new(0, 0.01, z + side * 1.87), C.brass, Enum.Material.Metal)
+			end
+		end
+	end
+end
+for _, aisle in ipairs(interior:GetChildren()) do
+	if aisle:IsA("BasePart") and (aisle.Name == "CenterAisle" or aisle.Name == "CrossAisle") then
+		local alongX = aisle.Size.X > aisle.Size.Z
 		for _, side in ipairs({ -1, 1 }) do
-			part(shell, "CarpetTrim", Vector3.new(sx, 0.12, 0.35), base * CFrame.new(0, 0.03, side * (sz / 2 - 0.18)), C.brass, Enum.Material.Metal)
-			part(shell, "CarpetTrim", Vector3.new(0.35, 0.12, sz), base * CFrame.new(side * (sx / 2 - 0.18), 0.03, 0), C.brass, Enum.Material.Metal)
+			if alongX then
+				part(shell, "RunnerTrim", Vector3.new(aisle.Size.X, 0.11, 0.16), aisle.CFrame * CFrame.new(0, 0.01, side * (aisle.Size.Z / 2 - 0.08)), C.brass, Enum.Material.Metal)
+			else
+				part(shell, "RunnerTrim", Vector3.new(0.16, 0.11, aisle.Size.Z), aisle.CFrame * CFrame.new(side * (aisle.Size.X / 2 - 0.08), 0.01, 0), C.brass, Enum.Material.Metal)
+			end
 		end
 	end
 end
@@ -294,23 +314,31 @@ local pedestalCount = 0
 for _, pedestal in ipairs(interior:GetDescendants()) do
 	if pedestal:IsA("BasePart") and string.sub(pedestal.Name, 1, 9) == "Pedestal_" then
 		pedestalCount = pedestalCount + 1
+		-- A dark wood stand with visible grain and a raised panel on three sides
 		pedestal.Material = Enum.Material.Wood
-		pedestal.Color = C.mahogany
+		pedestal.Color = C.standWood
+		local half = pedestal.Size.X / 2
+		for _, face in ipairs({ CFrame.Angles(0, 0, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0) }) do
+			part(cases, "StandPanel", Vector3.new(2.2, 1.9, 0.12), pedestal.CFrame * face * CFrame.new(0, 0, -(half + 0.04)),
+				C.standPanel, Enum.Material.Wood)
+		end
+		part(cases, "StandCornice", Vector3.new(3.5, 0.3, 3.5), pedestal.CFrame * CFrame.new(0, pedestal.Size.Y / 2 - 0.15, 0),
+			C.standWood, Enum.Material.Wood)
 		local wingId = pedestal.Parent and pedestal.Parent.Name or ""
 		local top = CFrame.new(pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2, 0))
 		part(cases, "PlinthFoot", Vector3.new(3.4, 0.5, 3.4), CFrame.new(pedestal.Position - Vector3.new(0, pedestal.Size.Y / 2 - 0.25, 0)),
-			C.mahoganyDark, Enum.Material.Wood)
+			C.standWood, Enum.Material.Wood)
 		part(cases, "PlinthTop", Vector3.new(3.3, 0.3, 3.3), top * CFrame.new(0, 0.15, 0), C.stone, Enum.Material.Marble)
 		if wingId == "ButterflyConservatory" then
-			-- A framed specimen case: cream backing board, mahogany frame, glass front.
+			-- A framed specimen case: dark felt lining, dark wood frame, glass front.
 			-- The board stands at the back and the case opens toward the entrance (+Z).
 			pedestal:SetAttribute("CaseStyle", "specimen")
 			local centre = top * CFrame.new(0, 0.3 + 1.5, 0)
-			part(cases, "CaseBoard", Vector3.new(2.7, 2.7, 0.14), centre * CFrame.new(0, 0, -0.45), C.board, Enum.Material.SmoothPlastic)
-			part(cases, "CaseBack", Vector3.new(3, 3, 0.16), centre * CFrame.new(0, 0, -0.58), C.mahoganyDark, Enum.Material.Wood)
+			part(cases, "CaseBoard", Vector3.new(2.7, 2.7, 0.14), centre * CFrame.new(0, 0, -0.45), C.felt, Enum.Material.Fabric)
+			part(cases, "CaseBack", Vector3.new(3, 3, 0.16), centre * CFrame.new(0, 0, -0.58), C.standWood, Enum.Material.Wood)
 			for _, side in ipairs({ -1, 1 }) do
-				part(cases, "CaseFrame", Vector3.new(0.18, 3, 1.1), centre * CFrame.new(side * 1.41, 0, 0), C.mahogany, Enum.Material.Wood)
-				part(cases, "CaseFrame", Vector3.new(3, 0.18, 1.1), centre * CFrame.new(0, side * 1.41, 0), C.mahogany, Enum.Material.Wood)
+				part(cases, "CaseFrame", Vector3.new(0.18, 3, 1.1), centre * CFrame.new(side * 1.41, 0, 0), C.standWood, Enum.Material.Wood)
+				part(cases, "CaseFrame", Vector3.new(3, 0.18, 1.1), centre * CFrame.new(0, side * 1.41, 0), C.standWood, Enum.Material.Wood)
 			end
 			part(cases, "CaseGlass", Vector3.new(2.7, 2.7, 0.08), centre * CFrame.new(0, 0, 0.5), C.glass, Enum.Material.Glass, { Transparency = 0.82 })
 		else

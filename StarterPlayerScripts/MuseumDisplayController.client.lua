@@ -309,7 +309,8 @@ local function mountOnBoard(clone, top)
 	clone:ScaleTo(clone:GetScale() * scale)
 	clone:PivotTo(top * turn)
 	local boxCFrame = clone:GetBoundingBox()
-	local wanted = top.Position + Vector3.new(0, PLINTH_TOP + 1.5, -0.15)
+	-- Held a little proud of the felt so it casts depth, like a pinned specimen
+	local wanted = top.Position + Vector3.new(0, PLINTH_TOP + 1.5, -0.05)
 	clone:PivotTo(clone:GetPivot() + (wanted - boxCFrame.Position))
 end
 
@@ -360,8 +361,8 @@ local function showEmpty(pedestal, slot)
 	if pedestal:GetAttribute("CaseStyle") == "specimen" then
 		for _, side in ipairs({ -1, 1 }) do
 			local wing = simplePart(holder, Vector3.new(0.8, 1.1, 0.06), top * CFrame.new(side * 0.5, PLINTH_TOP + 1.5, -0.3) * CFrame.Angles(0, 0, math.rad(side * -12)),
-				Color3.fromRGB(60, 56, 62))
-			wing.Transparency = 0.5
+				Color3.fromRGB(150, 160, 152))
+			wing.Transparency = 0.6
 		end
 	else
 		local shadow = simplePart(holder, Vector3.new(1.3, 1.3, 1.3), top * CFrame.new(0, PLINTH_TOP + 1.1, 0), Color3.fromRGB(60, 56, 62), Enum.PartType.Ball)
