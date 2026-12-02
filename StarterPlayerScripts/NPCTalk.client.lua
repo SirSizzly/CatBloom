@@ -271,7 +271,7 @@ local function talkTo(model, talker)
 	-- The tutorial uses the same spot on screen, so let it finish first
 	local tutorial = playerGui:FindFirstChild("TutorialGui")
 	local tutorialBox = tutorial and tutorial:FindFirstChild("DialogueBox")
-	if tutorialBox and tutorialBox.Visible then
+	if tutorial and tutorial.Enabled and tutorialBox and tutorialBox.Visible then
 		return
 	end
 	talker.toldCats = false
