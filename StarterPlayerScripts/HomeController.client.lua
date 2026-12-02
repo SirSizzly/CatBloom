@@ -1566,20 +1566,78 @@ local function hookBed(interior)
 	updateBedPrompt()
 end
 
+-- The guest book on the lectern. The owner reads it, a guest signs it, and
+-- the prompt on each device says which. Like the bed, the shared model
+-- carries no prompt of its own.
+local bookPrompt = nil
+
+local function updateBookPrompt()
+	if not bookPrompt then
+		return
+	end
+	local inside = (player:GetAttribute("ViewingHomeOf") or 0)
+	if inside == 0 then
+		bookPrompt.Enabled = false
+		return
+	end
+	local owner = inside == player.UserId
+	bookPrompt.Enabled = true
+	bookPrompt.ActionText = owner and "Read" or "Sign"
+	bookPrompt.ObjectText = owner and "Your guest book" or "Guest book"
+end
+
+local function hookBook(interior)
+	local furniture = interior:WaitForChild("Furniture", 30)
+	local book = furniture and furniture:WaitForChild("GuestBook", 30)
+	local page = book and (book.PrimaryPart or book:FindFirstChild("GuestBookPage"))
+	if not page then
+		return
+	end
+	local function activate()
+		if (player:GetAttribute("ViewingHomeOf") or 0) ~= 0 and _G.CatBloomDock and _G.CatBloomDock.GuestBook then
+			_G.CatBloomDock.GuestBook()
+		end
+	end
+	bookPrompt = Instance.new("ProximityPrompt")
+	bookPrompt.Name = "GuestBookPrompt"
+	bookPrompt.ActionText = "Read"
+	bookPrompt.ObjectText = "Guest book"
+	bookPrompt.HoldDuration = 0
+	bookPrompt.MaxActivationDistance = 7
+	bookPrompt.RequiresLineOfSight = false
+	bookPrompt.Enabled = false
+	bookPrompt.Parent = page
+	bookPrompt.Triggered:Connect(activate)
+	local click = Instance.new("ClickDetector")
+	click.Name = "BookClick"
+	click.MaxActivationDistance = 24
+	click.Parent = page
+	click.MouseClick:Connect(function()
+		if bookPrompt.Enabled then
+			activate()
+		end
+	end)
+	updateBookPrompt()
+end
+
 task.spawn(function()
 	local world = Workspace:WaitForChild("CatBloomWorld", 60)
 	local interior = world and world:WaitForChild("HomeInterior", 60)
 	if interior then
 		hookPlans(interior)
 		hookBed(interior)
+		hookBook(interior)
 	end
 end)
 
--- The bed's prompt follows the home state: on for the owner, off for a guest
+-- The bed's prompt follows the home state: on for the owner, off for a guest.
+-- The book's follows who is inside.
 local baseRefresh = refresh
 refresh = function()
 	baseRefresh()
 	updateBedPrompt()
+	updateBookPrompt()
 end
+player:GetAttributeChangedSignal("ViewingHomeOf"):Connect(updateBookPrompt)
 
 refresh()

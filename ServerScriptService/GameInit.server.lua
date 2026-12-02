@@ -67,6 +67,8 @@ createRemoteFunction("EquipCompanionWear")   -- Put an owned item on or take it 
 createRemoteFunction("GetTitles")            -- Earned titles for the picker
 createRemoteFunction("SetTitle")             -- Wear a title over your name
 createRemoteFunction("GetNextGoals")         -- The nearest few things worth doing
+createRemoteFunction("GetGuestBook")         -- Who signed the book in the home you are in
+createRemoteFunction("SignGuestBook")        -- A guest signs it, once a day
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")

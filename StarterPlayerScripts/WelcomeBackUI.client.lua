@@ -385,6 +385,14 @@ local function present(report)
 			Color3.fromRGB(190, 160, 120))
 	end
 
+	-- Who called round. A name on the card is the warmest line it can carry.
+	if (report.newGuests or 0) > 0 then
+		addLine(slot(), "\u{1F43E}", report.newGuests == 1
+			and ((report.newGuestName or "Somebody") .. " signed your guest book")
+			or (report.newGuests .. " people signed your guest book"),
+			Color3.fromRGB(200, 170, 120))
+	end
+
 	-- What they ran out of time for. This is the line that sells a better team.
 	if (report.standingTotal or 0) > 0 then
 		local what = report.standing and report.standing[1]

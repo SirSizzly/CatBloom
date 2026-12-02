@@ -127,6 +127,13 @@ function WelcomeBackReport.Build(data, offline, now)
 	local dayChanged = DailyGardenConfig.DayNumber(offline.lastOnline or now)
 		< DailyGardenConfig.DayNumber(now)
 
+	-- Who signed the guest book while they were away. GuestBook owns the
+	-- list; a test with no server gets zero.
+	local newGuests, newGuestName = 0, nil
+	if _G.GuestBookSince then
+		newGuests, newGuestName = _G.GuestBookSince(data, offline.lastOnline or now)
+	end
+
 	local report = {
 		dayChanged = dayChanged,
 		today = WelcomeBackReport.Today(data, now),
@@ -148,6 +155,9 @@ function WelcomeBackReport.Build(data, offline, now)
 		-- What they ran out of time for
 		standing = standing,
 		standingTotal = standingTotal,
+		-- Who signed the guest book while they were away
+		newGuests = newGuests,
+		newGuestName = newGuestName,
 		streak = WelcomeBackReport.Streak(data),
 		level = data.garden and data.garden.level or 1,
 		gift = WelcomeBackReport.Gift(data, now),

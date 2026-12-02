@@ -419,6 +419,38 @@ sideboard(facing(10.2, -12.5, "south"), 5, 4)
 plant(15, 11, 1)
 plant(-15, 11, 1)
 
+-- The guest book, on a lectern between the home plans and the garden door,
+-- where a visitor passes it on the way in. It carries no prompt here: the
+-- shared interior belongs to everybody inside, so the owner's device makes a
+-- "Read" prompt and a visitor's device a "Sign" prompt, the way the bed does.
+-- GuestBook on the server keeps the signatures.
+do
+	local at = facing(-4.8, 11.4, "north")
+	local book = Instance.new("Model")
+	book.Name = "GuestBook"
+	book:SetAttribute("GuestBook", true)
+	book.Parent = furniture
+	part(book, "LecternPost", Vector3.new(0.5, 2.6, 0.5), at * CFrame.new(0, 1.3, 0), C.woodDark, Enum.Material.Wood, SOLID)
+	disc(book, "LecternFoot", 1.6, 0.2, at * CFrame.new(0, 0.1, 0), C.woodDark, Enum.Material.Wood, SOLID)
+	-- The slanted top, leaning toward the room
+	local top = part(book, "LecternTop", Vector3.new(2.2, 0.16, 1.7), at * CFrame.new(0, 2.75, -0.1) * CFrame.Angles(math.rad(-22), 0, 0), C.wood, Enum.Material.Wood, SOLID)
+	top.CastShadow = true
+	part(book, "LecternLip", Vector3.new(2.2, 0.22, 0.14), at * CFrame.new(0, 2.45, -0.88) * CFrame.Angles(math.rad(-22), 0, 0), C.woodDark, Enum.Material.Wood)
+	-- An open book: two pages and a spine
+	local page = part(book, "GuestBookPage", Vector3.new(1.9, 0.12, 1.36), at * CFrame.new(0, 2.89, -0.08) * CFrame.Angles(math.rad(-22), 0, 0), C.paper, Enum.Material.SmoothPlastic, { CanQuery = true })
+	book.PrimaryPart = page
+	part(book, "GuestBookSpine", Vector3.new(0.08, 0.16, 1.36), at * CFrame.new(0, 2.9, -0.08) * CFrame.Angles(math.rad(-22), 0, 0), C.woodDark, Enum.Material.Fabric)
+	-- Lines of writing, as thin dark strips
+	for _, x in ipairs({ -0.5, 0.5 }) do
+		for row = 1, 4 do
+			part(book, "GuestBookLine", Vector3.new(0.6, 0.02, 0.05), at * CFrame.new(x, 2.96, -0.08) * CFrame.Angles(math.rad(-22), 0, 0) * CFrame.new(0, 0, -0.45 + row * 0.22), Color3.fromRGB(140, 120, 110), Enum.Material.SmoothPlastic)
+		end
+	end
+	-- A quill in a pot on the lip
+	part(book, "InkPot", Vector3.new(0.3, 0.3, 0.3), at * CFrame.new(0.95, 2.62, -0.6), C.woodDark, Enum.Material.Glass)
+	part(book, "Quill", Vector3.new(0.06, 1.0, 0.18), at * CFrame.new(0.95, 3.1, -0.6) * CFrame.Angles(math.rad(10), 0, math.rad(-20)), C.cream, Enum.Material.SmoothPlastic)
+end
+
 -- South wall: the way out, the museum door and the home plans board
 wallDoor(facing(0, 12.5, "north"), C.lavender, "Garden", "HomeExit", "Go outside", "Your garden")
 wallDoor(facing(10, 12.5, "north"), C.sage, "Museum", "HomeToMuseum", "Go inside", "Museum")
