@@ -59,6 +59,12 @@ CatHarvestConfig.LuckWhileWorking = {
 	Mythic = 2.2,
 }
 
+-- The same ceilings the live bonuses use, from CatSpawner's BONUS_CAPS. The
+-- cap is applied after the working multiplier, so a night shift can reach the
+-- ceiling that standing in the garden cannot, but never go past it. Without
+-- this a Mythic team would pick a second bloom two times in three.
+CatHarvestConfig.ChanceCap = 0.35
+
 -- A cat with no rarity on it is treated as the slowest and least lucky
 local DEFAULT_MINUTES = 180
 local DEFAULT_LUCK = 1
@@ -140,11 +146,12 @@ function CatHarvestConfig.Capacity(workers, secondsAway)
 	end
 
 	local luck = total > 0 and (luckSum / total) or 1
+	local cap = CatHarvestConfig.ChanceCap
 	return {
 		flowers = math.floor(total),
 		luck = luck,
-		harvestChance = harvestSum * luck,
-		seedChance = seedSum * luck,
+		harvestChance = math.min(harvestSum * luck, cap),
+		seedChance = math.min(seedSum * luck, cap),
 	}
 end
 
