@@ -270,6 +270,38 @@ function MerchantConfig.Stock(day)
 end
 
 ------------------------------------------------------------------------
+-- What the signpost says he is bringing
+------------------------------------------------------------------------
+
+-- A closed cart used to say only when he was back, which tells a player when
+-- to come and nothing about whether it is worth coming. The stock is dealt a
+-- day ahead from the day number, so it costs nothing to say what is on it, and
+-- a player who reads "Rare seed" four hours before he opens has four hours to
+-- go and earn the Petals for it. That is the whole point of it.
+--
+-- Rarities and not names, on purpose. A name would hand over a hybrid a player
+-- has not discovered yet, and hybridization is the deepest system in the game.
+-- A rarity is enough to plan around and gives nothing away.
+--
+-- Both rounds of a day carry the same three things, so between the morning and
+-- the afternoon round this reads back what he had this morning, which is true.
+local KIND_WORDS = { seed = "seed", decoration = "decoration" }
+
+function MerchantConfig.StockLine(day)
+	local parts = {}
+	for _, offer in ipairs(MerchantConfig.Stock(day)) do
+		local word = KIND_WORDS[offer.kind]
+		if word then
+			table.insert(parts, tostring(offer.rarity) .. " " .. word)
+		end
+	end
+	if #parts == 0 then
+		return nil
+	end
+	return table.concat(parts, ", ")
+end
+
+------------------------------------------------------------------------
 -- Reading the save
 ------------------------------------------------------------------------
 

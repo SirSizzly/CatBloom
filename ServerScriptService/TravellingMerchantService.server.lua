@@ -352,14 +352,16 @@ local function buildSign(parent, base)
 	-- Turned to face the street. Everything else on this pitch is built facing
 	-- +Z, but a SurfaceGui's Front face is the part's own -Z, so a board left
 	-- the same way round as the cart shows its blank back to the pavement.
-	local board = part(sign, "Board", Vector3.new(4.4, 1.6, 0.22),
-		base * CFrame.new(0, 4.2, 0.05) * CFrame.Angles(0, math.pi, 0), WOOD, Enum.Material.WoodPlanks)
+	-- Six studs across and two and a bit tall, because it now carries three
+	-- lines rather than two and the third is the longest of them
+	local board = part(sign, "Board", Vector3.new(6, 2.2, 0.22),
+		base * CFrame.new(0, 4.4, 0.05) * CFrame.Angles(0, math.pi, 0), WOOD, Enum.Material.WoodPlanks)
 	part(sign, "Base", Vector3.new(1.6, 0.4, 1.6), base * CFrame.new(0, 0.2, 0), Color3.fromRGB(176, 170, 160), Enum.Material.Cobblestone)
 
 	local label = Instance.new("SurfaceGui")
 	label.Name = "Notice"
 	label.Face = Enum.NormalId.Front
-	label.CanvasSize = Vector2.new(260, 100)
+	label.CanvasSize = Vector2.new(400, 160)
 	label.Parent = board
 	local text = Instance.new("TextLabel")
 	text.Name = "Text"
@@ -450,6 +452,12 @@ end
 -- an exact minute would be unreadable and is not worth the DataModel writes.
 -- The hours are rounded rather than floored: five hours short of a minute is
 -- "back in 5 hours", not "back in 4", which would send somebody out too early.
+--
+-- The third line is what he is bringing, by rarity. A shut cart that says only
+-- when it opens tells a player when to come back and nothing about whether it
+-- is worth coming back, and the stock is dealt a day ahead anyway, so saying it
+-- costs nothing and gives somebody four hours to go and earn the Petals for a
+-- Rare seed. Rarities and not names, so no undiscovered hybrid is handed over.
 function refreshSign()
 	local folder = pitchFolder()
 	local sign = folder:FindFirstChild("Sign")
@@ -460,12 +468,19 @@ function refreshSign()
 	end
 	local visit = MerchantConfig.Visit()
 	local away = math.max(0, visit.opensAt - os.time())
+	local when
 	if away < 3600 then
-		text.Text = MerchantConfig.Name .. "\nback within the hour"
+		when = "back within the hour"
 	else
 		local hours = math.floor(away / 3600 + 0.5)
-		text.Text = MerchantConfig.Name .. "\nback in " .. hours .. (hours == 1 and " hour" or " hours")
+		when = "back in " .. hours .. (hours == 1 and " hour" or " hours")
 	end
+	local ok, bringing = pcall(MerchantConfig.StockLine, visit.day)
+	local lines = { MerchantConfig.Name, when }
+	if ok and bringing then
+		table.insert(lines, "bringing " .. bringing)
+	end
+	text.Text = table.concat(lines, "\n")
 end
 
 local function tick()
