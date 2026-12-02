@@ -394,8 +394,8 @@ local function updateMood()
 	-- 1 at midday, 0 in the middle of the night
 	local hour = Lighting.ClockTime
 	local daylight = math.clamp(1 - math.abs(hour - 12.5) / 7.5, 0, 1)
-	mood.Brightness = -0.04 - 0.18 * daylight
-	mood.Contrast = 0.08 + 0.12 * daylight
+	mood.Brightness = -0.04 - 0.09 * daylight
+	mood.Contrast = 0.06 + 0.06 * daylight
 	mood.Saturation = -0.06
 end
 

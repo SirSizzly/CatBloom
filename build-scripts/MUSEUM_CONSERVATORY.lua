@@ -27,22 +27,22 @@ local iw, ih, id = I.Size.X, I.Size.Y, I.Size.Z
 local FLOOR_Y = 1
 
 local C = {
-	mahogany = Color3.fromRGB(78, 38, 28),
+	mahogany = Color3.fromRGB(66, 34, 26),
 	mahoganyDark = Color3.fromRGB(52, 26, 20),
 	mahoganyLight = Color3.fromRGB(110, 54, 40),
 	carpet = Color3.fromRGB(84, 10, 18),
 	carpetDeep = Color3.fromRGB(60, 7, 13),
-	wall = Color3.fromRGB(70, 72, 80),
+	wall = Color3.fromRGB(72, 74, 82),
 	wallDeep = Color3.fromRGB(54, 56, 64),
 	brass = Color3.fromRGB(182, 146, 86),
 	stone = Color3.fromRGB(42, 42, 48),
 	glass = Color3.fromRGB(206, 232, 236),
 	window = Color3.fromRGB(196, 228, 212),
-	felt = Color3.fromRGB(34, 50, 44),
-	floorWood = Color3.fromRGB(104, 66, 44),
-	standWood = Color3.fromRGB(50, 30, 22),
-	standPanel = Color3.fromRGB(66, 40, 28),
-	maroon = Color3.fromRGB(74, 12, 26),
+	felt = Color3.fromRGB(30, 48, 42),
+	floorWood = Color3.fromRGB(96, 62, 42),
+	standWood = Color3.fromRGB(62, 36, 26),
+	standPanel = Color3.fromRGB(78, 46, 32),
+	maroon = Color3.fromRGB(128, 20, 42),   -- Fabric draws dark, so this reads as deep maroon
 	lamp = Color3.fromRGB(255, 206, 150),
 	clay = Color3.fromRGB(196, 124, 92),
 	leafA = Color3.fromRGB(64, 128, 78),
@@ -99,8 +99,8 @@ end
 -- the planks show, and maroon carpet runs only along the walkways.
 restyle("Floor", C.floorWood, Enum.Material.WoodPlanks)
 restyle("WingFloor", C.floorWood, Enum.Material.WoodPlanks, { Transparency = 1 })
-restyle("CenterAisle", C.maroon, Enum.Material.Carpet)
-restyle("CrossAisle", C.maroon, Enum.Material.Carpet)
+restyle("CenterAisle", C.maroon, Enum.Material.Fabric)
+restyle("CrossAisle", C.maroon, Enum.Material.Fabric)
 for _, wallName in ipairs({ "WallNorth", "WallSouth", "WallWest", "WallEast" }) do
 	restyle(wallName, C.wall, Enum.Material.Concrete)
 end
@@ -128,7 +128,7 @@ for _, floor in ipairs(interior:GetDescendants()) do
 		local sx = floor.Size.X
 		local base = floor.CFrame
 		for _, z in ipairs({ -16, -8, 0, 8, 16 }) do
-			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(0, 0, z), C.maroon, Enum.Material.Carpet)
+			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(0, 0, z), C.maroon, Enum.Material.Fabric)
 			for _, side in ipairs({ -1, 1 }) do
 				part(shell, "RunnerTrim", Vector3.new(sx - 2, 0.11, 0.14), base * CFrame.new(0, 0.01, z + side * 1.87), C.brass, Enum.Material.Metal)
 			end
