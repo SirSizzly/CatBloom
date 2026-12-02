@@ -1,8 +1,8 @@
 -- LotGuide.client.lua (StarterPlayerScripts)
 -- Helps a player find their own garden on the street.
 --   * A small "Your garden" marker floats over their lot whenever they are away from it.
---   * On the first walk of a session a soft ribbon of light leads from the
---     player to their front gate. It fades for good once they arrive.
+--   * On the first walk of a session a trail of small glowing lights leads from
+--     the player to their front gate. It goes away for good once they arrive.
 -- Everything here is local, so nobody sees another player's marker.
 
 local Players = game:GetService("Players")
@@ -14,7 +14,9 @@ local player = Players.LocalPlayer
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local MARKER_HIDE_DISTANCE = 45   -- The marker hides when the player is this close
-local ARRIVE_DISTANCE = 16        -- The ribbon is no longer needed inside this range
+local ARRIVE_DISTANCE = 16        -- The trail is no longer needed inside this range
+local TRAIL_DOTS = 10             -- Lights in the trail
+local TRAIL_SPACING = 6           -- Studs between lights
 
 local worldFolder = Workspace:WaitForChild(WorldConfig.WorldFolderName, 30)
 local lotsFolder = worldFolder and worldFolder:WaitForChild("GardenLots", 30)
@@ -62,9 +64,6 @@ anchor.CanTouch = false
 anchor.CFrame = CFrame.new(gatePosition.X, 0.6, gatePosition.Z)
 anchor.Parent = Workspace
 
-local groundAttachment = Instance.new("Attachment")
-groundAttachment.Parent = anchor
-
 local marker = Instance.new("BillboardGui")
 marker.Name = "YourGardenMarker"
 marker.Size = UDim2.fromOffset(136, 34)
@@ -91,43 +90,34 @@ pillStroke.Color = Color3.fromRGB(190, 220, 170)
 pillStroke.Thickness = 2
 pillStroke.Parent = pill
 
-local beam = Instance.new("Beam")
-beam.Name = "LotGuideRibbon"
-beam.Attachment1 = groundAttachment
-beam.Width0 = 0.9
-beam.Width1 = 0.9
-beam.FaceCamera = true
-beam.Color = ColorSequence.new(Color3.fromRGB(255, 226, 150), Color3.fromRGB(255, 190, 210))
-beam.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.08, 0.45),
-	NumberSequenceKeypoint.new(0.9, 0.45),
-	NumberSequenceKeypoint.new(1, 1),
-})
-beam.LightEmission = 0.5
-beam.Segments = 1
-beam.Enabled = false
-beam.Parent = anchor
+local trail = Instance.new("Folder")
+trail.Name = "LotGuideTrail"
+trail.Parent = Workspace
+local dots = {}
+for index = 1, TRAIL_DOTS do
+	local dot = Instance.new("Part")
+	dot.Name = "TrailLight"
+	dot.Shape = Enum.PartType.Ball
+	dot.Size = Vector3.new(0.7, 0.7, 0.7)
+	dot.Material = Enum.Material.Neon
+	dot.Color = index % 2 == 0 and Color3.fromRGB(255, 190, 210) or Color3.fromRGB(255, 226, 150)
+	dot.Anchored = true
+	dot.CanCollide = false
+	dot.CanQuery = false
+	dot.CanTouch = false
+	dot.CastShadow = false
+	dot.Transparency = 1
+	dot.Parent = trail
+	dots[index] = dot
+end
 
 local arrived = false
-local feetAttachment = nil
 
-local function bindCharacter(character)
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if not root then
-		return
+local function hideTrail()
+	for _, dot in ipairs(dots) do
+		dot.Transparency = 1
 	end
-	feetAttachment = Instance.new("Attachment")
-	feetAttachment.Name = "LotGuideFeet"
-	feetAttachment.Position = Vector3.new(0, -2.4, 0)
-	feetAttachment.Parent = root
-	beam.Attachment0 = feetAttachment
 end
-
-if player.Character then
-	task.spawn(bindCharacter, player.Character)
-end
-player.CharacterAdded:Connect(bindCharacter)
 
 local elapsed = 0
 RunService.Heartbeat:Connect(function(dt)
@@ -140,17 +130,32 @@ RunService.Heartbeat:Connect(function(dt)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		marker.Enabled = false
-		beam.Enabled = false
+		hideTrail()
 		return
 	end
 	-- Inside a museum the garden is far away, so hide both
 	local viewing = player:GetAttribute("ViewingMuseumOf")
 	local inMuseum = type(viewing) == "number" and viewing ~= 0
-	local flat = Vector3.new(root.Position.X - gatePosition.X, 0, root.Position.Z - gatePosition.Z)
+	local flat = Vector3.new(gatePosition.X - root.Position.X, 0, gatePosition.Z - root.Position.Z)
 	local distance = flat.Magnitude
 	if distance <= ARRIVE_DISTANCE then
 		arrived = true
 	end
 	marker.Enabled = not inMuseum and distance > MARKER_HIDE_DISTANCE
-	beam.Enabled = not inMuseum and not arrived and feetAttachment ~= nil and distance > ARRIVE_DISTANCE
+	if inMuseum or arrived or distance <= ARRIVE_DISTANCE then
+		hideTrail()
+		return
+	end
+	-- Lights sit along the line to the gate, starting a few steps ahead of the player
+	local direction = flat.Unit
+	local groundY = root.Position.Y - 1.3
+	for index, dot in ipairs(dots) do
+		local along = 4 + (index - 1) * TRAIL_SPACING
+		if along < distance - 2 then
+			dot.Position = Vector3.new(root.Position.X, groundY, root.Position.Z) + direction * along
+			dot.Transparency = 0.15 + 0.06 * index
+		else
+			dot.Transparency = 1
+		end
+	end
 end)
