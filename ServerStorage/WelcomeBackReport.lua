@@ -8,6 +8,8 @@ local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local GiftCalendarConfig = require(ServerStorage:WaitForChild("GiftCalendarConfig"))
 local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 
+local CatHarvestConfig = require(ServerStorage:WaitForChild("CatHarvestConfig"))
+
 local WelcomeBackReport = {}
 
 -- Below this there is nothing worth interrupting the player for
@@ -17,36 +19,19 @@ local RARITY_RANK = {
 	Mythic = 6, Legendary = 5, Epic = 4, Rare = 3, Uncommon = 2, Common = 1,
 }
 
--- Mirrors FlowerGrowthEngine's growth maths. A plot's finish time is fixed the
--- moment it is planted and watered, so we can ask when it crossed the line
--- rather than only whether it is ready now.
-local function finishTime(plot, speedMult)
-	local flower = FlowerDatabase.GetById(plot.flowerId)
-	if not flower or not plot.plantedAt or not flower.growthTime then
-		return nil, nil
-	end
-	local growthTime = flower.growthTime / (speedMult or 1)
-	if plot.lastWatered and plot.lastWatered >= plot.plantedAt then
-		growthTime = growthTime * 0.75
-	end
-	return plot.plantedAt + growthTime, flower
-end
-
--- Every species that finished growing between the two times, rarest first
-function WelcomeBackReport.Blooms(data, since, now)
+-- Everything standing ready to pick right now, rarest first. Called after the
+-- cats have been through, so what it finds is what they could not reach.
+function WelcomeBackReport.ReadyNow(data, now)
 	local speedMult = 1
 	if data.rebirth and data.rebirth.multipliers then
 		speedMult = data.rebirth.multipliers.growthSpeed or 1
 	end
 
-	local seen = {}
-	local order = {}
-	local total = 0
-
+	local seen, order, total = {}, {}, 0
 	for _, plot in pairs(data.garden and data.garden.plots or {}) do
 		if plot.flowerId then
-			local ready, flower = finishTime(plot, speedMult)
-			if ready and flower and ready > since and ready <= now then
+			local ready, flower = CatHarvestConfig.FinishTime(plot, speedMult)
+			if ready and flower and ready <= (now or os.time()) then
 				total = total + 1
 				if not seen[plot.flowerId] then
 					seen[plot.flowerId] = { id = plot.flowerId, name = flower.name,
@@ -68,7 +53,6 @@ function WelcomeBackReport.Blooms(data, since, now)
 		end
 		return a.id < b.id
 	end)
-
 	return order, total
 end
 
@@ -131,19 +115,11 @@ function WelcomeBackReport.Build(data, offline, now)
 	end
 	now = now or os.time()
 
-	local blooms, total = WelcomeBackReport.Blooms(data, offline.lastOnline or now, now)
+	local harvest = offline.harvest
 
-	local seeds = {}
-	for seedId, count in pairs(offline.seedsGiven or {}) do
-		local flower = FlowerDatabase.GetById(FlowerDatabase.GetFlowerIdFromSeed(seedId))
-		table.insert(seeds, { id = seedId, name = flower and flower.name or seedId, count = count })
-	end
-	table.sort(seeds, function(a, b)
-		if a.count ~= b.count then
-			return a.count > b.count
-		end
-		return a.id < b.id
-	end)
+	-- Anything the cats could not get to is still standing, ready to pick.
+	-- Harvest has already emptied the plots it took, so this finds the rest.
+	local standing, standingTotal = WelcomeBackReport.ReadyNow(data, now)
 
 	-- Away over midnight means the garden genuinely changed overnight, which
 	-- is worth a card on a night when nothing else happened
@@ -154,17 +130,24 @@ function WelcomeBackReport.Build(data, offline, now)
 		dayChanged = dayChanged,
 		today = WelcomeBackReport.Today(data, now),
 		secondsAway = offline.secondsAway,
-		petals = offline.catPetalsEarned or 0,
-		catsWorking = offline.catsWorking or 0,
-		seeds = seeds,
-		blooms = blooms,
-		bloomTotal = total,
+		petals = harvest and harvest.petals or 0,
+		catsWorking = harvest and harvest.workers or 0,
+		picked = harvest and harvest.picked or 0,
+		bonusBlooms = harvest and harvest.bonusBlooms or 0,
+		savedSeeds = harvest and harvest.savedSeeds or 0,
+		bestCat = harvest and harvest.bestCat or nil,
+		-- The species the cats brought in, rarest first
+		blooms = harvest and harvest.species or {},
+		bloomTotal = harvest and harvest.picked or 0,
+		-- What they ran out of time for
+		standing = standing,
+		standingTotal = standingTotal,
 		streak = WelcomeBackReport.Streak(data),
 		level = data.garden and data.garden.level or 1,
 		gift = WelcomeBackReport.Gift(data, now),
 	}
 
-	if total == 0 and report.petals == 0 and #seeds == 0 and not report.streak
+	if report.bloomTotal == 0 and standingTotal == 0 and not report.streak
 		and not dayChanged
 	then
 		return nil
@@ -176,91 +159,32 @@ end
 -- What the garden earned while nobody was watching
 ------------------------------------------------------------------------
 
--- Offline income tuning, all in one place.
+-- The cats do the earning now. The flat formula that used to live here paid
+-- 63 Petals for a whole day with the best possible team, against a Moonpetal
+-- selling for 620, so it was replaced rather than retuned. See
+-- ServerStorage.CatHarvestConfig for the reasoning and the work rates.
 --
--- MEASURED Dec 2 2026, nothing changed: the best possible team of five
--- sellBonus cats pays 63 Petals for a full day away. One Moonpetal sells for
--- 400. A player harvesting on eight plots earns a few thousand an hour. So a
--- night offline is worth about a thousandth of an hour of play, which is why
--- nobody ever noticed it. Seeds are worse: only the single best seeder cat
--- clears the rounding at all, and the other three can never produce one.
---
--- These values are left exactly as they were found. Changing them is James's
--- call, and the recommendation is written up in claude/BUILD QUEUE. When he
--- decides, PetalsPerSellPoint is the one number to move.
-WelcomeBackReport.HoursCap = 24          -- A longer absence pays no more
-WelcomeBackReport.PetalsPerSellPoint = 10
-WelcomeBackReport.SeedsPerSeedPoint = 1
-WelcomeBackReport.SeedCap = 12
-WelcomeBackReport.SeedPool = {
-	"PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed",
-	"PuffroseSeed", "HoneyveilSeed", "MossbellSeed", "CoralbudSeed",
-}
-
--- Pays the player for their time away and returns what was paid, or nil if
+-- Pays the player for their time away and returns what happened, or nil if
 -- they were not gone long enough for it to matter. Changes `data` in place.
 --
--- Flower growth needs no catching up. The growth engine works out where a
--- plot is from plantedAt against the clock, so time away is already counted.
--- Cats are different: they only earn when someone tallies it up.
-function WelcomeBackReport.Earn(data, lastOnline, now)
-	local elapsed = math.max(0, (now or os.time()) - (lastOnline or now or os.time()))
+-- Flower growth itself needs no catching up: the growth engine works out where
+-- a plot is from plantedAt against the clock, so the time away is already in
+-- the garden. What needs doing is picking what is standing ready.
+function WelcomeBackReport.Earn(data, lastOnline, now, random)
+	now = now or os.time()
+	local elapsed = math.max(0, now - (lastOnline or now))
 	if elapsed < 60 then
 		return nil
 	end
 
-	-- Cats on the team keep working while the garden is empty. Cats resting
-	-- at home do not, which is the same rule the live bonuses follow.
-	local team = {}
-	if type(data.catTeam) == "table" then
-		for _, species in ipairs(data.catTeam) do
-			team[species] = true
-		end
-	end
-
-	local hoursAway = math.min(elapsed / 3600, WelcomeBackReport.HoursCap)
-	local petals, seedCount, workers = 0, 0, 0
-
-	for _, cat in ipairs(data.inventory and data.inventory.cats or {}) do
-		local species = cat.species or cat.id
-		if species and team[species] and cat.passiveBonus then
-			workers = workers + 1
-			if cat.passiveBonus.type == "seedBonus" then
-				seedCount = seedCount + math.floor(cat.passiveBonus.value * hoursAway
-					* WelcomeBackReport.SeedsPerSeedPoint)
-			elseif cat.passiveBonus.type == "sellBonus" then
-				petals = petals + math.floor(cat.passiveBonus.value * hoursAway
-					* WelcomeBackReport.PetalsPerSellPoint)
-			end
-		end
-	end
-
-	if petals > 0 then
-		data.currency = data.currency or {}
-		data.currency.petals = (data.currency.petals or 0) + petals
-	end
-
-	-- Seeds used to be worked out here and then dropped on the floor without
-	-- ever reaching the inventory. Hand them over.
-	local seedsGiven = {}
-	if seedCount > 0 then
-		data.inventory = data.inventory or {}
-		data.inventory.seeds = data.inventory.seeds or {}
-		local pool = WelcomeBackReport.SeedPool
-		for _ = 1, math.min(seedCount, WelcomeBackReport.SeedCap) do
-			local seedId = pool[math.random(1, #pool)]
-			table.insert(data.inventory.seeds, seedId)
-			seedsGiven[seedId] = (seedsGiven[seedId] or 0) + 1
-		end
-	end
+	local harvest = CatHarvestConfig.Harvest(data, lastOnline, now, random)
 
 	return {
 		lastOnline = lastOnline,
 		secondsAway = elapsed,
-		catPetalsEarned = petals,
-		catSeedsEarned = seedCount,
-		catsWorking = workers,
-		seedsGiven = seedsGiven,
+		harvest = harvest,
+		petals = harvest and harvest.petals or 0,
+		catsWorking = harvest and harvest.workers or 0,
 	}
 end
 

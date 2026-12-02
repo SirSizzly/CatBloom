@@ -1,0 +1,299 @@
+-- CatHarvestConfig.lua (ServerStorage)
+-- The cats on your team pick the garden while you are away.
+--
+-- This replaces the old offline formula, which paid a flat few Petals per cat
+-- per hour and came to 63 Petals for a whole day with the best possible team.
+-- Measured against a Moonpetal selling for 620, that was not progression, it
+-- was a rounding error, and it is why nobody ever noticed the garden kept
+-- growing offline.
+--
+-- The new rule is the obvious one: a flower that finished growing while you
+-- were out gets picked, by a cat, and you are paid what it sells for. Nothing
+-- is invented. Offline income is exactly the garden you planted before you
+-- left, which means it scales by itself as a player progresses and will never
+-- need rebalancing.
+--
+-- Two things make the team matter.
+--
+-- Rarer cats work faster. A Common takes three hours to pick one flower and a
+-- Mythic takes twenty minutes, so a good team clears a big garden overnight
+-- and a poor one gets through a handful. That is the reason to care which five
+-- cats are on the team beyond their passive percentages.
+--
+-- Rarer cats are also luckier while working. Their bonus bloom and saved seed
+-- chances are multiplied, so a Mythic on the night shift is better than twice
+-- as likely to turn up a second flower as it is standing in the garden.
+--
+-- Plots are left empty. The cats pick, they do not replant. So a garden can
+-- only ever pay out what was planted in it, and the reason to come back in the
+-- morning is that there is bare earth waiting. That cap is the whole balance
+-- of the system: there is no time limit, because time stops mattering once
+-- everything ready has been picked.
+
+local ServerStorage = game:GetService("ServerStorage")
+local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+
+local CatHarvestConfig = {}
+
+-- How long one cat takes to pick one flower, in minutes.
+-- Sized so a team of five Commons clears a starter garden of eight plots in a
+-- night, and a full garden of forty needs better cats than that.
+CatHarvestConfig.MinutesPerFlower = {
+	Common = 180,
+	Uncommon = 120,
+	Rare = 80,
+	Epic = 50,
+	Legendary = 30,
+	Mythic = 20,
+}
+
+-- How much a cat's bonus bloom and saved seed chances are multiplied while it
+-- is working the night shift.
+CatHarvestConfig.LuckWhileWorking = {
+	Common = 1,
+	Uncommon = 1.1,
+	Rare = 1.25,
+	Epic = 1.5,
+	Legendary = 1.8,
+	Mythic = 2.2,
+}
+
+-- A cat with no rarity on it is treated as the slowest and least lucky
+local DEFAULT_MINUTES = 180
+local DEFAULT_LUCK = 1
+
+-- Nobody wakes up to one flower picked. Below this the cats are counted as
+-- having been asleep too, and the garden is left alone.
+CatHarvestConfig.MinSecondsAway = 10 * 60
+
+------------------------------------------------------------------------
+-- Reading the team
+------------------------------------------------------------------------
+
+local function rarityOf(cat)
+	if cat.rarity then
+		return cat.rarity
+	end
+	local species = cat.species or cat.id
+	local entry = species and CatDatabase.GetById(species)
+	return entry and entry.rarity or nil
+end
+
+-- The five cats actually on the team, with their work rate and luck worked out.
+-- Cats resting at home do not work, which is the same rule the live bonuses
+-- and the old offline formula both followed.
+function CatHarvestConfig.Workers(data)
+	local onTeam = {}
+	if type(data.catTeam) == "table" then
+		for _, species in ipairs(data.catTeam) do
+			onTeam[species] = true
+		end
+	end
+
+	local workers = {}
+	for _, cat in ipairs(data.inventory and data.inventory.cats or {}) do
+		local species = cat.species or cat.id
+		if species and onTeam[species] then
+			local rarity = rarityOf(cat)
+			table.insert(workers, {
+				species = species,
+				name = cat.name or species,
+				rarity = rarity,
+				minutesPerFlower = CatHarvestConfig.MinutesPerFlower[rarity] or DEFAULT_MINUTES,
+				luck = CatHarvestConfig.LuckWhileWorking[rarity] or DEFAULT_LUCK,
+				passiveBonus = cat.passiveBonus,
+			})
+		end
+	end
+	return workers
+end
+
+-- How many flowers the team can get through in the time away, and the luck
+-- that applies to them. Luck is averaged over the cats doing the work rather
+-- than taken from the best one, so a team is worth building rather than
+-- carrying one good cat.
+function CatHarvestConfig.Capacity(workers, secondsAway)
+	local minutes = secondsAway / 60
+	local total = 0
+	local luckSum, harvestSum, seedSum = 0, 0, 0
+
+	for _, worker in ipairs(workers) do
+		local picked = minutes / worker.minutesPerFlower
+		total = total + picked
+		luckSum = luckSum + worker.luck * picked
+		local bonus = worker.passiveBonus
+		if bonus and bonus.type == "harvestBonus" then
+			harvestSum = harvestSum + (bonus.value or 0)
+		elseif bonus and bonus.type == "seedBonus" then
+			seedSum = seedSum + (bonus.value or 0)
+		end
+	end
+
+	local luck = total > 0 and (luckSum / total) or 1
+	return {
+		flowers = math.floor(total),
+		luck = luck,
+		harvestChance = harvestSum * luck,
+		seedChance = seedSum * luck,
+	}
+end
+
+------------------------------------------------------------------------
+-- What was ready to pick
+------------------------------------------------------------------------
+
+-- Mirrors FlowerGrowthEngine's growth maths, the same way WelcomeBackReport
+-- does. A plot's finish time is fixed when it is planted and watered.
+function CatHarvestConfig.FinishTime(plot, speedMult)
+	local flower = FlowerDatabase.GetById(plot.flowerId)
+	if not flower or not plot.plantedAt or not flower.growthTime then
+		return nil, nil
+	end
+	local growthTime = flower.growthTime / (speedMult or 1)
+	if plot.lastWatered and plot.lastWatered >= plot.plantedAt then
+		growthTime = growthTime * 0.75
+	end
+	return plot.plantedAt + growthTime, flower
+end
+
+------------------------------------------------------------------------
+-- The night's work
+------------------------------------------------------------------------
+
+-- Picks what the team could reach and pays for it. Changes `data` in place:
+-- flowers go into the inventory, Petals are added, plots are emptied. Returns
+-- what happened, or nil if there was nothing to do.
+--
+-- `random` is injectable so the bonus rolls can be checked against a fixed
+-- sequence rather than hoped at.
+function CatHarvestConfig.Harvest(data, lastOnline, now, random)
+	now = now or os.time()
+	random = random or math.random
+	local secondsAway = math.max(0, now - (lastOnline or now))
+	if secondsAway < CatHarvestConfig.MinSecondsAway then
+		return nil
+	end
+
+	local workers = CatHarvestConfig.Workers(data)
+	if #workers == 0 then
+		return nil
+	end
+
+	local speedMult, sellMult = 1, 1
+	if data.rebirth and data.rebirth.multipliers then
+		speedMult = data.rebirth.multipliers.growthSpeed or 1
+		sellMult = data.rebirth.multipliers.sellPrice or 1
+	end
+
+	-- Everything that finished growing, oldest first, so a flower that has been
+	-- standing ready all night is picked before one that came good at dawn.
+	local ready = {}
+	for slotKey, plot in pairs(data.garden and data.garden.plots or {}) do
+		if plot.flowerId then
+			local finish, flower = CatHarvestConfig.FinishTime(plot, speedMult)
+			if finish and flower and finish <= now then
+				table.insert(ready, { key = slotKey, finish = finish, flower = flower })
+			end
+		end
+	end
+	if #ready == 0 then
+		return nil
+	end
+	table.sort(ready, function(a, b)
+		if a.finish ~= b.finish then
+			return a.finish < b.finish
+		end
+		return tostring(a.key) < tostring(b.key)
+	end)
+
+	local capacity = CatHarvestConfig.Capacity(workers, secondsAway)
+	local toPick = math.min(capacity.flowers, #ready)
+	if toPick <= 0 then
+		return nil
+	end
+
+	data.inventory = data.inventory or {}
+	data.inventory.flowers = data.inventory.flowers or {}
+	data.inventory.seeds = data.inventory.seeds or {}
+	data.currency = data.currency or {}
+
+	local petals = 0
+	local counts, order = {}, {}
+	local bonusBlooms, savedSeeds = 0, 0
+
+	for index = 1, toPick do
+		local pick = ready[index]
+		local flower = pick.flower
+
+		table.insert(data.inventory.flowers, {
+			id = flower.id, name = flower.name, rarity = flower.rarity,
+			harvestedAt = now, pickedByCat = true,
+		})
+		petals = petals + math.floor((flower.sellPrice or 0) * sellMult)
+
+		-- A second bloom, and the seed dug back up, both more likely from a
+		-- rarer cat. Same two rolls the live harvest makes.
+		if capacity.harvestChance > 0 and random() < capacity.harvestChance then
+			table.insert(data.inventory.flowers, {
+				id = flower.id, name = flower.name, rarity = flower.rarity,
+				harvestedAt = now, pickedByCat = true,
+			})
+			petals = petals + math.floor((flower.sellPrice or 0) * sellMult)
+			bonusBlooms = bonusBlooms + 1
+		end
+		if capacity.seedChance > 0 and not flower.isVariant and random() < capacity.seedChance then
+			table.insert(data.inventory.seeds, FlowerDatabase.GetSeedId(flower.id))
+			savedSeeds = savedSeeds + 1
+		end
+
+		if not counts[flower.id] then
+			counts[flower.id] = { id = flower.id, name = flower.name,
+				rarity = flower.rarity, count = 0 }
+			table.insert(order, counts[flower.id])
+		end
+		counts[flower.id].count = counts[flower.id].count + 1
+
+		-- The plot is left bare. The cats pick, they do not replant, and the
+		-- empty earth is the reason to come back in the morning.
+		data.garden.plots[pick.key] = nil
+	end
+
+	data.currency.petals = (data.currency.petals or 0) + petals
+
+	local RANK = { Mythic = 6, Legendary = 5, Epic = 4, Rare = 3, Uncommon = 2, Common = 1 }
+	table.sort(order, function(a, b)
+		local ra, rb = RANK[a.rarity] or 0, RANK[b.rarity] or 0
+		if ra ~= rb then
+			return ra > rb
+		end
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return a.id < b.id
+	end)
+
+	return {
+		secondsAway = secondsAway,
+		workers = #workers,
+		capacity = capacity.flowers,
+		picked = toPick,
+		leftStanding = #ready - toPick,
+		petals = petals,
+		bonusBlooms = bonusBlooms,
+		savedSeeds = savedSeeds,
+		species = order,
+		bestCat = (function()
+			local best, rank = nil, -1
+			for _, w in ipairs(workers) do
+				local r = RANK[w.rarity] or 0
+				if r > rank then
+					best, rank = w, r
+				end
+			end
+			return best and { name = best.name, rarity = best.rarity } or nil
+		end)(),
+	}
+end
+
+return CatHarvestConfig

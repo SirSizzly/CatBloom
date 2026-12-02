@@ -65,15 +65,21 @@ local function awayText(seconds)
 		.. spare .. (spare == 1 and " hour" or " hours")
 end
 
+-- The cats pick the garden now, so the line under the flower says who brought
+-- it in rather than that it opened on its own.
 local function bloomLine(report)
 	local total = report.bloomTotal or 0
 	if total == 0 then
-		return "Nothing opened while you were out"
+		if (report.standingTotal or 0) > 0 then
+			return report.standingTotal .. " ready to pick"
+		end
+		return "A quiet night in the garden"
 	end
+	local who = report.catsWorking == 1 and "your cat" or "your cats"
 	if total == 1 then
-		return "One flower opened"
+		return "One flower picked by " .. who
 	end
-	return total .. " flowers opened"
+	return total .. " flowers picked by " .. who
 end
 
 ------------------------------------------------------------------------
@@ -308,25 +314,37 @@ local function present(report)
 		end
 	end
 
-	-- Until offline income is retuned a night away can pay single digits.
-	-- Saying so out loud makes the garden look worse than saying nothing.
-	if (report.petals or 0) >= 5 then
-		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
-		addLine(slot(), "\u{273F}", who .. " brought " .. report.petals .. " Petals")
+	-- What the night's picking paid
+	if (report.petals or 0) > 0 then
+		addLine(slot(), "\u{273F}", report.petals .. " Petals from the picking", PETAL)
 	end
 
-	-- Every species that opened, past the one in the middle
+	-- Every species they brought in, past the one in the middle
 	for index = 2, math.min(#(report.blooms or {}), 5) do
 		local bloom = report.blooms[index]
 		addLine(slot(), "\u{2740}", bloom.count > 1
-			and (bloom.count .. " " .. bloom.name .. " blooms opened")
-			or (bloom.name .. " opened"), RARITY_COLOR[bloom.rarity] or PETAL)
+			and (bloom.count .. " " .. bloom.name)
+			or bloom.name, RARITY_COLOR[bloom.rarity] or PETAL)
 	end
 
-	for _, seed in ipairs(report.seeds or {}) do
-		addLine(slot(), "\u{25CF}", seed.count > 1
-			and (seed.count .. " " .. seed.name .. " seeds")
-			or ("A " .. seed.name .. " seed"))
+	if (report.bonusBlooms or 0) > 0 then
+		addLine(slot(), "\u{2740}", report.bonusBlooms == 1
+			and "They turned up a second bloom"
+			or ("They turned up " .. report.bonusBlooms .. " second blooms"))
+	end
+	if (report.savedSeeds or 0) > 0 then
+		addLine(slot(), "\u{25CF}", report.savedSeeds == 1
+			and "One seed dug back up"
+			or (report.savedSeeds .. " seeds dug back up"))
+	end
+
+	-- What they ran out of time for. This is the line that sells a better team.
+	if (report.standingTotal or 0) > 0 then
+		local what = report.standing and report.standing[1]
+		addLine(slot(), "\u{231B}", report.standingTotal == 1
+			and ("One " .. (what and what.name or "flower") .. " still waiting to be picked")
+			or (report.standingTotal .. " more still waiting to be picked"),
+			Color3.fromRGB(170, 150, 190))
 	end
 
 	listLayout:ApplyLayout()
