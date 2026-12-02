@@ -47,7 +47,7 @@ gui.Parent = playerGui
 local card = Instance.new("Frame")
 card.Name = "WearCard"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
-card.Position = UDim2.new(0.5, 0, 0.5, -10)
+card.Position = UDim2.new(0.5, 0, 0.5, 8)
 card.Size = UDim2.fromOffset(440, 340)
 card.BackgroundColor3 = CREAM
 card.Parent = gui
@@ -336,9 +336,9 @@ local function open()
 	armed = nil
 	say("")
 	gui.Enabled = true
-	card.Position = UDim2.new(0.5, 0, 0.5, 10)
+	card.Position = UDim2.new(0.5, 0, 0.5, 28)
 	TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, 0, 0.5, -10),
+		Position = UDim2.new(0.5, 0, 0.5, 8),
 	}):Play()
 	refresh()
 end
