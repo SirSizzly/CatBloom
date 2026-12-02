@@ -41,7 +41,7 @@ petals.Color = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 232, 238)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 206, 246)),
 })
-petals.Size = NumberSequence.new(0.32)
+petals.Size = NumberSequence.new(0.42)
 petals.Squash = NumberSequence.new(-0.45)
 petals.Transparency = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 1),
@@ -69,8 +69,8 @@ fireflies.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 fireflies.Color = ColorSequence.new(Color3.fromRGB(255, 244, 150))
 fireflies.Size = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
-	NumberSequenceKeypoint.new(0.3, 0.38),
-	NumberSequenceKeypoint.new(0.7, 0.38),
+	NumberSequenceKeypoint.new(0.3, 0.55),
+	NumberSequenceKeypoint.new(0.7, 0.55),
 	NumberSequenceKeypoint.new(1, 0),
 })
 fireflies.Transparency = NumberSequence.new({
@@ -120,8 +120,8 @@ task.spawn(function()
 		end
 		local quiet = isIndoors() or wantsStillness()
 		local night = nightAmount()
-		petals.Rate = quiet and 0 or (7 * (1 - night))
-		fireflies.Rate = quiet and 0 or (26 * night)
+		petals.Rate = quiet and 0 or (12 * (1 - night))
+		fireflies.Rate = quiet and 0 or (34 * night)
 		task.wait(0.5)
 	end
 end)

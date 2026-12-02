@@ -221,7 +221,7 @@ end
 for _, corner in ipairs({ { -15, -15 }, { 15, -15 }, { -15, 15 }, { 15, 15 } }) do
 	place(parkLife, "Decor_garden_lantern", Vector3.new(parkPos.X + corner[1], 0.25, parkPos.Z + corner[2]), { height = 7 })
 end
-place(parkLife, "Scene_flower_cart", Vector3.new(parkPos.X - 14, 0.25, parkPos.Z + 14), { width = 8, yaw = -30, solid = true })
+place(parkLife, "Scene_flower_cart", Vector3.new(parkPos.X, 0.25, parkPos.Z - 16.5), { width = 8, yaw = 180, solid = true })
 place(parkLife, "Decor_picnic_blanket", Vector3.new(parkPos.X + 12, 0.25, parkPos.Z - 13), { width = 7 })
 place(parkLife, "Decor_birdbath", Vector3.new(parkPos.X + 15, 0.25, parkPos.Z + 2), { height = 4.5 })
 
@@ -279,7 +279,7 @@ local function flag(cframe, color)
 		wedge.Size = Vector3.new(0.08, 1.3, 0.5)
 		wedge.CFrame = cframe * CFrame.new(0, -0.65, side * 0.25) * CFrame.Angles(0, side == 1 and 0 or math.pi, 0) * CFrame.Angles(math.pi, 0, 0)
 		wedge.Color = color
-		wedge.Material = Enum.Material.Fabric
+		wedge.Material = Enum.Material.SmoothPlastic
 		wedge.Anchored = true
 		wedge.CanCollide = false
 		wedge.CanQuery = false
