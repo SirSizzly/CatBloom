@@ -280,7 +280,8 @@ end
 
 -- Back items sit on the shoulders, behind the neck
 local function backCF(frame)
-	return CFrame.new(0, frame.top - frame.size.Y * 0.3, frame.size.Z * 0.34)
+	-- Out past the back surface, leaning back so the tops clear the shoulders
+	return CFrame.new(0, frame.top - frame.size.Y * 0.28, frame.size.Z * 0.44) * CFrame.Angles(math.rad(-28), 0, 0)
 end
 
 builders.BotanistApron = function(parent, frame)
@@ -325,8 +326,8 @@ builders.CatEarHeadband = function(parent, frame)
 	local dark = Color3.fromRGB(110, 80, 70)
 	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.08, w * 0.95, w * 0.95), dark, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
 	for _, side in ipairs({ -1, 1 }) do
-		part(parent, "Ear", Enum.PartType.Block, Vector3.new(0.28, 0.34, 0.1), dark, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.22, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
-		part(parent, "Inner", Enum.PartType.Block, Vector3.new(0.16, 0.2, 0.11), pink, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.19, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
+		part(parent, "Ear", Enum.PartType.Block, Vector3.new(0.3, 0.46, 0.1), dark, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.52, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
+		part(parent, "Inner", Enum.PartType.Block, Vector3.new(0.16, 0.2, 0.11), pink, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.49, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
 	end
 end
 
