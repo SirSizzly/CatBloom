@@ -25,6 +25,16 @@ local TextService = game:GetService("TextService")
 
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 
+-- A local screen in front of Roblox's filter. Roblox's is the real gate, but it
+-- is a pass through in Studio, so without this there is no way to test that an
+-- offensive name is refused before the game is live, and one remote gate is one
+-- point of failure. Polish, so a missing module must not take naming down.
+local screenModule = ServerStorage:WaitForChild("NameScreen", 10)
+local NameScreen = screenModule and require(screenModule) or nil
+if not NameScreen then
+	warn("[PetNaming] ServerStorage.NameScreen is missing, so only Roblox's filter is screening names")
+end
+
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local function remote(name, class)
 	local found = Remotes:FindFirstChild(name) or Instance.new(class)
@@ -164,6 +174,15 @@ NameCat.OnServerInvoke = function(player, species, wanted)
 	local tidied, why = tidy(wanted)
 	if not tidied then
 		return { ok = false, reason = why }
+	end
+
+	-- The local screen first, because it is free and instant. Then Roblox's,
+	-- which is the one that has to be satisfied.
+	if NameScreen then
+		local refused = NameScreen.Check(tidied)
+		if refused then
+			return { ok = false, reason = refused }
+		end
 	end
 
 	local filtered, filterWhy = filterFor(player, tidied)
