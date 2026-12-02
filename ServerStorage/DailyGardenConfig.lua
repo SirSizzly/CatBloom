@@ -189,6 +189,12 @@ local function dealt(list, salt, now)
 	return list[order[position + 1]]
 end
 
+-- The same deal, for anything else in the game that wants one thing a day out
+-- of a fixed list. Salt 0 is the flower of the day and salt 1 the cat, so a
+-- caller picks a salt of its own and nothing drifts into anybody else's
+-- rotation. The travelling merchant uses salts 2 to 5.
+DailyGardenConfig.Deal = dealt
+
 -- The species of the day, as the flower database entry. Never nil as long as
 -- the database holds at least one Common.
 function DailyGardenConfig.Species(now)

@@ -35,7 +35,7 @@ local SKIP = {
 -- boxes does not fit in that. It keeps its own size and stroke.
 local SKIP_PANEL = {
 	DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true,
-	GiftCard = true,
+	GiftCard = true, MerchantCard = true,
 }
 
 local BOLD_FONTS = {

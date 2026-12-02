@@ -1,0 +1,389 @@
+-- MerchantConfig.lua (ServerStorage)
+-- The travelling merchant: who he is, when he is in town, and what is on the
+-- cart today.
+--
+-- The street is the part of the world nobody walks down. It has an arch, carts,
+-- bunting and a fountain, and no reason to be on it, so players spawn, find
+-- their gate and never come back out. This gives it a reason: for part of
+-- every day a merchant parks a cart on the pavement opposite the shop with
+-- three things on it that the shop does not sell, and tomorrow he has three
+-- different things.
+--
+-- The three slots, which is the whole of the offer:
+--   1. A seed you cannot buy in the shop, at a fair price.
+--   2. A rare seed at a price that stings.
+--   3. A decoration worth saving up for.
+--
+-- As with the flower of the day, everything here is worked out from the day
+-- number alone, so every server in the game agrees without storing anything,
+-- and two players can say "he has Moonpetal today" and both be right. The
+-- deal itself comes from DailyGardenConfig, under its own salts, so there is
+-- one shuffle in the game rather than two that drift apart.
+--
+-- The maths lives here rather than in the service so a run can require it and
+-- feed it a hand-built save without starting a server. WelcomeBackReport,
+-- GiftCalendarConfig and DailyGardenConfig are the same pattern, and it is
+-- how four bugs have been found so far.
+
+local ServerStorage = game:GetService("ServerStorage")
+local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local DecorationDatabase = require(ServerStorage:WaitForChild("DecorationDatabase"))
+local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
+
+local MerchantConfig = {}
+
+local SECONDS_PER_HOUR = 3600
+local SECONDS_PER_DAY = 86400
+
+------------------------------------------------------------------------
+-- The numbers, all in one place
+------------------------------------------------------------------------
+
+MerchantConfig.Name = "Juniper the Pedlar"
+MerchantConfig.Slots = 3
+MerchantConfig.StockPerSlot = 1          -- One of each per visit, so it is a treat and not a grind
+
+-- When he is in town.
+--
+-- Twelve hours of every day, starting at an hour dealt from the day number so
+-- the window walks around the clock. Over twenty four days it opens at every
+-- hour exactly once, which means a player who only ever plays at eight in the
+-- evening catches him about half of the time and never goes a week without
+-- seeing him.
+--
+-- A fixed window would have been simpler and kinder to explain, but Roblox
+-- clocks are UTC, so any fixed window shuts somebody's whole country out for
+-- good. A window that walks gives everyone the same share of him. The same
+-- reasoning the flower of the day used: if you missed it, it comes round.
+MerchantConfig.OpenHours = 12
+
+-- What the cart charges.
+--
+-- MEASURED against the rest of the economy on December 2 2026, so the size of
+-- this is on the record. No existing price was changed to make room for it.
+--
+-- Nothing above Common is sold in the shop at all, so every seed on this cart
+-- is one a player could otherwise only hybridize for. That is the draw and it
+-- is also the risk: hybridizing is the deepest system in the game and a cart
+-- that sold its results cheaply would quietly delete it. So the cart charges a
+-- multiple of what the grown flower sells for, which makes it a convenience
+-- and never an arbitrage:
+--
+--   Uncommon hybrid seed, 3x sell price:   180 to 270 Petals
+--   Rare hybrid seed,     5x sell price:  2,000 to 3,000 Petals
+--
+-- For scale: the first row of land is 500 Petals, a Common shop seed is 10 to
+-- 25, the gift calendar pays about 143 Petals a day, and a Rare flower sells
+-- for 400 to 600. So a Rare seed off the cart is four to six grown Rares' worth
+-- of Petals. It stings, which is what the queue asked for, and buying one can
+-- never pay for itself.
+--
+-- The pool stops at Rare on purpose, the same place the cat and the flower of
+-- the day stop. An Epic seed on the cart would be 12,500 Petals and would be
+-- the only way most players ever saw one, and that is hybridization's job.
+MerchantConfig.SeedMarkup = { Uncommon = 3, Rare = 5 }
+MerchantConfig.SeedRarities = { "Uncommon", "Rare" }
+
+-- The decoration slot charges the listed price and not a Petal more. It is
+-- not a markup and it is not a discount: it is a dear decoration put in front
+-- of the player as something to want, which is the one thing a 51 item scrolling
+-- shop cannot do. Rare and Epic only, for the same reason.
+MerchantConfig.DecorRarities = { Rare = true, Epic = true }
+
+-- Where the cart stands. Measured in Studio on December 2: the south pavement
+-- in the middle of the street, directly opposite the shop door, with ten studs
+-- of clear ground around it. On the walk between the spawn plaza and the park,
+-- so it is passed rather than sought out.
+MerchantConfig.Pitch = Vector3.new(-12, 0.25, -11)
+MerchantConfig.Facing = 0                -- Degrees of yaw. 0 looks north, across the street.
+
+------------------------------------------------------------------------
+-- When he is in town
+------------------------------------------------------------------------
+
+function MerchantConfig.DayNumber(now)
+	return DailyGardenConfig.DayNumber(now)
+end
+
+-- The hour the cart opens on a given day, 0 to 23, dealt the same way the
+-- flower of the day is dealt. Salt 2, which is its own and belongs to nobody
+-- else.
+local hours
+local function hourPool()
+	if hours then
+		return hours
+	end
+	hours = {}
+	for hour = 0, 23 do
+		table.insert(hours, hour)
+	end
+	return hours
+end
+
+function MerchantConfig.OpenHour(day)
+	local at = (day or MerchantConfig.DayNumber()) * SECONDS_PER_DAY
+	return DailyGardenConfig.Deal(hourPool(), 2, at) or 0
+end
+
+local function windowFor(day)
+	local opensAt = day * SECONDS_PER_DAY + MerchantConfig.OpenHour(day) * SECONDS_PER_HOUR
+	return opensAt, opensAt + MerchantConfig.OpenHours * SECONDS_PER_HOUR
+end
+
+-- The visit `now` falls inside, or the next one if he is not here.
+--
+-- A window is allowed to run past midnight, so the stock has to belong to the
+-- day the window opened rather than to the day it is now. Otherwise the cart
+-- would swap its stock under a player's hands at midnight. Yesterday's window
+-- is checked first for that reason.
+function MerchantConfig.Visit(now)
+	now = now or os.time()
+	local today = MerchantConfig.DayNumber(now)
+	for _, day in ipairs({ today - 1, today }) do
+		local opensAt, closesAt = windowFor(day)
+		if now >= opensAt and now < closesAt then
+			return { day = day, opensAt = opensAt, closesAt = closesAt, open = true }
+		end
+	end
+	-- Not here. Report the next window, which is either later today or tomorrow.
+	for _, day in ipairs({ today, today + 1 }) do
+		local opensAt, closesAt = windowFor(day)
+		if opensAt > now then
+			return { day = day, opensAt = opensAt, closesAt = closesAt, open = false }
+		end
+	end
+	local opensAt, closesAt = windowFor(today + 1)
+	return { day = today + 1, opensAt = opensAt, closesAt = closesAt, open = false }
+end
+
+function MerchantConfig.IsOpen(now)
+	return MerchantConfig.Visit(now).open
+end
+
+------------------------------------------------------------------------
+-- What is on the cart
+------------------------------------------------------------------------
+
+-- Hybrid only flowers of one rarity, in a fixed order, built once and cached.
+-- Anything the ground refuses to plant is left out, because a seed that cannot
+-- be planted is not a thing to sell anybody.
+local seedPools = {}
+local function seedPool(rarity)
+	if seedPools[rarity] then
+		return seedPools[rarity]
+	end
+	local pool = {}
+	for _, flower in ipairs(FlowerDatabase.GetAll()) do
+		if flower.rarity == rarity
+			and not flower.isVariant
+			and not flower.plantConditions
+			and flower.obtainedBy == "Hybrid"
+		then
+			table.insert(pool, flower)
+		end
+	end
+	table.sort(pool, function(a, b)
+		return a.id < b.id
+	end)
+	seedPools[rarity] = pool
+	return pool
+end
+
+local decorPool
+local function decorations()
+	if decorPool then
+		return decorPool
+	end
+	decorPool = {}
+	for _, decor in ipairs(DecorationDatabase.GetPermanent()) do
+		if MerchantConfig.DecorRarities[decor.rarity]
+			and (decor.costPetals or 0) > 0
+			and (decor.costDewdrops or 0) == 0
+		then
+			table.insert(decorPool, decor)
+		end
+	end
+	table.sort(decorPool, function(a, b)
+		return a.id < b.id
+	end)
+	return decorPool
+end
+
+MerchantConfig.SeedPool = seedPool
+MerchantConfig.DecorPool = decorations
+
+function MerchantConfig.SeedPrice(flower)
+	local markup = MerchantConfig.SeedMarkup[flower.rarity] or 3
+	return math.floor((flower.sellPrice or 100) * markup)
+end
+
+-- The three offers for a given visit day. Each slot is dealt from its own
+-- salt, so the Uncommon seed, the Rare seed and the decoration move
+-- independently and the cart never reads the same two days running.
+function MerchantConfig.Stock(day)
+	day = day or MerchantConfig.DayNumber()
+	local at = day * SECONDS_PER_DAY
+	local offers = {}
+
+	for index, rarity in ipairs(MerchantConfig.SeedRarities) do
+		local flower = DailyGardenConfig.Deal(seedPool(rarity), 2 + index, at)
+		if flower then
+			table.insert(offers, {
+				slot = #offers + 1,
+				kind = "seed",
+				category = "seeds",
+				itemId = FlowerDatabase.GetSeedId(flower.id),
+				speciesId = flower.id,
+				name = flower.name .. " Seed",
+				rarity = flower.rarity,
+				meshName = flower.meshName,
+				color = flower.color,
+				price = MerchantConfig.SeedPrice(flower),
+				currency = "petals",
+				note = flower.rarity == "Rare" and "Not sold anywhere else" or "Hybrid only",
+				description = flower.description,
+			})
+		end
+	end
+
+	local decor = DailyGardenConfig.Deal(decorations(), 5, at)
+	if decor then
+		table.insert(offers, {
+			slot = #offers + 1,
+			kind = "decoration",
+			category = "decorations",
+			itemId = decor.id,
+			speciesId = decor.id,
+			name = decor.name,
+			rarity = decor.rarity,
+			meshName = "Decor_" .. decor.id,
+			price = decor.costPetals,
+			currency = "petals",
+			note = decor.category,
+			description = decor.description,
+		})
+	end
+
+	return offers
+end
+
+------------------------------------------------------------------------
+-- Reading the save
+------------------------------------------------------------------------
+
+-- Two things are kept: the visit the player last bought from, and which slots
+-- they emptied on it. A save that has never seen the cart reads as a full one,
+-- and when the visit day moves on the slots fill themselves back up with no
+-- reset anywhere.
+function MerchantConfig.Read(data)
+	local saved = data and data.merchant
+	if type(saved) ~= "table" then
+		return { day = -1, bought = {} }
+	end
+	local bought = {}
+	if type(saved.bought) == "table" then
+		for key, value in pairs(saved.bought) do
+			local slot = tonumber(key)
+			if slot and value then
+				bought[slot] = true
+			end
+		end
+	end
+	return { day = tonumber(saved.day) or -1, bought = bought }
+end
+
+local function boughtOn(data, day)
+	local saved = MerchantConfig.Read(data)
+	if saved.day ~= day then
+		return {}
+	end
+	return saved.bought
+end
+
+function MerchantConfig.IsSold(data, slot, day)
+	return boughtOn(data, day)[slot] == true
+end
+
+-- Everything the client needs to draw the cart. Changes nothing.
+function MerchantConfig.State(data, now)
+	now = now or os.time()
+	local visit = MerchantConfig.Visit(now)
+	local offers = MerchantConfig.Stock(visit.day)
+	local sold = boughtOn(data, visit.day)
+	for _, offer in ipairs(offers) do
+		offer.sold = sold[offer.slot] == true
+	end
+	return {
+		name = MerchantConfig.Name,
+		day = visit.day,
+		open = visit.open,
+		opensAt = visit.opensAt,
+		closesAt = visit.closesAt,
+		secondsLeft = visit.open and math.max(0, visit.closesAt - now) or 0,
+		secondsUntil = visit.open and 0 or math.max(0, visit.opensAt - now),
+		offers = offers,
+		petals = data and data.currency and data.currency.petals or 0,
+	}
+end
+
+-- One line for the prompt and the top of the card
+function MerchantConfig.Headline(now)
+	local visit = MerchantConfig.Visit(now)
+	if not visit.open then
+		return MerchantConfig.Name .. " is on the road"
+	end
+	local hoursLeft = math.max(1, math.floor((visit.closesAt - (now or os.time())) / SECONDS_PER_HOUR))
+	if hoursLeft == 1 then
+		return "Leaving within the hour"
+	end
+	return "In town for " .. hoursLeft .. " more hours"
+end
+
+------------------------------------------------------------------------
+-- Buying
+------------------------------------------------------------------------
+
+-- Checks a purchase and changes nothing. Returns the offer, or nil and a
+-- reason the player can read. The service charges and hands over, the same
+-- split GiftCalendarConfig and DailyGardenConfig use, so there is exactly one
+-- place in the game that moves currency.
+function MerchantConfig.Offer(data, slot, now)
+	now = now or os.time()
+	if not data then
+		return nil, "Your garden is still loading."
+	end
+	slot = tonumber(slot)
+	if not slot then
+		return nil, "That is not on the cart."
+	end
+	local visit = MerchantConfig.Visit(now)
+	if not visit.open then
+		return nil, MerchantConfig.Name .. " has left for today."
+	end
+	local offers = MerchantConfig.Stock(visit.day)
+	local offer = offers[slot]
+	if not offer or offer.slot ~= slot then
+		return nil, "That is not on the cart."
+	end
+	if MerchantConfig.IsSold(data, slot, visit.day) then
+		return nil, "You have had that one. He will have more tomorrow."
+	end
+	local held = data.currency and data.currency.petals or 0
+	if held < offer.price then
+		return nil, "Not enough Petals. That one is " .. offer.price .. " and you have " .. held .. "."
+	end
+	return offer, nil, visit
+end
+
+-- Writes the slot off the cart for this visit. Called only once the player has
+-- actually been charged.
+function MerchantConfig.MarkBought(data, slot, now)
+	local visit = MerchantConfig.Visit(now)
+	local saved = MerchantConfig.Read(data)
+	local bought = saved.day == visit.day and saved.bought or {}
+	bought[slot] = true
+	data.merchant = { day = visit.day, bought = bought }
+	return true
+end
+
+return MerchantConfig
