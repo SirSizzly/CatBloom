@@ -163,6 +163,13 @@ local function show(player, species)
 	do
 		local box, size = model:GetBoundingBox()
 		rootAbove = root.Position.Y - (box.Position.Y - size.Y / 2)
+		-- Whatever the cat wears goes on now, placed from the same box
+		if _G.DressCompanion then
+			_G.DressCompanion(player, model, root, {
+				size = size,
+				top = (box.Position.Y + size.Y / 2) - root.Position.Y,
+			})
+		end
 	end
 
 	-- It trots at the player's left heel, bouncing as it goes, and catches up

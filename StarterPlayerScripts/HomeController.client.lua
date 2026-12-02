@@ -1498,6 +1498,8 @@ end
 local bedPrompt = nil
 local GetCompanion = Remotes:FindFirstChild("GetCompanion")
 
+local bedHasCompanion = false
+
 local function updateBedPrompt()
 	if not bedPrompt then
 		return
@@ -1518,7 +1520,8 @@ local function updateBedPrompt()
 		end)
 		hasCompanion = ok and type(result) == "table" and result.companion ~= nil
 	end
-	bedPrompt.ActionText = hasCompanion and "Change cat" or "Choose a cat"
+	bedHasCompanion = hasCompanion
+	bedPrompt.ActionText = hasCompanion and "Dress up or change cat" or "Choose a cat"
 	bedPrompt.ObjectText = hasCompanion and "Your cat's bed" or "An empty cat bed"
 end
 
@@ -1531,8 +1534,14 @@ local function hookBed(interior)
 	end
 	local function activate()
 		if (player:GetAttribute("ViewingHomeOf") or 0) == player.UserId
-			and state and state.isOwner and _G.CatBloomDock and _G.CatBloomDock.Cats then
-			_G.CatBloomDock.Cats()
+			and state and state.isOwner and _G.CatBloomDock then
+			-- With a cat on the bed the card is its wardrobe, which also has
+			-- the change button. With no cat yet, straight to the picker.
+			if bedHasCompanion and _G.CatBloomDock.DressUp then
+				_G.CatBloomDock.DressUp()
+			elseif _G.CatBloomDock.Cats then
+				_G.CatBloomDock.Cats()
+			end
 		end
 	end
 	bedPrompt = Instance.new("ProximityPrompt")

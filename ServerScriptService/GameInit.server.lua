@@ -61,6 +61,9 @@ createRemoteEvent("ButterflySwingResult")    -- Clean or miss, and where the but
 createRemoteEvent("HarvestStreak")           -- How long the harvest chain is, for the pill
 createRemoteEvent("ServerBoosts")            -- The boosts running in this server, pushed on change
 createRemoteFunction("GetServerBoosts")      -- The same, asked for on joining
+createRemoteFunction("GetCompanionWear")     -- Wardrobe state for the bed card
+createRemoteFunction("BuyCompanionWear")     -- Buy an item for Dewdrops
+createRemoteFunction("EquipCompanionWear")   -- Put an owned item on or take it off
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")
