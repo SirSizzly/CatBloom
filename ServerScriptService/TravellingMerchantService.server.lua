@@ -30,6 +30,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local MerchantConfig = require(ServerStorage:WaitForChild("MerchantConfig"))
+local WorldCues = require(ServerStorage:WaitForChild("WorldCues"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local PITCH_NAME = "MerchantPitch"
@@ -488,6 +489,14 @@ local function tick()
 	if open and not standing then
 		arrive()
 		pushAll()
+		-- A handbell for the whole server, and a shimmer over the cart for
+		-- anybody on the street to see. Only here, in the branch where he has
+		-- just this minute pulled up, and not in arrive(), which also runs at
+		-- boot on a server that starts in the middle of a round.
+		pcall(WorldCues.Play, "merchantArrives", {
+			parent = pitchFolder(),
+			at = MerchantConfig.Pitch + Vector3.new(0, 3.2, 0),
+		})
 		for _, player in ipairs(Players:GetPlayers()) do
 			if _G.Notify then
 				pcall(_G.Notify, player, {

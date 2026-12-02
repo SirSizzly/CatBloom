@@ -121,6 +121,11 @@ createRemoteEvent("InventoryUpdated")
 -- Collection book
 createRemoteFunction("GetCollectionData")
 
+-- Small sounds and puffs that mark a change in the world. Made here with the
+-- rest of them so it is there before any client loads, because the first cue
+-- a server fires is the cat walking in as the first player joins.
+createRemoteEvent("WorldCue")
+
 print("[GameInit] Remotes created: " .. #Remotes:GetChildren() .. " total")
 
 ------------------------------------------------------------------------

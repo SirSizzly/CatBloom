@@ -36,6 +36,7 @@ local Workspace = game:GetService("Workspace")
 
 local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+local WorldCues = require(ServerStorage:WaitForChild("WorldCues"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local PATCH_NAME = "WildflowerPatch"
@@ -352,6 +353,21 @@ function doGather(player)
 			species = granted.id,
 			rarity = granted.rarity,
 			petals = granted.petals,
+		})
+	end
+
+	-- Petals scattering and a rustle of leaves, in the species' own colour,
+	-- read off the patch while it is still standing. Taken before refreshFor,
+	-- which is what pulls the patch out of the lot.
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	local patch = lot and lot:FindFirstChild(PATCH_NAME)
+	local spot = patch and patch.PrimaryPart
+	if lot and spot then
+		local species = DailyGardenConfig.Species()
+		pcall(WorldCues.Play, "wildflowersGathered", {
+			parent = lot,
+			at = spot.Position,
+			color = species and species.color,
 		})
 	end
 

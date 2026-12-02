@@ -59,7 +59,14 @@ local SOUNDS = {
 	harvest = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.3, pitch = 1.25 },
 	reward = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.35, pitch = 1.6 },
 	butterfly = { id = "rbxasset://sounds/electronicpingshort.wav", volume = 0.3, pitch = 1.9 },
-	cat = { id = 0, volume = 0.5 },                                     -- A soft meow belongs here
+	cat = { id = "rbxassetid://134699420140804", volume = 0.4 },        -- Short cat meow
+	-- A handbell on Juniper's cart. Three seconds and quiet, because every
+	-- player in the server hears it whether or not they are on the street.
+	bell = { id = "rbxassetid://9113421363", volume = 0.3 },            -- Bell Rings 10 (Pro Sound Effects)
+	-- Leaves in a short burst. The file is nearly five seconds of breeze, so
+	-- `stopAfter` keeps only the front of it and it reads as a rustle rather
+	-- than as the wind getting up.
+	rustle = { id = "rbxassetid://9114518577", volume = 0.4, pitch = 1.15, stopAfter = 1 },
 }
 
 ------------------------------------------------------------------------
@@ -120,6 +127,7 @@ for name, info in pairs(SOUNDS) do
 end
 
 local lastPlayed = {}
+local generation = {}
 local function play(name)
 	local sound = effects[name]
 	if not sound then
@@ -132,9 +140,61 @@ local function play(name)
 	end
 	lastPlayed[name] = now
 	sound:Play()
+
+	-- Some of the sound effects are long recordings and only the front of
+	-- them is wanted. The generation count means a second play inside the
+	-- window is not cut short by the first one's timer.
+	local cut = SOUNDS[name] and SOUNDS[name].stopAfter
+	if cut then
+		local mine = (generation[name] or 0) + 1
+		generation[name] = mine
+		task.delay(cut, function()
+			if generation[name] == mine then
+				sound:Stop()
+			end
+		end)
+	end
 end
 
-_G.CatBloomSound = { Play = play }
+-- The same effect, played from a spot in the world instead of flat in the
+-- player's ears. Used where the player is standing on the thing that made the
+-- noise, so it comes from the right direction and a visitor in the garden
+-- hears it too. Its own Sound each time, because a pooled one parented to
+-- SoundService cannot be in two places at once.
+local function playAt(name, position)
+	local info = SOUNDS[name]
+	if not info or not position or info.id == 0 or info.id == "" then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Name = "SfxAt_" .. name
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.CFrame = CFrame.new(position)
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Parent = workspace
+
+	local sound = Instance.new("Sound")
+	sound.SoundId = info.id
+	sound.Volume = info.volume or 0.4
+	sound.PlaybackSpeed = info.pitch or 1
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 8
+	sound.RollOffMaxDistance = 70
+	sound.SoundGroup = sfxGroup
+	sound.Parent = anchor
+	sound:Play()
+
+	-- Taken down on its own, whether or not the sound ever loaded
+	task.delay(math.min(info.stopAfter or 6, 6), function()
+		anchor:Destroy()
+	end)
+end
+
+_G.CatBloomSound = { Play = play, PlayAt = playAt }
 
 -- A soft click for every button in the menus
 local function hookButton(item)
@@ -162,6 +222,35 @@ onRemote("ButterflySpawned", "butterfly")
 onRemote("ButterflyCaught", "reward")
 onRemote("CatFriendshipUpdate", "cat")
 onRemote("CuratorDialogue", "reward")
+
+-- A cue from ServerStorage.WorldCues: the bell when Juniper pulls up, the
+-- meow when the cat passing through walks in, the rustle when the patch by
+-- the gate is gathered. The server sends the name of a slot in the SOUNDS
+-- table above and, for a cue that belongs to a spot, where it happened.
+--
+-- An unknown slot is warned about rather than ignored. A cue fires on one
+-- morning in a fortnight, so one that quietly played nothing would never be
+-- noticed by anybody.
+task.spawn(function()
+	local remote = Remotes:WaitForChild("WorldCue", 60)
+	if not remote or not remote:IsA("RemoteEvent") then
+		return
+	end
+	remote.OnClientEvent:Connect(function(payload)
+		if type(payload) ~= "table" or type(payload.sound) ~= "string" then
+			return
+		end
+		if not SOUNDS[payload.sound] then
+			warn("[Sound] world cue asked for a sound that is not here: " .. payload.sound)
+			return
+		end
+		if typeof(payload.position) == "Vector3" then
+			playAt(payload.sound, payload.position)
+		else
+			play(payload.sound)
+		end
+	end)
+end)
 
 ------------------------------------------------------------------------
 -- Music

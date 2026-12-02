@@ -9,10 +9,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
+local WorldCues = require(ServerStorage:WaitForChild("WorldCues"))
 
 local WALK_SPEED = 5            -- Studs per second
 local REST_MIN, REST_MAX = 2, 7 -- Seconds a cat pauses between walks
@@ -304,6 +306,19 @@ local function addCat(player, cat)
 
 	model.Parent = catFolder
 	catsByUser[player.UserId][cat.instanceId] = model
+
+	-- The cat passing through gets a soft meow and a puff at its paws as it
+	-- walks in. Only the passing cat: it is the one arrival that is the whole
+	-- of somebody's morning, and a meow for every random visitor would turn
+	-- the garden into a cattery.
+	if cat.daily then
+		pcall(WorldCues.Play, "dailyCatArrives", {
+			to = player,
+			parent = model,
+			at = root.Position + Vector3.new(0, 0.4, 0),
+		})
+	end
+
 	wander(model, root, function()
 		return randomSpot(player, lot)
 	end, function()
