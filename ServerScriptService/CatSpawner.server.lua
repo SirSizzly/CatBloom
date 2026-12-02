@@ -21,8 +21,8 @@ local GetCatsRemote = Remotes:WaitForChild("GetCats")
 -- Configuration
 ------------------------------------------------------------------------
 
-local CAT_CHECK_INTERVAL = 120       -- Check for new cat spawn every 2 minutes
-local CAT_SPAWN_BASE_CHANCE = 0.3    -- 30% base chance per check
+local CAT_CHECK_INTERVAL = 60        -- Check for a new cat every minute
+local CAT_SPAWN_BASE_CHANCE = 0.35   -- 35% base chance per check
 local MAX_GARDEN_CATS = 5            -- Max cats in garden at once
 local FRIENDSHIP_PER_INTERACT = 5    -- Friendship points per pet/interact
 local INTERACT_COOLDOWN = 30         -- Seconds between interactions with same cat
@@ -111,6 +111,11 @@ local function spawnCat(player, catData)
 
 	table.insert(playerGardenCats[userId], catInstance)
 
+	-- Give the cat a body in the garden (GardenCatRenderer)
+	if _G.OnCatSpawned then
+		task.spawn(_G.OnCatSpawned, player, catInstance)
+	end
+
 	-- Add to player's permanent collection
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if data then
@@ -153,6 +158,19 @@ local function spawnCat(player, catData)
 	end
 
 	return catInstance
+end
+
+-- In Studio only: fire ServerStorage.DebugSpawnCat with (player, catId) to test a cat arriving
+if game:GetService("RunService"):IsStudio() then
+	local debugSpawn = Instance.new("BindableEvent")
+	debugSpawn.Name = "DebugSpawnCat"
+	debugSpawn.Parent = game:GetService("ServerStorage")
+	debugSpawn.Event:Connect(function(player, catId)
+		local catData = CatDatabase.GetById(catId)
+		if player and catData then
+			spawnCat(player, catData)
+		end
+	end)
 end
 
 ------------------------------------------------------------------------

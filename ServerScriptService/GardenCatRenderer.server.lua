@@ -1,0 +1,310 @@
+-- GardenCatRenderer.server.lua (ServerScriptService)
+-- Puts the cats that visit a garden into the world.
+--
+-- CatSpawner decides which cat arrives. This script gives it a body, lets it
+-- wander around its owner's garden, sit down for a rest now and then, and be
+-- petted through a prompt. A generated mesh named Cat_<Species> in
+-- ReplicatedStorage.Assets is used when it exists. Until then each species
+-- gets a simple cat built from parts in its own coat colors.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
+
+local WALK_SPEED = 5            -- Studs per second
+local REST_MIN, REST_MAX = 2, 7 -- Seconds a cat pauses between walks
+local SIT_CHANCE = 0.35
+
+local RARITY_GLOW = {
+	Rare = Color3.fromRGB(110, 160, 240),
+	Epic = Color3.fromRGB(180, 120, 230),
+	Legendary = Color3.fromRGB(250, 190, 80),
+	Mythic = Color3.fromRGB(240, 110, 150),
+}
+
+-- Coat colors picked from words in the species name, so a Marmalade is orange
+-- and a Snowpaw is white without a hand-written table for all 32
+local COAT_WORDS = {
+	{ "marmalade", Color3.fromRGB(240, 160, 90) }, { "tabby", Color3.fromRGB(226, 170, 110) },
+	{ "snow", Color3.fromRGB(245, 245, 250) }, { "ghost", Color3.fromRGB(232, 232, 244) },
+	{ "phantom", Color3.fromRGB(236, 236, 246) }, { "moon", Color3.fromRGB(214, 220, 240) },
+	{ "raindrop", Color3.fromRGB(150, 180, 220) }, { "tide", Color3.fromRGB(130, 190, 214) },
+	{ "deep", Color3.fromRGB(60, 80, 130) }, { "storm", Color3.fromRGB(110, 116, 136) },
+	{ "ash", Color3.fromRGB(84, 80, 86) }, { "cinder", Color3.fromRGB(120, 90, 84) },
+	{ "void", Color3.fromRGB(40, 36, 52) }, { "nebula", Color3.fromRGB(70, 60, 110) },
+	{ "dusk", Color3.fromRGB(150, 120, 170) }, { "wisteria", Color3.fromRGB(196, 170, 232) },
+	{ "silk", Color3.fromRGB(250, 240, 230) }, { "persian", Color3.fromRGB(240, 226, 214) },
+	{ "peach", Color3.fromRGB(250, 196, 170) }, { "sakura", Color3.fromRGB(250, 200, 216) },
+	{ "honey", Color3.fromRGB(240, 196, 100) }, { "phoenix", Color3.fromRGB(240, 120, 70) },
+	{ "forest", Color3.fromRGB(120, 150, 110) }, { "lucky", Color3.fromRGB(236, 214, 180) },
+	{ "aurora", Color3.fromRGB(150, 220, 200) }, { "diamond", Color3.fromRGB(210, 230, 240) },
+	{ "celestial", Color3.fromRGB(252, 250, 240) }, { "royal", Color3.fromRGB(214, 160, 90) },
+}
+local COAT_FALLBACK = {
+	Color3.fromRGB(226, 190, 150), Color3.fromRGB(200, 200, 206), Color3.fromRGB(170, 140, 120),
+	Color3.fromRGB(240, 220, 190), Color3.fromRGB(150, 150, 160),
+}
+
+local catFolder = Workspace:FindFirstChild("GardenCats") or Instance.new("Folder")
+catFolder.Name = "GardenCats"
+catFolder.Parent = Workspace
+
+local catsByUser = {}   -- userId -> { instanceId -> model }
+
+local function coatColor(species)
+	local lower = string.lower(species or "")
+	for _, entry in ipairs(COAT_WORDS) do
+		if string.find(lower, entry[1], 1, true) then
+			return entry[2]
+		end
+	end
+	local sum = 0
+	for i = 1, #lower do
+		sum = sum + string.byte(lower, i)
+	end
+	return COAT_FALLBACK[sum % #COAT_FALLBACK + 1]
+end
+
+local function piece(model, root, name, size, offset, color, sphere)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Anchored = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CFrame = root.CFrame * offset
+	if sphere then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = model
+	return p
+end
+
+-- A simple cat facing along the root's look direction (-Z)
+local function buildBody(model, root, species)
+	local coat = coatColor(species)
+	local dark = coat:Lerp(Color3.new(0, 0, 0), 0.25)
+	local cream = coat:Lerp(Color3.new(1, 1, 1), 0.6)
+	local pink = Color3.fromRGB(250, 180, 196)
+
+	piece(model, root, "Body", Vector3.new(1.5, 1.4, 2.4), CFrame.new(0, 0, 0.2), coat, true)
+	piece(model, root, "Chest", Vector3.new(1, 0.9, 0.8), CFrame.new(0, -0.1, -0.8), cream, true)
+	piece(model, root, "Head", Vector3.new(1.5, 1.35, 1.35), CFrame.new(0, 0.75, -1.15), coat, true)
+	piece(model, root, "Muzzle", Vector3.new(0.7, 0.45, 0.4), CFrame.new(0, 0.55, -1.75), cream, true)
+	piece(model, root, "Nose", Vector3.new(0.18, 0.14, 0.14), CFrame.new(0, 0.66, -1.95), pink, true)
+	for _, side in ipairs({ -1, 1 }) do
+		local ear = Instance.new("WedgePart")
+		ear.Name = "Ear"
+		ear.Size = Vector3.new(0.3, 0.55, 0.5)
+		ear.Color = dark
+		ear.Material = Enum.Material.SmoothPlastic
+		ear.CanCollide = false
+		ear.CanQuery = false
+		ear.CanTouch = false
+		ear.Massless = true
+		ear.CFrame = root.CFrame * CFrame.new(side * 0.45, 1.55, -1.1) * CFrame.Angles(0, math.rad(side * 90), 0)
+		local earWeld = Instance.new("WeldConstraint")
+		earWeld.Part0 = root
+		earWeld.Part1 = ear
+		earWeld.Parent = ear
+		ear.Parent = model
+
+		piece(model, root, "Eye", Vector3.new(0.22, 0.3, 0.12), CFrame.new(side * 0.34, 0.9, -1.76), Color3.fromRGB(50, 44, 48), true)
+		piece(model, root, "FrontLeg", Vector3.new(0.4, 0.8, 0.4), CFrame.new(side * 0.42, -0.85, -0.55), coat, true)
+		piece(model, root, "BackLeg", Vector3.new(0.45, 0.8, 0.5), CFrame.new(side * 0.45, -0.85, 0.9), coat, true)
+		piece(model, root, "Paw", Vector3.new(0.42, 0.24, 0.5), CFrame.new(side * 0.42, -1.2, -0.65), cream, true)
+	end
+	piece(model, root, "Tail", Vector3.new(0.34, 1.7, 0.34), CFrame.new(0, 0.75, 1.5) * CFrame.Angles(math.rad(-28), 0, 0), dark, true)
+	piece(model, root, "TailTip", Vector3.new(0.4, 0.5, 0.4), CFrame.new(0, 1.5, 1.92), cream, true)
+end
+
+local function useMesh(model, root, species)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local template = assets and assets:FindFirstChild("Cat_" .. tostring(species))
+	if not template then
+		return false
+	end
+	local clone = template:Clone()
+	clone.Name = "Mesh"
+	local parts = clone:IsA("BasePart") and { clone } or {}
+	for _, item in ipairs(clone:GetDescendants()) do
+		if item:IsA("BasePart") then
+			table.insert(parts, item)
+		end
+	end
+	if #parts == 0 then
+		clone:Destroy()
+		return false
+	end
+	clone.Parent = model
+	clone:PivotTo(root.CFrame)
+	for _, p in ipairs(parts) do
+		p.Anchored = false
+		p.CanCollide = false
+		p.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.Parent = p
+	end
+	return true
+end
+
+-- Where a cat may roam: the grass around and behind the cottage, inside the hedge
+local function randomSpot(player, lot)
+	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+	local maxPlots = _G.GetMaxPlots and _G.GetMaxPlots(player) or WorldConfig.Lot.BasePlots
+	local backZ = WorldConfig.GetGardenBackZ(maxPlots) - 1.5
+	local x = (math.random() * 2 - 1) * (WorldConfig.Lot.Width / 2 - 4)
+	local z = 21.5 + math.random() * math.max(backZ - 21.5, 2)
+	return (base * CFrame.new(x, 1.45, z)).Position
+end
+
+local function wander(player, lot, model, root)
+	task.spawn(function()
+		while model.Parent and player.Parent do
+			local target = randomSpot(player, lot)
+			local from = root.Position
+			local flat = Vector3.new(target.X, from.Y, target.Z)
+			local distance = (flat - from).Magnitude
+			if distance > 1 then
+				root.CFrame = CFrame.lookAt(from, flat)
+				local tween = TweenService:Create(root, TweenInfo.new(distance / WALK_SPEED, Enum.EasingStyle.Linear),
+					{ CFrame = CFrame.lookAt(flat, flat + (flat - from).Unit) })
+				tween:Play()
+				tween.Completed:Wait()
+			end
+			if not model.Parent then
+				break
+			end
+			-- Rest. Sometimes sit back on the haunches for a while.
+			local rest = REST_MIN + math.random() * (REST_MAX - REST_MIN)
+			if math.random() < SIT_CHANCE then
+				local standing = root.CFrame
+				TweenService:Create(root, TweenInfo.new(0.4), { CFrame = standing * CFrame.Angles(math.rad(22), 0, 0) }):Play()
+				task.wait(rest + 3)
+				if model.Parent then
+					TweenService:Create(root, TweenInfo.new(0.3), { CFrame = standing }):Play()
+					task.wait(0.35)
+				end
+			else
+				task.wait(rest)
+			end
+		end
+	end)
+end
+
+local function removeCat(userId, instanceId)
+	local cats = catsByUser[userId]
+	local model = cats and cats[instanceId]
+	if model then
+		model:Destroy()
+		cats[instanceId] = nil
+	end
+end
+
+local function addCat(player, cat)
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	if not lot or type(cat) ~= "table" or not cat.instanceId then
+		return
+	end
+	catsByUser[player.UserId] = catsByUser[player.UserId] or {}
+	if catsByUser[player.UserId][cat.instanceId] then
+		return
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "Cat_" .. tostring(cat.species)
+
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1.4, 1.2, 2.2)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.CFrame = CFrame.new(randomSpot(player, lot))
+	root.Parent = model
+	model.PrimaryPart = root
+
+	if not useMesh(model, root, cat.species) then
+		buildBody(model, root, cat.species)
+	end
+
+	local glowColor = RARITY_GLOW[cat.rarity]
+	if glowColor then
+		local glow = Instance.new("PointLight")
+		glow.Color = glowColor
+		glow.Range = 9
+		glow.Brightness = 0.9
+		glow.Parent = root
+	end
+
+	-- GardenInteraction handles any prompt named CatPrompt and reads the CatId attribute
+	root:SetAttribute("CatId", cat.instanceId)
+	root:SetAttribute("OwnerUserId", player.UserId)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CatPrompt"
+	prompt.ActionText = "Pet"
+	prompt.ObjectText = cat.name or "Cat"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = root
+
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.fromOffset(140, 26)
+	tag.StudsOffset = Vector3.new(0, 2.4, 0)
+	tag.MaxDistance = 40
+	tag.Parent = root
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = cat.name or "Cat"
+	text.TextColor3 = glowColor or Color3.new(1, 1, 1)
+	text.TextStrokeTransparency = 0.4
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.Parent = tag
+
+	model.Parent = catFolder
+	catsByUser[player.UserId][cat.instanceId] = model
+	wander(player, lot, model, root)
+end
+
+------------------------------------------------------------------------
+-- Hooks for CatSpawner
+------------------------------------------------------------------------
+
+_G.OnCatSpawned = addCat
+_G.OnCatLeft = function(player, instanceId)
+	removeCat(player.UserId, instanceId)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	local cats = catsByUser[player.UserId]
+	if cats then
+		for _, model in pairs(cats) do
+			model:Destroy()
+		end
+		catsByUser[player.UserId] = nil
+	end
+end)
+
+print("[GardenCatRenderer] Ready")
