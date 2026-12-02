@@ -64,7 +64,26 @@ end
 
 commands.Cats = function(player)
 	local count = 0
+	-- One of each species at most, so pressing this twice does not pile up copies
+	local data = _G.PlayerData.GetData(player)
+	local owned = {}
+	for _, invCat in ipairs(data.inventory.cats or {}) do
+		owned[invCat.species or invCat.id] = true
+	end
+	local kept = {}
+	for _, invCat in ipairs(data.inventory.cats or {}) do
+		local species = invCat.species or invCat.id
+		if owned[species] ~= "kept" then
+			owned[species] = "kept"
+			table.insert(kept, invCat)
+		end
+	end
+	data.inventory.cats = kept
 	each(CatDatabase.GetAll(), function(cat)
+		if owned[cat.id] then
+			count = count + 1
+			return
+		end
 		_G.PlayerData.AddItem(player, "cats", {
 			id = cat.id, species = cat.id, name = cat.name, rarity = cat.rarity,
 			personalityTrait = cat.personalityTrait, passiveBonus = cat.passiveBonus, friendship = 0, acquiredAt = os.time(),
