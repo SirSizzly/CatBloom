@@ -32,7 +32,7 @@ local COLORS = {
 }
 
 local OVERLAY_TRANSPARENCY = 1   -- The world stays fully visible during the tutorial
-local TOTAL_STEPS = 12
+local TOTAL_STEPS = 13
 
 -- State
 local currentStepIndex = 0

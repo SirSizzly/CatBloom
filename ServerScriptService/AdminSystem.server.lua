@@ -240,7 +240,7 @@ commands.SkipTutorial = function(player)
 	data.tutorial.skipped = true
 	local step = Remotes:FindFirstChild("TutorialStep")
 	if step then
-		step:FireClient(player, { action = "complete", skipped = true, totalSteps = 12 })
+		step:FireClient(player, { action = "complete", skipped = true, totalSteps = 13 })
 	end
 	return "Tutorial marked complete."
 end

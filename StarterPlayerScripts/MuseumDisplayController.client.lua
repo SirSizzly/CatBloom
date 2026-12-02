@@ -207,7 +207,7 @@ task.spawn(function()
 		task.wait(0.5)
 		if readingAt then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if not root or (root.Position - readingAt).Magnitude > 14 or (player:GetAttribute("ViewingMuseumOf") or 0) == 0 then
+			if not root or (root.Position - readingAt).Magnitude > 34 or (player:GetAttribute("ViewingMuseumOf") or 0) == 0 then
 				closeExhibit()
 			end
 		end
@@ -266,6 +266,37 @@ local function plaque(holder, pedestal, slot)
 		openExhibit(slot, plate.Position)
 	end)
 	return plate
+end
+
+-- The whole case can be clicked or tapped to read about the piece inside
+local function clickToRead(holder, pedestal, slot)
+	local specimen = pedestal:GetAttribute("CaseStyle") == "specimen"
+	local size = specimen and Vector3.new(3.1, 3.1, 1.3) or Vector3.new(3, 3.8, 3)
+	local centre = pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2 + PLINTH_TOP + size.Y / 2, 0)
+	local box = simplePart(holder, size, CFrame.new(centre), CREAM)
+	box.Name = "ClickBox"
+	box.Transparency = 1
+	box.CanQuery = true
+	local click = Instance.new("ClickDetector")
+	click.MaxActivationDistance = 28
+	click.Parent = box
+	click.MouseClick:Connect(function()
+		openExhibit(slot, box.Position)
+	end)
+	-- A soft outline shows which piece the pointer is on
+	local outline = Instance.new("SelectionBox")
+	outline.Adornee = box
+	outline.LineThickness = 0.03
+	outline.Color3 = BRASS
+	outline.SurfaceTransparency = 1
+	outline.Visible = false
+	outline.Parent = box
+	click.MouseHoverEnter:Connect(function()
+		outline.Visible = true
+	end)
+	click.MouseHoverLeave:Connect(function()
+		outline.Visible = false
+	end)
 end
 
 ------------------------------------------------------------------------
@@ -350,6 +381,7 @@ local function showItem(pedestal, slot)
 		glow.Parent = anchor
 	end
 	plaque(holder, pedestal, slot)
+	clickToRead(holder, pedestal, slot)
 end
 
 local function showEmpty(pedestal, slot)
@@ -369,6 +401,7 @@ local function showEmpty(pedestal, slot)
 		shadow.Transparency = 0.55
 	end
 	plaque(holder, pedestal, slot)
+	clickToRead(holder, pedestal, slot)
 end
 
 ------------------------------------------------------------------------

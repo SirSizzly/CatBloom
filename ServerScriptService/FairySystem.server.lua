@@ -180,6 +180,9 @@ SetFairy.OnServerInvoke = function(player, typeId)
 	data.fairy = data.fairy or {}
 	data.fairy.type = typeId
 	showFairy(player, typeId)
+	if _G.TutorialAction then
+		_G.TutorialAction(player, "chose_fairy")
+	end
 	return { success = true, current = typeId }
 end
 
