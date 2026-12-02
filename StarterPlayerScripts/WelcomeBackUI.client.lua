@@ -360,6 +360,15 @@ local function present(report)
 		addLine(slot(), "\u{273F}", report.petals .. " Petals from the picking", PETAL)
 	end
 
+	-- What they ran out of time for. This is the line that sells a better team.
+	if (report.standingTotal or 0) > 0 then
+		local what = report.standing and report.standing[1]
+		addLine(slot(), "\u{231B}", report.standingTotal == 1
+			and ("One " .. (what and what.name or "flower") .. " still waiting to be picked")
+			or (report.standingTotal .. " more still waiting to be picked"),
+			Color3.fromRGB(170, 150, 190))
+	end
+
 	-- Every species they brought in, past the one in the middle
 	for index = 2, math.min(#(report.blooms or {}), 5) do
 		local bloom = report.blooms[index]
@@ -379,14 +388,6 @@ local function present(report)
 			or (report.savedSeeds .. " seeds dug back up"))
 	end
 
-	-- What they ran out of time for. This is the line that sells a better team.
-	if (report.standingTotal or 0) > 0 then
-		local what = report.standing and report.standing[1]
-		addLine(slot(), "\u{231B}", report.standingTotal == 1
-			and ("One " .. (what and what.name or "flower") .. " still waiting to be picked")
-			or (report.standingTotal .. " more still waiting to be picked"),
-			Color3.fromRGB(170, 150, 190))
-	end
 
 	listLayout:ApplyLayout()
 	list.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y)
