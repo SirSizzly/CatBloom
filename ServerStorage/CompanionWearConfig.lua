@@ -280,7 +280,7 @@ end
 
 -- Back items sit on the shoulders, behind the neck
 local function backCF(frame)
-	return CFrame.new(0, frame.top - frame.size.Y * 0.38, frame.size.Z * 0.12)
+	return CFrame.new(0, frame.top - frame.size.Y * 0.3, frame.size.Z * 0.34)
 end
 
 builders.BotanistApron = function(parent, frame)
