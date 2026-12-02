@@ -544,6 +544,14 @@ BuyDecorationRemote.OnServerInvoke = function(player, decoId)
 
 	_G.PlayerData.AddItem(player, "decorations", decoId)
 
+	-- The bag is not the yard. Say where it goes, every time.
+	if _G.Notify then
+		_G.Notify(player, {
+			type = "success", title = decoData.name .. " is in your bag",
+			message = "Put it in your yard from More, Decorate.", priority = "Normal",
+		})
+	end
+
 	return { success = true, decoId = decoId }
 end
 

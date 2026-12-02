@@ -402,6 +402,29 @@ local function refreshShop(tabName)
 			end)
 			card.Parent = contentFrame
 		elseif tabName == "Decor" then
+			if i == 1 then
+				-- A way straight from buying to placing, so nobody has to find
+				-- the Decorate row under More on their own
+				local go = Instance.new("TextButton")
+				go.Name = "DecorateBtn"
+				go.LayoutOrder = 0
+				go.BackgroundColor3 = COLORS.accent
+				go.Text = "🪑\nDecorate\nyour yard"
+				go.TextColor3 = Color3.fromRGB(255, 255, 255)
+				go.TextSize = 13
+				go.Font = Enum.Font.FredokaOne
+				go.ZIndex = 12
+				go.Parent = contentFrame
+				local goCorner = Instance.new("UICorner")
+				goCorner.CornerRadius = UDim.new(0, 12)
+				goCorner.Parent = go
+				go.MouseButton1Click:Connect(function()
+					screenGui.Enabled = false
+					if _G.CatBloomDock and _G.CatBloomDock.Decorate then
+						_G.CatBloomDock.Decorate()
+					end
+				end)
+			end
 			local card = createShopCard(itemData, i, function(item)
 				local result = BuyDecorationRemote:InvokeServer(item.id)
 				return result and result.success

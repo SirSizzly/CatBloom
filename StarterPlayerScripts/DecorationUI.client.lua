@@ -273,6 +273,10 @@ local function ghostFits()
 	return true
 end
 
+local function setHint(text)
+	hint.Text = text
+end
+
 local function drawOverlay()
 	clearOverlay()
 	local base = lotBase()
@@ -289,7 +293,8 @@ local function drawOverlay()
 			tile.CFrame = base * CFrame.new(WorldConfig.GetDecorLocalPosition(x, z, 1, 1)) * CFrame.new(0, 0.5, 0)
 			tile.Color = taken[x .. "," .. z] and COLORS.tileTaken or COLORS.tileFree
 			tile.Material = Enum.Material.SmoothPlastic
-			tile.Transparency = 0.45
+			-- Bright enough to read from the placement camera on a phone
+			tile.Transparency = 0.25
 			tile.Anchored = true
 			tile.CanCollide = false
 			tile.CanQuery = false
@@ -299,26 +304,88 @@ local function drawOverlay()
 		end
 	end
 	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
-	local ghost = Instance.new("Part")
-	ghost.Name = "Ghost"
-	ghost.Size = Vector3.new(w * TILE - 0.1, 2.2, d * TILE - 0.1)
-	ghost.CFrame = base * CFrame.new(WorldConfig.GetDecorLocalPosition(ghostX, ghostZ, w, d)) * CFrame.new(0, 1.6, 0)
-	ghost.Color = ghostFits() and COLORS.ghost or COLORS.tileTaken
-	ghost.Material = Enum.Material.Neon
-	ghost.Transparency = 0.45
-	ghost.Anchored = true
-	ghost.CanCollide = false
-	ghost.CanQuery = false
-	ghost.CanTouch = false
-	ghost.CastShadow = false
-	ghost.Parent = overlay
+	local fits = ghostFits()
+	local footCF = base * CFrame.new(WorldConfig.GetDecorLocalPosition(ghostX, ghostZ, w, d))
+	-- A pad under the piece, green when it fits and rose when it does not
+	local pad = Instance.new("Part")
+	pad.Name = "GhostPad"
+	pad.Size = Vector3.new(w * TILE - 0.1, 0.14, d * TILE - 0.1)
+	pad.CFrame = footCF * CFrame.new(0, 0.6, 0)
+	pad.Color = fits and COLORS.ghost or COLORS.tileTaken
+	pad.Material = Enum.Material.Neon
+	pad.Transparency = 0.2
+	pad.Anchored = true
+	pad.CanCollide = false
+	pad.CanQuery = false
+	pad.CanTouch = false
+	pad.CastShadow = false
+	pad.Parent = overlay
+	-- The piece itself, see-through, so the player sees what they are placing
+	-- and which way it faces. Scaled the way the renderer scales it.
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local template = assets and assets:FindFirstChild("Decor_" .. placing.decoId)
+	if template and template:IsA("Model") then
+		local ghost = template:Clone()
+		ghost.Name = "Ghost"
+		for _, part in ipairs(ghost:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.CastShadow = false
+				part.Transparency = 0.45
+				if not fits then
+					part.Color = COLORS.tileTaken
+				end
+			elseif part:IsA("Script") or part:IsA("LocalScript") then
+				part:Destroy()
+			end
+		end
+		local fw, fd = w * TILE, d * TILE
+		local size = ghost:GetExtentsSize()
+		local turn = 0
+		if math.abs(fw - fd) > 0.1 and math.abs(size.X - size.Z) > 0.3 and ((size.X > size.Z) ~= (fw > fd)) then
+			turn = 90
+		end
+		local sizeX, sizeZ = math.max(size.X, 0.01), math.max(size.Z, 0.01)
+		if turn == 90 then
+			sizeX, sizeZ = sizeZ, sizeX
+		end
+		local scale = math.min(fw * 0.88 / sizeX, fd * 0.88 / sizeZ)
+		local maxHeight = 2.4 + 1.2 * math.max(fw, fd) / TILE
+		scale = math.clamp(math.min(scale, maxHeight / math.max(size.Y, 0.01)), 0.2, 12)
+		ghost:ScaleTo(ghost:GetScale() * scale)
+		ghost:PivotTo(footCF * CFrame.Angles(0, math.rad(turn + ghostRotation), 0))
+		local boxCFrame, boxSize = ghost:GetBoundingBox()
+		local wanted = Vector3.new(footCF.Position.X, footCF.Position.Y + boxSize.Y / 2 + 0.5, footCF.Position.Z)
+		ghost:PivotTo(ghost:GetPivot() + (wanted - boxCFrame.Position))
+		ghost.Parent = overlay
+	else
+		local ghost = Instance.new("Part")
+		ghost.Name = "Ghost"
+		ghost.Size = Vector3.new(w * TILE - 0.1, 2.2, d * TILE - 0.1)
+		ghost.CFrame = footCF * CFrame.new(0, 1.6, 0)
+		ghost.Color = fits and COLORS.ghost or COLORS.tileTaken
+		ghost.Material = Enum.Material.Neon
+		ghost.Transparency = 0.45
+		ghost.Anchored = true
+		ghost.CanCollide = false
+		ghost.CanQuery = false
+		ghost.CanTouch = false
+		ghost.CastShadow = false
+		ghost.Parent = overlay
+	end
 	overlay.Parent = Workspace
-	placeBtn.BackgroundColor3 = ghostFits() and COLORS.green or COLORS.card
+	placeBtn.BackgroundColor3 = fits and COLORS.green or COLORS.card
+	-- The hint follows the state, so the next step is never a guess
+	if fits then
+		setHint(placing.name .. " here? Press Place, or tap another spot. Turn spins it.")
+	else
+		setHint("That spot is taken. Tap a green tile for the " .. placing.name .. ".")
+	end
 end
 
-local function setHint(text)
-	hint.Text = text
-end
 
 -- The yard tree's leaves hide tiles from above, so thin them out while placing
 local function setYardTreeFaded(faded)
