@@ -105,15 +105,44 @@ shade.BackgroundTransparency = 0.45
 shade.BorderSizePixel = 0
 shade.Parent = gui
 
+-- Fixed pixels rather than a scale, for two reasons. ThemeController treats
+-- any large top level Frame as a menu panel and caps it at the viewport height
+-- less 190, which on a phone left under 200 pixels of card and pushed the
+-- flower, the line under it and the whole list off the bottom. And a scale
+-- cannot keep a 38 pixel row readable across a phone and a desktop. The card
+-- is also in ThemeController's SKIP_PANEL, which is the belt to this brace.
+local CARD_WIDTH = 460
+local CARD_HEIGHT = 520
+
 local card = Instance.new("Frame")
 card.Name = "WelcomeCard"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.new(0.5, 0, 0.5, 0)
-card.Size = UDim2.new(0.82, 0, 0.8, 0)
+card.Size = UDim2.new(0, CARD_WIDTH, 0, CARD_HEIGHT)
 card.BackgroundColor3 = CREAM
 card.BorderSizePixel = 0
 card.Parent = gui
 corner(card, 20)
+
+-- Shrinks the whole card evenly on a small screen. Measured against the
+-- ScreenGui rather than the camera, because a ScreenGui reports its own
+-- usable height and the camera does not know about the top inset.
+local cardScale = Instance.new("UIScale")
+cardScale.Name = "WelcomeScale"
+cardScale.Parent = card
+
+local function fitCard()
+	local view = gui.AbsoluteSize
+	if view.X < 1 or view.Y < 1 then
+		local camera = workspace.CurrentCamera
+		view = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	end
+	cardScale.Scale = math.min(1,
+		(view.X - 24) / CARD_WIDTH,
+		(view.Y - 24) / CARD_HEIGHT)
+end
+fitCard()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCard)
 
 local banner = Instance.new("TextLabel")
 banner.BackgroundTransparency = 1
@@ -351,10 +380,11 @@ local function present(report)
 	list.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y)
 
 	gui.Enabled = true
-	card.Size = UDim2.new(0.74, 0, 0.7, 0)
-	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Size = UDim2.new(0.82, 0, 0.8, 0),
-	}):Play()
+	fitCard()
+	local settled = cardScale.Scale
+	cardScale.Scale = settled * 0.9
+	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back,
+		Enum.EasingDirection.Out), { Scale = settled }):Play()
 end
 
 -- The server pushes the card once the garden has drawn itself in
