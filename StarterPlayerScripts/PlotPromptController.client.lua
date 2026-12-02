@@ -207,13 +207,15 @@ local function orderRow(labelText, subText, chosen, onPick, flowerId)
 	button.Text = (chosen and "\u{2713}  " or "") .. labelText
 	button.Parent = list
 	round(button, 10)
+	-- UIPadding shifts every child, the preview included, so the text has to
+	-- clear the mesh rather than start where the padding starts
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, flowerId and 46 or 14)
+	padding.PaddingLeft = UDim.new(0, flowerId and 92 or 14)
 	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = button
 	if flowerId then
 		local preview = MeshPreview.New("flowers", flowerId)
-		preview.Position = UDim2.new(0, 2, 0.5, -19)
+		preview.Position = UDim2.new(0, -44, 0.5, -19)
 		preview.Size = UDim2.new(0, 38, 0, 38)
 		preview.ZIndex = 3
 		preview.Parent = button
