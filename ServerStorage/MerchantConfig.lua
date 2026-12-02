@@ -292,13 +292,20 @@ end
 -- Both rounds of a day carry the same three things, so between the morning and
 -- the afternoon round this reads back what he had this morning, which is true.
 
--- "a and b", "a, b and c", and so on
+-- "a and b", "a, b and c", and so on. It leaves the list alone: the first
+-- version of this took the last entry off with table.remove, which left the
+-- caller counting one seed where there were two and the board reading
+-- "Uncommon and Rare seed".
 local function joined(list)
-	if #list <= 1 then
+	local count = #list
+	if count <= 1 then
 		return list[1]
 	end
-	local last = table.remove(list)
-	return table.concat(list, ", ") .. " and " .. last
+	local head = {}
+	for index = 1, count - 1 do
+		head[index] = list[index]
+	end
+	return table.concat(head, ", ") .. " and " .. list[count]
 end
 
 function MerchantConfig.StockLine(day)
