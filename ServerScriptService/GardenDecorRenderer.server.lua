@@ -280,8 +280,13 @@ local function placeMesh(model, deco, base, fw, fd)
 	if turn == 90 then
 		sizeX, sizeZ = sizeZ, sizeX
 	end
-	-- Shrink to fit the footprint (a small overhang is fine). Never blow a piece up.
-	local scale = math.clamp(math.min(1.1, fw * 1.08 / sizeX, fd * 1.08 / sizeZ), 0.2, 1.1)
+	-- Generated meshes come in all sizes, so each one is scaled to fill its
+	-- footprint. Tall thin pieces are capped so a lamp does not become a tower.
+	local isPath = deco.category == "Paths"
+	local fill = isPath and 1 or 0.88
+	local scale = math.min(fw * fill / sizeX, fd * fill / sizeZ)
+	local maxHeight = isPath and 0.8 or (2.4 + 1.2 * math.max(fw, fd) / TILE)
+	scale = math.clamp(math.min(scale, maxHeight / math.max(size.Y, 0.01)), 0.2, 12)
 	clone:ScaleTo(clone:GetScale() * scale)
 	clone:PivotTo(base * CFrame.Angles(0, math.rad(turn), 0))
 	-- Stand it on the ground, centred on its footprint
