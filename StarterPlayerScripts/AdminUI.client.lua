@@ -21,7 +21,8 @@ local BUTTONS = {
 	{ "Seeds", "All seeds x3" }, { "Flowers", "All flowers" },
 	{ "Cats", "All cats (bag)" }, { "Butterflies", "All butterflies" },
 	{ "Land", "Unlock all land" }, { "PlantAll", "Plant every plot, grown" },
-	{ "Grow", "Finish growing" }, { "SpawnCats", "Cats visit garden" },
+	{ "Grow", "Finish growing" }, { "ClearGarden", "Empty every plot" },
+	{ "ClearCats", "Forget my cats" }, { "FreshStart", "Wipe save (new player)" }, { "SpawnCats", "Cats visit garden" },
 	{ "SpawnButterfly", "Spawn a butterfly" }, { "SkipTutorial", "Skip tutorial" },
 	{ "Day", "Midday" }, { "Dusk", "Dusk" }, { "Night", "Night" }, { "WeatherSunny", "Sunny" },
 	{ "WeatherRain", "Rain" }, { "WeatherStorm", "Storm" }, { "WeatherSnow", "Snow" }, { "WeatherFog", "Fog" },
@@ -50,7 +51,7 @@ openCorner.Parent = open
 
 local panel = Instance.new("Frame")
 panel.Name = "AdminPanel"
-panel.Size = UDim2.new(0, 460, 0, 400)
+panel.Size = UDim2.new(0, 460, 0, 460)
 panel.Position = UDim2.new(0.5, 0, 0.5, 0)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.BackgroundColor3 = Color3.fromRGB(255, 249, 240)

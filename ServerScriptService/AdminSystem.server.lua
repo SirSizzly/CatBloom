@@ -137,6 +137,38 @@ commands.PlantAll = function(player)
 	return "Planted " .. planted .. " fully grown flowers in your empty plots."
 end
 
+commands.ClearGarden = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.garden.plots = {}
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	return "Every plot is empty."
+end
+
+commands.ClearCats = function(player)
+	-- Forget befriended cats so visiting cats have to be won over again
+	local data = _G.PlayerData.GetData(player)
+	data.inventory.cats = {}
+	data.collection.discoveredCats = {}
+	return "Your cats are forgotten. New visitors must be befriended."
+end
+
+commands.FreshStart = function(player)
+	-- Back to a brand new player: 100 Petals, 3 seeds, 8 plots, tutorial not done
+	if not _G.PlayerData.ResetData or not _G.PlayerData.ResetData(player) then
+		return "Could not reset the save."
+	end
+	if _G.RefreshPlayerLot then
+		_G.RefreshPlayerLot(player)
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	_G.PlayerData.SaveData(player)
+	return "Save wiped to a new player. Rejoin to see the tutorial from the start."
+end
+
 commands.SpawnCats = function(player)
 	if not _G.AdminSpawnCat then
 		return "Cat spawner is not ready."

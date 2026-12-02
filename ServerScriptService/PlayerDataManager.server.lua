@@ -444,6 +444,28 @@ function PlayerDataAPI.GetDiscoveryCount(player, category)
 	return #data.collection[key]
 end
 
+-- Wipes a save back to a brand new player. Only AdminSystem calls this.
+-- The table is emptied in place so every system keeps pointing at the same data.
+function PlayerDataAPI.ResetData(player)
+	local data = playerDataCache[player.UserId]
+	if not data then
+		return false
+	end
+	local lock = data._sessionLock
+	for key in pairs(data) do
+		data[key] = nil
+	end
+	for key, value in pairs(getDefaultData()) do
+		data[key] = value
+	end
+	data._sessionLock = lock
+	pushCurrency(player)
+	for _, category in ipairs({ "flowers", "cats", "butterflies", "seeds", "cosmetics", "decorations" }) do
+		pushInventory(player, category)
+	end
+	return true
+end
+
 -- Expose globally
 _G.PlayerData = PlayerDataAPI
 
