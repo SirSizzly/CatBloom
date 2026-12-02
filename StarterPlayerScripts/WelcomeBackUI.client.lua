@@ -1,0 +1,325 @@
+-- WelcomeBackUI.client.lua (StarterPlayerScripts)
+-- The first thing a returning player sees. It answers one question: what
+-- happened in my garden while I was gone. The rarest flower that opened
+-- turns in the middle of the card, with the rest listed under it.
+--
+-- Shown once per visit, and only when something actually happened. Coming
+-- back after five minutes gets no card at all.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local GetWelcomeBack = Remotes:WaitForChild("GetWelcomeBack", 30)
+if not GetWelcomeBack then
+	warn("[WelcomeBack] GetWelcomeBack is missing")
+	return
+end
+
+local CREAM = Color3.fromRGB(255, 248, 235)
+local TEXT = Color3.fromRGB(92, 72, 60)
+local SOFT_TEXT = Color3.fromRGB(140, 120, 106)
+local GOLD = Color3.fromRGB(240, 204, 110)
+local ROW = Color3.fromRGB(246, 236, 220)
+local PETAL = Color3.fromRGB(196, 140, 60)
+
+local RARITY_COLOR = {
+	Common = Color3.fromRGB(150, 160, 150),
+	Uncommon = Color3.fromRGB(130, 180, 140),
+	Rare = Color3.fromRGB(120, 160, 210),
+	Epic = Color3.fromRGB(170, 140, 210),
+	Legendary = Color3.fromRGB(230, 180, 90),
+	Mythic = Color3.fromRGB(230, 130, 170),
+}
+
+local function corner(object, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 12)
+	c.Parent = object
+end
+
+------------------------------------------------------------------------
+-- Wording
+------------------------------------------------------------------------
+
+local function awayText(seconds)
+	local minutes = math.floor(seconds / 60)
+	if minutes < 60 then
+		return "You were away " .. minutes .. (minutes == 1 and " minute" or " minutes")
+	end
+	local hours = math.floor(seconds / 3600)
+	if hours < 24 then
+		return "You were away " .. hours .. (hours == 1 and " hour" or " hours")
+	end
+	local days = math.floor(hours / 24)
+	local spare = hours % 24
+	if spare == 0 then
+		return "You were away " .. days .. (days == 1 and " day" or " days")
+	end
+	return "You were away " .. days .. (days == 1 and " day " or " days ")
+		.. spare .. (spare == 1 and " hour" or " hours")
+end
+
+local function bloomLine(report)
+	local total = report.bloomTotal or 0
+	if total == 0 then
+		return "Nothing opened while you were out"
+	end
+	if total == 1 then
+		return "One flower opened"
+	end
+	return total .. " flowers opened"
+end
+
+------------------------------------------------------------------------
+-- Card
+------------------------------------------------------------------------
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "WelcomeBackGui"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 46
+gui.Enabled = false
+gui.IgnoreGuiInset = true
+gui.Parent = playerGui
+
+-- A label rather than a frame, so the shared theme leaves it alone
+local shade = Instance.new("TextLabel")
+shade.Name = "Shade"
+shade.Text = ""
+shade.Size = UDim2.new(1, 0, 1, 100)
+shade.Position = UDim2.new(0, 0, 0, -50)
+shade.BackgroundColor3 = Color3.fromRGB(44, 36, 40)
+shade.BackgroundTransparency = 0.45
+shade.BorderSizePixel = 0
+shade.Parent = gui
+
+local card = Instance.new("Frame")
+card.Name = "WelcomeCard"
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.new(0.5, 0, 0.5, 0)
+card.Size = UDim2.new(0.82, 0, 0.68, 0)
+card.BackgroundColor3 = CREAM
+card.BorderSizePixel = 0
+card.Parent = gui
+corner(card, 20)
+
+local banner = Instance.new("TextLabel")
+banner.BackgroundTransparency = 1
+banner.Position = UDim2.new(0, 0, 0, 16)
+banner.Size = UDim2.new(1, 0, 0, 34)
+banner.Font = Enum.Font.FredokaOne
+banner.TextSize = 28
+banner.TextColor3 = TEXT
+banner.Text = "Welcome back"
+banner.Parent = card
+
+local awayLabel = Instance.new("TextLabel")
+awayLabel.BackgroundTransparency = 1
+awayLabel.Position = UDim2.new(0, 0, 0, 48)
+awayLabel.Size = UDim2.new(1, 0, 0, 20)
+awayLabel.Font = Enum.Font.Gotham
+awayLabel.TextSize = 13
+awayLabel.TextColor3 = SOFT_TEXT
+awayLabel.Text = ""
+awayLabel.Parent = card
+
+-- The flower worth seeing, turning
+local hero = Instance.new("Frame")
+hero.Name = "Hero"
+hero.AnchorPoint = Vector2.new(0.5, 0)
+hero.Position = UDim2.new(0.5, 0, 0, 72)
+hero.Size = UDim2.new(0, 112, 0, 112)
+hero.BackgroundTransparency = 1
+hero.Parent = card
+
+local heroName = Instance.new("TextLabel")
+heroName.BackgroundTransparency = 1
+heroName.Position = UDim2.new(0, 16, 0, 186)
+heroName.Size = UDim2.new(1, -32, 0, 24)
+heroName.Font = Enum.Font.FredokaOne
+heroName.TextSize = 20
+heroName.TextColor3 = TEXT
+heroName.Text = ""
+heroName.Parent = card
+
+local bloomLabel = Instance.new("TextLabel")
+bloomLabel.BackgroundTransparency = 1
+bloomLabel.Position = UDim2.new(0, 16, 0, 208)
+bloomLabel.Size = UDim2.new(1, -32, 0, 20)
+bloomLabel.Font = Enum.Font.GothamBold
+bloomLabel.TextSize = 13
+bloomLabel.TextColor3 = SOFT_TEXT
+bloomLabel.Text = ""
+bloomLabel.Parent = card
+
+local list = Instance.new("ScrollingFrame")
+list.Name = "Lines"
+list.Position = UDim2.new(0, 16, 0, 234)
+list.Size = UDim2.new(1, -32, 1, -296)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 3
+list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.Parent = card
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 6)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = list
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.AnchorPoint = Vector2.new(0.5, 1)
+closeButton.Position = UDim2.new(0.5, 0, 1, -14)
+closeButton.Size = UDim2.new(0, 180, 0, 40)
+closeButton.BackgroundColor3 = GOLD
+closeButton.Font = Enum.Font.GothamBold
+closeButton.TextSize = 16
+closeButton.TextColor3 = TEXT
+closeButton.Text = "Go and look"
+closeButton.Parent = card
+corner(closeButton, 12)
+
+local heroPreview = nil
+
+local function clearLines()
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
+local function addLine(order, icon, text, tint)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 32)
+	row.BackgroundColor3 = ROW
+	row.BorderSizePixel = 0
+	row.LayoutOrder = order
+	row.Parent = list
+	corner(row, 10)
+
+	local mark = Instance.new("TextLabel")
+	mark.BackgroundTransparency = 1
+	mark.Position = UDim2.new(0, 8, 0, 0)
+	mark.Size = UDim2.new(0, 26, 1, 0)
+	mark.Font = Enum.Font.GothamBold
+	mark.TextSize = 15
+	mark.TextColor3 = tint or PETAL
+	mark.Text = icon
+	mark.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.new(0, 36, 0, 0)
+	label.Size = UDim2.new(1, -44, 1, 0)
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 13
+	label.TextColor3 = TEXT
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextWrapped = true
+	label.Text = text
+	label.Parent = row
+end
+
+local function hide()
+	gui.Enabled = false
+	if heroPreview then
+		heroPreview:Destroy()
+		heroPreview = nil
+	end
+end
+closeButton.Activated:Connect(hide)
+closeButton.MouseButton1Click:Connect(hide)
+
+------------------------------------------------------------------------
+-- Fill it in
+------------------------------------------------------------------------
+
+local function present(report)
+	awayLabel.Text = awayText(report.secondsAway or 0)
+	bloomLabel.Text = bloomLine(report)
+
+	if heroPreview then
+		heroPreview:Destroy()
+		heroPreview = nil
+	end
+
+	local top = report.blooms and report.blooms[1]
+	if top then
+		heroPreview = MeshPreview.New("flowers", top.id, { spin = true })
+		heroPreview.Size = UDim2.new(1, 0, 1, 0)
+		heroPreview.Parent = hero
+		heroName.Text = top.name
+		heroName.TextColor3 = RARITY_COLOR[top.rarity] or TEXT
+		hero.Visible = true
+	else
+		heroName.Text = "A quiet night"
+		heroName.TextColor3 = SOFT_TEXT
+		hero.Visible = false
+	end
+
+	clearLines()
+	local order = 0
+	local function slot()
+		order = order + 1
+		return order
+	end
+
+	-- Every species that opened, past the one in the middle
+	for index = 2, math.min(#(report.blooms or {}), 5) do
+		local bloom = report.blooms[index]
+		addLine(slot(), "\u{2740}", bloom.count > 1
+			and (bloom.count .. " " .. bloom.name .. " opened")
+			or (bloom.name .. " opened"), RARITY_COLOR[bloom.rarity] or PETAL)
+	end
+
+	if (report.petals or 0) > 0 then
+		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
+		addLine(slot(), "\u{273F}", who .. " brought back " .. report.petals .. " Petals")
+	end
+
+	for _, seed in ipairs(report.seeds or {}) do
+		addLine(slot(), "\u{25CF}", seed.count > 1
+			and (seed.count .. " " .. seed.name .. " seeds turned up")
+			or ("A " .. seed.name .. " seed turned up"))
+	end
+
+	local streak = report.streak
+	if streak then
+		if streak.state == "claimable" then
+			addLine(slot(), "\u{2605}", "Your " .. streak.count
+				.. " day streak is waiting on today", GOLD)
+		elseif streak.state == "safe" then
+			addLine(slot(), "\u{2605}", streak.count .. " days in a row", GOLD)
+		else
+			addLine(slot(), "\u{2605}", "Your streak ran out. Start another today",
+				Color3.fromRGB(190, 130, 130))
+		end
+	end
+
+	listLayout:ApplyLayout()
+	list.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y)
+
+	gui.Enabled = true
+	card.Size = UDim2.new(0.74, 0, 0.6, 0)
+	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Size = UDim2.new(0.82, 0, 0.68, 0),
+	}):Play()
+end
+
+task.spawn(function()
+	-- Let the garden finish loading in so the card is not the very first frame
+	task.wait(2.5)
+	local ok, report = pcall(function()
+		return GetWelcomeBack:InvokeServer()
+	end)
+	if ok and type(report) == "table" then
+		present(report)
+	end
+end)

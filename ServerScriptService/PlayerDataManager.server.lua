@@ -41,6 +41,15 @@ local saveDisabled = {}
 -- Default data template (every new player starts with this)
 ------------------------------------------------------------------------
 
+-- Offline earnings tuning. A long absence pays for at most this many hours so
+-- the garden still rewards coming back often rather than staying away.
+local OFFLINE_HOURS_CAP = 24
+local OFFLINE_SEED_CAP = 12
+local OFFLINE_SEED_POOL = {
+	"PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed",
+	"PuffroseSeed", "HoneyveilSeed", "MossbellSeed", "CoralbudSeed",
+}
+
 local function getDefaultData()
 	return {
 		inventory = {
@@ -243,47 +252,67 @@ local function calculateOfflineProgress(data)
 	local now = os.time()
 	local elapsed = math.max(0, now - lastOnline)
 
+	data._offlineReport = nil
+
 	if elapsed < 60 then
-		return  -- Less than a minute away, skip
+		data.lastOnline = now
+		return  -- Less than a minute away, nothing worth reporting
 	end
 
-	local rebirthMult = data.rebirth and data.rebirth.multipliers or { growthSpeed = 1, luck = 1, sellPrice = 1 }
+	-- Flower growth needs no catching up. The growth engine works out where a
+	-- plot is from plantedAt against the clock, so time away is already counted.
 
-	-- Advance flower growth in garden plots
-	if data.garden and data.garden.plots then
-		for _, plot in pairs(data.garden.plots) do
-			if plot.flowerId and plot.plantedAt then
-				-- Growth is handled by FlowerGrowthEngine reading plantedAt vs current time
-				-- Nothing to do here; the growth engine calculates on the fly
-			end
+	-- Cats on the team keep working while the garden is empty. Cats resting at
+	-- home do not, which is the same rule the live bonuses follow.
+	local team = {}
+	if type(data.catTeam) == "table" then
+		for _, species in ipairs(data.catTeam) do
+			team[species] = true
 		end
 	end
 
-	-- Calculate cat passive bonuses earned while offline
-	local catBonuses = { petals = 0, seeds = 0 }
+	local hoursAway = math.min(elapsed / 3600, OFFLINE_HOURS_CAP)
+	local catPetals = 0
+	local catSeeds = 0
+	local workers = 0
+
 	if data.inventory and data.inventory.cats then
 		for _, cat in ipairs(data.inventory.cats) do
-			-- Each cat gives a small passive bonus per hour offline
-			local hoursAway = math.min(elapsed / 3600, 24)  -- Cap at 24 hours
-			if cat.passiveBonus then
+			local species = cat.species or cat.id
+			if species and team[species] and cat.passiveBonus then
+				workers = workers + 1
 				if cat.passiveBonus.type == "seedBonus" then
-					catBonuses.seeds = catBonuses.seeds + math.floor(cat.passiveBonus.value * hoursAway)
+					catSeeds = catSeeds + math.floor(cat.passiveBonus.value * hoursAway)
 				elseif cat.passiveBonus.type == "sellBonus" then
-					catBonuses.petals = catBonuses.petals + math.floor(cat.passiveBonus.value * hoursAway * 10)
+					catPetals = catPetals + math.floor(cat.passiveBonus.value * hoursAway * 10)
 				end
 			end
 		end
 	end
 
-	-- Apply cat offline bonuses
-	if catBonuses.petals > 0 then
-		data.currency.petals = (data.currency.petals or 0) + catBonuses.petals
+	if catPetals > 0 then
+		data.currency.petals = (data.currency.petals or 0) + catPetals
+	end
+
+	-- Seeds were being worked out and then dropped on the floor. Hand them over.
+	local seedsGiven = {}
+	if catSeeds > 0 and data.inventory then
+		data.inventory.seeds = data.inventory.seeds or {}
+		local pool = OFFLINE_SEED_POOL
+		for _ = 1, math.min(catSeeds, OFFLINE_SEED_CAP) do
+			local seedId = pool[math.random(1, #pool)]
+			table.insert(data.inventory.seeds, seedId)
+			seedsGiven[seedId] = (seedsGiven[seedId] or 0) + 1
+		end
 	end
 
 	data._offlineReport = {
+		lastOnline = lastOnline,
 		secondsAway = elapsed,
-		catPetalsEarned = catBonuses.petals,
-		catSeedsEarned = catBonuses.seeds,
+		catPetalsEarned = catPetals,
+		catSeedsEarned = catSeeds,
+		catsWorking = workers,
+		seedsGiven = seedsGiven,
 	}
 
 	data.lastOnline = now
