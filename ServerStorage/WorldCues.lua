@@ -152,6 +152,57 @@ WorldCues.Cues = {
 	-- The garden's own actions. Harvest bursts petals in the flower's colour
 	-- with a bit of soil, watering throws a few drops. Both go to the player
 	-- alone and are positional, since they stand on the square.
+	-- A seed going in: a low puff of turned earth at the square. No sound
+	-- here because the planter's own device already plays the dig.
+	seedPlanted = {
+		positional = true,
+		layers = {
+			{
+				texture = SMOKE, color = Color3.fromRGB(128, 96, 66),
+				size = { 0.4, 1.0 }, lifetime = { 0.35, 0.6 }, speed = { 1.5, 3 },
+				spread = 70, acceleration = Vector3.new(0, 1.5, 0), count = 7,
+			},
+			{
+				texture = SPARKLE, color = Color3.fromRGB(190, 226, 160),
+				size = { 0.25, 0 }, lifetime = { 0.5, 0.8 }, speed = { 2, 4 },
+				spread = 40, acceleration = Vector3.new(0, -6, 0), count = 6,
+			},
+		},
+	},
+	-- An ordinary visitor walking in: a soft puff at its paws and nothing to
+	-- hear, so a busy garden never turns into a cattery. The passing cat
+	-- keeps its meow.
+	catArrives = {
+		positional = true,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 240, 230),
+				size = { 0.35, 0 }, lifetime = { 0.6, 1.0 }, speed = { 1, 3 },
+				spread = 150, acceleration = Vector3.new(0, -2, 0), count = 10,
+				lightEmission = 0.3,
+			},
+		},
+	},
+	-- A garden level reached: a ring of gold rising around the player, seen by
+	-- anyone in the garden, with the reward note for the player.
+	levelUp = {
+		sound = "reward",
+		positional = false,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 222, 120),
+				size = { 0.7, 0 }, lifetime = { 1.0, 1.6 }, speed = { 6, 10 },
+				spread = 25, acceleration = Vector3.new(0, -2, 0), count = 30,
+				lightEmission = 0.9,
+			},
+			{
+				texture = SPARKLE, color = Color3.fromRGB(200, 184, 226),
+				size = { 0.4, 0 }, lifetime = { 0.8, 1.2 }, speed = { 3, 6 },
+				spread = 180, acceleration = Vector3.new(0, 2, 0), count = 18,
+				lightEmission = 0.6,
+			},
+		},
+	},
 	flowerHarvested = {
 		sound = "harvest",
 		positional = true,

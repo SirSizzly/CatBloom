@@ -459,6 +459,8 @@ PlantSeedRemote.OnServerEvent:Connect(function(player, slotIndex, seedId)
 		growthStage = "Seed",
 	}
 
+	pcall(WorldCues.Play, "seedPlanted", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })
+
 	-- Notify other systems
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "PlantSeeds", 1, {})

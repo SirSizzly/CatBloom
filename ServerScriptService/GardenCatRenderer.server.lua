@@ -446,6 +446,13 @@ local function addCat(player, cat)
 			parent = model,
 			at = root.Position + Vector3.new(0, 0.4, 0),
 		})
+	elseif not cat.adopted then
+		-- A new visitor gets a silent puff, so the arrival is still a moment
+		pcall(WorldCues.Play, "catArrives", {
+			to = player,
+			parent = model,
+			at = root.Position + Vector3.new(0, 0.4, 0),
+		})
 	end
 
 	wander(model, root, function()
@@ -719,6 +726,16 @@ _G.OnCatUpdated = function(player, cat)
 		prompt.ActionText = cat.adopted and "Pet" or "Befriend"
 	end
 	heartBurst(root, cat.adopted and 6 or 3, cat.adopted)
+end
+-- Called on a pet of a cat that already lives here. Hearts, no change of tag.
+_G.OnCatPetted = function(player, cat, reachedMax)
+	local cats = catsByUser[player.UserId]
+	local model = cats and cats[cat.instanceId]
+	local root = model and model.PrimaryPart
+	if not root then
+		return
+	end
+	heartBurst(root, reachedMax and 6 or 2, reachedMax)
 end
 _G.OnCatLeft = function(player, instanceId)
 	removeCat(player.UserId, instanceId)

@@ -15,6 +15,12 @@ local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 local ButterflyDatabase = require(ServerStorage:WaitForChild("ButterflyDatabase"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+-- Polish only, so a missing module turns the cue off rather than the levels
+local cuesModule = ServerStorage:WaitForChild("WorldCues", 10)
+local WorldCues = cuesModule and require(cuesModule) or nil
+if not WorldCues then
+	warn("[LevelUpShowcase] ServerStorage.WorldCues is missing, so the level up burst is off")
+end
 local GardenLevelUp = Remotes:FindFirstChild("GardenLevelUp") or Instance.new("RemoteEvent")
 GardenLevelUp.Name = "GardenLevelUp"
 GardenLevelUp.Parent = Remotes
@@ -180,6 +186,11 @@ _G.OnGardenLevelUp = function(player, newLevel)
 		totalSpecies = total,
 		reward = reward,
 	})
+	-- A ring of gold where they stand, for anyone in the garden to see
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and WorldCues then
+		pcall(WorldCues.Play, "levelUp", { to = player, parent = workspace, at = root.Position - Vector3.new(0, 2, 0) })
+	end
 	if _G.NotifyLevelUp then
 		_G.NotifyLevelUp(player, newLevel)
 	end

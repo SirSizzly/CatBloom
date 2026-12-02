@@ -585,6 +585,11 @@ local function petCat(player, catInstance)
 		end
 	end
 
+	-- Hearts off the cat, the same as while befriending
+	if _G.OnCatPetted then
+		_G.OnCatPetted(player, catInstance, reachedMax)
+	end
+
 	-- Notify systems
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "BefriendCat", 1, {})
