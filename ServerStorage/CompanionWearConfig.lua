@@ -238,8 +238,8 @@ end
 builders.PinkBow = function(parent, frame)
 	local cf = headCF(frame) * CFrame.new(frame.size.X * 0.22, 0.05, 0)
 	local pink = Color3.fromRGB(246, 160, 190)
-	part(parent, "Loop", Enum.PartType.Ball, Vector3.new(0.42, 0.3, 0.26), pink, Enum.Material.Fabric, cf * CFrame.new(-0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(20)))
-	part(parent, "Loop", Enum.PartType.Ball, Vector3.new(0.42, 0.3, 0.26), pink, Enum.Material.Fabric, cf * CFrame.new(0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(-20)))
+	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.Fabric, cf * CFrame.new(-0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(20)))
+	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.Fabric, cf * CFrame.new(0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(-20)))
 	part(parent, "Knot", Enum.PartType.Ball, Vector3.new(0.18, 0.18, 0.18), Color3.fromRGB(226, 120, 160), Enum.Material.Fabric, cf)
 end
 
@@ -334,26 +334,32 @@ end
 builders.ButterflyHairpin = function(parent, frame)
 	local cf = headCF(frame) * CFrame.new(-frame.size.X * 0.24, 0.06, 0)
 	local blue = Color3.fromRGB(110, 170, 240)
-	part(parent, "Wing", Enum.PartType.Ball, Vector3.new(0.34, 0.08, 0.26), blue, Enum.Material.Neon, cf * CFrame.new(-0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(25)))
-	part(parent, "Wing", Enum.PartType.Ball, Vector3.new(0.34, 0.08, 0.26), blue, Enum.Material.Neon, cf * CFrame.new(0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(-25)))
+	-- Thin cylinders standing on end read as flat wings; a thin Ball would be a dot
+	part(parent, "Wing", Enum.PartType.Cylinder, Vector3.new(0.06, 0.26, 0.34), blue, Enum.Material.Neon, cf * CFrame.new(-0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(25 + 90)))
+	part(parent, "Wing", Enum.PartType.Cylinder, Vector3.new(0.06, 0.26, 0.34), blue, Enum.Material.Neon, cf * CFrame.new(0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(-25 + 90)))
 	part(parent, "Body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.22), Color3.fromRGB(60, 50, 60), Enum.Material.SmoothPlastic, cf)
 end
 
 builders.ButterflyWings = function(parent, frame)
+	-- Flat ellipses are cylinders seen end on: Ball parts collapse to their
+	-- smallest side, so a thin Ball would render as a dot.
 	local cf = backCF(frame)
 	local s = math.max(frame.size.Y, 1.2)
 	local orange = Color3.fromRGB(246, 160, 90)
 	local dark = Color3.fromRGB(80, 50, 50)
+	local flat = CFrame.Angles(0, math.rad(90), 0)   -- cylinder axis along the back-to-front line
 	for _, side in ipairs({ -1, 1 }) do
-		local upper = part(parent, "Upper", Enum.PartType.Ball, Vector3.new(s * 0.55, s * 0.42, 0.08), orange, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.05) * CFrame.Angles(0, math.rad(side * -25), math.rad(side * 20)))
+		local upper = part(parent, "Upper", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.42, s * 0.55), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.05) * CFrame.Angles(0, 0, math.rad(side * 20)) * flat)
 		upper.Name = "Upper"
-		part(parent, "Lower", Enum.PartType.Ball, Vector3.new(s * 0.4, s * 0.32, 0.08), orange, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.22, -s * 0.18, 0.05) * CFrame.Angles(0, math.rad(side * -25), math.rad(side * -15)))
-		part(parent, "Spot", Enum.PartType.Ball, Vector3.new(s * 0.14, s * 0.14, 0.09), dark, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.36, s * 0.14, 0.06) * CFrame.Angles(0, math.rad(side * -25), 0))
+		part(parent, "Lower", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.32, s * 0.4), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.22, -s * 0.18, 0.05) * CFrame.Angles(0, 0, math.rad(side * -15)) * flat)
+		part(parent, "Spot", Enum.PartType.Cylinder, Vector3.new(0.09, s * 0.14, s * 0.14), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.36, s * 0.14, 0.06) * flat)
+		part(parent, "Edge", Enum.PartType.Cylinder, Vector3.new(0.07, s * 0.46, s * 0.6), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.1) * CFrame.Angles(0, 0, math.rad(side * 20)) * flat)
 	end
-	part(parent, "Spine", Enum.PartType.Ball, Vector3.new(0.14, s * 0.5, 0.14), dark, Enum.Material.SmoothPlastic, cf)
+	part(parent, "Spine", Enum.PartType.Cylinder, Vector3.new(s * 0.5, 0.14, 0.14), dark, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
 end
 
 builders.TinyCrown = function(parent, frame)
