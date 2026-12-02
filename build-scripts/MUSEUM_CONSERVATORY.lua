@@ -46,8 +46,8 @@ local CARPET = 5.5        -- Half the width of the hall carpets
 local OUT_X, OUT_Z = iw / 2 - 1, id / 2 - 1   -- Inner faces of the outer walls
 
 local C = {
-	mahogany = Color3.fromRGB(66, 34, 26),
-	mahoganyDark = Color3.fromRGB(52, 26, 20),
+	mahogany = Color3.fromRGB(50, 31, 24),
+	mahoganyDark = Color3.fromRGB(38, 24, 19),
 	wall = Color3.fromRGB(72, 74, 82),
 	stoneLight = Color3.fromRGB(150, 146, 140),
 	brass = Color3.fromRGB(182, 146, 86),
@@ -55,10 +55,10 @@ local C = {
 	glass = Color3.fromRGB(206, 232, 236),
 	window = Color3.fromRGB(196, 228, 212),
 	felt = Color3.fromRGB(30, 48, 42),
-	floorWood = Color3.fromRGB(66, 40, 28),
-	standWood = Color3.fromRGB(62, 36, 26),
-	standPanel = Color3.fromRGB(78, 46, 32),
-	maroon = Color3.fromRGB(150, 22, 40),   -- Fabric draws dark, so this reads as a deep red
+	floorWood = Color3.fromRGB(62, 43, 31),
+	standWood = Color3.fromRGB(46, 29, 22),
+	standPanel = Color3.fromRGB(58, 37, 27),
+	maroon = Color3.fromRGB(112, 16, 30),   -- The room is lit bright, so this draws as a deep red
 	lamp = Color3.fromRGB(255, 206, 150),
 	leafA = Color3.fromRGB(34, 74, 50),
 	leafB = Color3.fromRGB(44, 90, 58),
@@ -291,6 +291,15 @@ local function galleryWall(x0, z0, x1, z1, archAt)
 		block("ArchJamb", edge - 0.5, edge + 0.5, 0, ARCH_SPRING, C.mahogany, Enum.Material.Wood, WALL_T + 0.8)
 		block("ArchImpost", edge - 0.8, edge + 0.8, ARCH_SPRING - 0.4, ARCH_SPRING, C.brass, Enum.Material.Metal, WALL_T + 1.1)
 	end
+	-- A smooth stone lining hides the stepped courses on the underside
+	local linings = 18
+	for index = 0, linings - 1 do
+		local angle = math.pi * (index + 0.5) / linings
+		part(walls, "ArchLining", Vector3.new(1.2, 0.5, WALL_T + 0.3),
+			base * CFrame.new(archAt - math.cos(angle) * (radius - 0.22), ARCH_SPRING + math.sin(angle) * (radius - 0.22), 0)
+				* CFrame.Angles(0, 0, -(angle - math.pi / 2)),
+			C.stoneLight, Enum.Material.Slate)
+	end
 	local stones = 13
 	for index = 0, stones - 1 do
 		local angle = math.pi * (index + 0.5) / stones
@@ -486,10 +495,12 @@ local function gallerySpots(count)
 	end
 	-- The last pieces in the list (the rarest) ring the centrepiece, facing out
 	local ringCount = math.max(count - #spots, 0)
-	local radius = ringCount > 9 and 8.5 or 7.5
+	-- The ring is a little wider than it is deep, to suit the rug
+	local radiusX = ringCount > 9 and 11 or 9
+	local radiusZ = ringCount > 9 and 8.8 or 7.5
 	for index = 1, ringCount do
 		local angle = (index - 0.5) / ringCount * math.pi * 2
-		add(math.sin(angle) * radius, math.cos(angle) * radius, math.sin(angle), math.cos(angle))
+		add(math.sin(angle) * radiusX, math.cos(angle) * radiusZ, math.sin(angle), math.cos(angle))
 	end
 	return spots
 end
@@ -532,9 +543,8 @@ for _, wing in ipairs(wingLayout) do
 		piece.Parent = galleries
 	end
 
-	-- Two benches on the rug, and topiary in the far corner
-	bench(centre * CFrame.new(12.6, 0, 0) * CFrame.Angles(0, math.rad(90), 0))
-	bench(centre * CFrame.new(-12.6, 0, 0) * CFrame.Angles(0, math.rad(90), 0))
+	-- A bench by the outer wall, and topiary in the far corner
+	bench(centre * CFrame.new(sx * 18.6, 0, 0) * CFrame.Angles(0, math.rad(90), 0))
 	topiary((centre * CFrame.new(sx * (GHALF_X - 2.6), 0, sz * (GHALF_Z - 2.6))).Position, 1.2, 3)
 
 	-- Lamps over the room
