@@ -131,4 +131,82 @@ function WelcomeBackReport.Build(data, offline, now)
 	return report
 end
 
+------------------------------------------------------------------------
+-- What the garden earned while nobody was watching
+------------------------------------------------------------------------
+
+-- A long absence pays for at most this many hours, so the garden still
+-- rewards coming back often rather than staying away.
+WelcomeBackReport.HoursCap = 24
+WelcomeBackReport.SeedCap = 12
+WelcomeBackReport.SeedPool = {
+	"PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed",
+	"PuffroseSeed", "HoneyveilSeed", "MossbellSeed", "CoralbudSeed",
+}
+
+-- Pays the player for their time away and returns what was paid, or nil if
+-- they were not gone long enough for it to matter. Changes `data` in place.
+--
+-- Flower growth needs no catching up. The growth engine works out where a
+-- plot is from plantedAt against the clock, so time away is already counted.
+-- Cats are different: they only earn when someone tallies it up.
+function WelcomeBackReport.Earn(data, lastOnline, now)
+	local elapsed = math.max(0, (now or os.time()) - (lastOnline or now or os.time()))
+	if elapsed < 60 then
+		return nil
+	end
+
+	-- Cats on the team keep working while the garden is empty. Cats resting
+	-- at home do not, which is the same rule the live bonuses follow.
+	local team = {}
+	if type(data.catTeam) == "table" then
+		for _, species in ipairs(data.catTeam) do
+			team[species] = true
+		end
+	end
+
+	local hoursAway = math.min(elapsed / 3600, WelcomeBackReport.HoursCap)
+	local petals, seedCount, workers = 0, 0, 0
+
+	for _, cat in ipairs(data.inventory and data.inventory.cats or {}) do
+		local species = cat.species or cat.id
+		if species and team[species] and cat.passiveBonus then
+			workers = workers + 1
+			if cat.passiveBonus.type == "seedBonus" then
+				seedCount = seedCount + math.floor(cat.passiveBonus.value * hoursAway)
+			elseif cat.passiveBonus.type == "sellBonus" then
+				petals = petals + math.floor(cat.passiveBonus.value * hoursAway * 10)
+			end
+		end
+	end
+
+	if petals > 0 then
+		data.currency = data.currency or {}
+		data.currency.petals = (data.currency.petals or 0) + petals
+	end
+
+	-- Seeds used to be worked out here and then dropped on the floor without
+	-- ever reaching the inventory. Hand them over.
+	local seedsGiven = {}
+	if seedCount > 0 then
+		data.inventory = data.inventory or {}
+		data.inventory.seeds = data.inventory.seeds or {}
+		local pool = WelcomeBackReport.SeedPool
+		for _ = 1, math.min(seedCount, WelcomeBackReport.SeedCap) do
+			local seedId = pool[math.random(1, #pool)]
+			table.insert(data.inventory.seeds, seedId)
+			seedsGiven[seedId] = (seedsGiven[seedId] or 0) + 1
+		end
+	end
+
+	return {
+		lastOnline = lastOnline,
+		secondsAway = elapsed,
+		catPetalsEarned = petals,
+		catSeedsEarned = seedCount,
+		catsWorking = workers,
+		seedsGiven = seedsGiven,
+	}
+end
+
 return WelcomeBackReport
