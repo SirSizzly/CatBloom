@@ -119,7 +119,7 @@ local function showFairy(player, typeId)
 	local tag = Instance.new("BillboardGui")
 	tag.Size = UDim2.fromOffset(150, 24)
 	tag.StudsOffset = Vector3.new(0, 1.8, 0)
-	tag.MaxDistance = 36
+	tag.MaxDistance = 16
 	tag.Parent = root
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
@@ -134,18 +134,32 @@ local function showFairy(player, typeId)
 	model.Parent = fairyFolder
 	fairies[player.UserId] = model
 
-	-- Drift between spots near the mushroom, always facing the way it flies
+	-- The fairy keeps its owner company: it hovers by their shoulder wherever they
+	-- go, bobbing gently, and waits by the mushroom house while they are away.
 	task.spawn(function()
+		local clock = math.random() * 10
 		while model.Parent do
-			local target = home + Vector3.new(math.random(-9, 12), 2.6 + math.random() * 2.2, math.random(-3, 14))
-			local from = root.Position
-			local distance = (target - from).Magnitude
-			local facing = CFrame.lookAt(target, target + Vector3.new(target.X - from.X, 0, target.Z - from.Z + 0.001))
-			local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 4, 0.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-				{ CFrame = facing })
-			tween:Play()
-			tween.Completed:Wait()
-			task.wait(1 + math.random() * 2.5)
+			clock = clock + 0.25
+			local character = player.Character
+			local body = character and character:FindFirstChild("HumanoidRootPart")
+			local target
+			if body then
+				local bob = math.sin(clock * 2.2) * 0.35
+				local sway = math.sin(clock * 0.9) * 0.6
+				target = body.CFrame * CFrame.new(2.1 + sway * 0.3, 2.3 + bob, 1.4 + sway)
+			else
+				target = CFrame.new(home + Vector3.new(0, 3.5 + math.sin(clock) * 0.4, 0))
+			end
+			local distance = (target.Position - root.Position).Magnitude
+			if distance > 70 then
+				-- The owner went through a door. Arrive beside them straight away.
+				root.CFrame = target
+			elseif distance > 0.05 then
+				-- Far behind means fly faster, so it never trails by more than a moment
+				local duration = distance > 12 and 0.25 or 0.4
+				TweenService:Create(root, TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = target }):Play()
+			end
+			task.wait(0.25)
 		end
 	end)
 end

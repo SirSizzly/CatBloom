@@ -39,15 +39,16 @@ local C = {
 	glass = Color3.fromRGB(206, 232, 236),
 	window = Color3.fromRGB(196, 228, 212),
 	felt = Color3.fromRGB(30, 48, 42),
-	floorWood = Color3.fromRGB(96, 62, 42),
+	floorWood = Color3.fromRGB(66, 40, 28),
 	standWood = Color3.fromRGB(62, 36, 26),
 	standPanel = Color3.fromRGB(78, 46, 32),
-	maroon = Color3.fromRGB(128, 20, 42),   -- Fabric draws dark, so this reads as deep maroon
+	maroon = Color3.fromRGB(150, 22, 40),   -- Fabric draws dark, so this reads as a deep red
 	lamp = Color3.fromRGB(255, 206, 150),
 	clay = Color3.fromRGB(196, 124, 92),
-	leafA = Color3.fromRGB(64, 128, 78),
-	leafB = Color3.fromRGB(92, 156, 96),
-	leafC = Color3.fromRGB(48, 104, 70),
+	leafA = Color3.fromRGB(34, 74, 50),
+	leafB = Color3.fromRGB(44, 90, 58),
+	leafC = Color3.fromRGB(28, 62, 44),
+	urn = Color3.fromRGB(48, 44, 42),
 }
 
 local old = interior:FindFirstChild("ConservatoryDetail")
@@ -122,29 +123,22 @@ local shell = Instance.new("Folder")
 shell.Name = "Shell"
 shell.Parent = detail
 
--- Maroon runners between the rows of stands in every wing, edged in brass
+-- Carpet runs between the rows of stands in every wing. Each runner meets the
+-- centre aisle, and a side runner along the outer wall joins them to the cross
+-- aisle, so the carpet is one connected walk around the room.
 for _, floor in ipairs(interior:GetDescendants()) do
 	if floor:IsA("BasePart") and floor.Name == "WingFloor" then
-		local sx = floor.Size.X
+		local sx, sz = floor.Size.X, floor.Size.Z
 		local base = floor.CFrame
+		-- Which way the middle of the room lies from this wing
+		local towardX = floor.Position.X > I.Origin.X and -1 or 1
+		local towardZ = floor.Position.Z > I.Origin.Z and -1 or 1
 		for _, z in ipairs({ -16, -8, 0, 8, 16 }) do
-			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(0, 0, z), C.maroon, Enum.Material.Fabric)
-			for _, side in ipairs({ -1, 1 }) do
-				part(shell, "RunnerTrim", Vector3.new(sx - 2, 0.11, 0.14), base * CFrame.new(0, 0.01, z + side * 1.87), C.brass, Enum.Material.Metal)
-			end
+			part(shell, "Runner", Vector3.new(sx - 2, 0.1, 3.6), base * CFrame.new(towardX * 1, 0, z), C.maroon, Enum.Material.Fabric)
 		end
-	end
-end
-for _, aisle in ipairs(interior:GetChildren()) do
-	if aisle:IsA("BasePart") and (aisle.Name == "CenterAisle" or aisle.Name == "CrossAisle") then
-		local alongX = aisle.Size.X > aisle.Size.Z
-		for _, side in ipairs({ -1, 1 }) do
-			if alongX then
-				part(shell, "RunnerTrim", Vector3.new(aisle.Size.X, 0.11, 0.16), aisle.CFrame * CFrame.new(0, 0.01, side * (aisle.Size.Z / 2 - 0.08)), C.brass, Enum.Material.Metal)
-			else
-				part(shell, "RunnerTrim", Vector3.new(0.16, 0.11, aisle.Size.Z), aisle.CFrame * CFrame.new(side * (aisle.Size.X / 2 - 0.08), 0.01, 0), C.brass, Enum.Material.Metal)
-			end
-		end
+		local sideLength = sz / 2 + 17.8
+		part(shell, "Runner", Vector3.new(3.6, 0.1, sideLength),
+			base * CFrame.new(-towardX * (sx / 2 - 3.8), 0.002, towardZ * (sz / 2 - sideLength / 2)), C.maroon, Enum.Material.Fabric)
 	end
 end
 
@@ -241,65 +235,39 @@ greenery.Name = "Greenery"
 greenery.Parent = detail
 local rng = Random.new(77)
 
-local function pottedPalm(position, scale)
+-- Clipped topiary in dark urns: quiet, formal greenery that suits a gallery
+local function topiary(position, scale, tiers)
 	local base = CFrame.new(position)
-	local pot = part(greenery, "Pot", Vector3.new(2.2 * scale, 2.6 * scale, 2.6 * scale), base * CFrame.new(0, 1.1 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		C.clay, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	pot.CanCollide = true
-	part(greenery, "Trunk", Vector3.new(4 * scale, 0.5 * scale, 0.5 * scale), base * CFrame.new(0, 4 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		C.mahoganyLight, Enum.Material.Wood, { Shape = Enum.PartType.Cylinder })
+	local urn = part(greenery, "Urn", Vector3.new(1.9 * scale, 1.7 * scale, 1.7 * scale), base * CFrame.new(0, 0.95 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		C.urn, Enum.Material.Slate, { Shape = Enum.PartType.Cylinder })
+	urn.CanCollide = true
+	part(greenery, "UrnRim", Vector3.new(0.25 * scale, 2 * scale, 2 * scale), base * CFrame.new(0, 1.9 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		C.brass, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	local height = 2.1 * scale
 	local leaves = { C.leafA, C.leafB, C.leafC }
-	for index = 1, 7 do
-		local angle = CFrame.Angles(0, math.rad(index * 51 + rng:NextInteger(-10, 10)), 0)
-		part(greenery, "Frond", Vector3.new(0.5 * scale, 0.25 * scale, 4.4 * scale),
-			base * CFrame.new(0, 6 * scale, 0) * angle * CFrame.Angles(math.rad(-24), 0, 0) * CFrame.new(0, 0, -2 * scale),
-			leaves[index % 3 + 1], Enum.Material.SmoothPlastic)
-	end
-	part(greenery, "Crown", Vector3.new(1.6 * scale, 1.2 * scale, 1.6 * scale), base * CFrame.new(0, 6.1 * scale, 0), C.leafB,
-		Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
-end
-
-local function fern(position, scale)
-	local base = CFrame.new(position)
-	part(greenery, "Pot", Vector3.new(1.4 * scale, 1.8 * scale, 1.8 * scale), base * CFrame.new(0, 0.7 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		C.clay, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	local leaves = { C.leafA, C.leafB, C.leafC }
-	for index = 1, 5 do
-		local size = rng:NextNumber(1.3, 1.9) * scale
-		part(greenery, "Leaves", Vector3.new(size, size * 0.8, size),
-			base * CFrame.new(rng:NextNumber(-0.5, 0.5) * scale, (1.6 + rng:NextNumber(0, 0.7)) * scale, rng:NextNumber(-0.5, 0.5) * scale),
-			leaves[index % 3 + 1], Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
+	for tier = 1, tiers do
+		local size = (2.3 - (tier - 1) * 0.55) * scale
+		part(greenery, "Stem", Vector3.new(1.2 * scale, 0.22 * scale, 0.22 * scale), base * CFrame.new(0, height + 0.3 * scale, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			C.mahoganyDark, Enum.Material.Wood, { Shape = Enum.PartType.Cylinder })
+		height = height + 0.5 * scale + size / 2
+		part(greenery, "Topiary", Vector3.new(size, size, size), base * CFrame.new(0, height, 0), leaves[(tier + rng:NextInteger(0, 2)) % 3 + 1],
+			Enum.Material.Grass, { Shape = Enum.PartType.Ball })
+		height = height + size / 2
 	end
 end
 
 local origin = I.Origin + Vector3.new(0, FLOOR_Y, 0)
--- Palms in the four corners and where the aisles cross
+-- Tall three tier topiary in the corners
 for _, sx in ipairs({ -1, 1 }) do
 	for _, sz in ipairs({ -1, 1 }) do
-		pottedPalm(origin + Vector3.new(sx * (iw / 2 - 5), 0, sz * (id / 2 - 5)), 1.5)
-		pottedPalm(origin + Vector3.new(sx * 8, 0, sz * 8), 1.1)
+		topiary(origin + Vector3.new(sx * (iw / 2 - 4.5), 0, sz * (id / 2 - 4.5)), 1.5, 3)
 	end
 end
--- Ferns between the windows and along the end walls
+-- A pair of two tier topiary flanking the exit, and one under every second window
 for _, sx in ipairs({ -1, 1 }) do
-	for z = -id / 2 + 12.5, id / 2 - 12.5, 12.5 do
-		fern(origin + Vector3.new(sx * (iw / 2 - 3.2), 0, z), 1.2)
-	end
-end
-for x = -iw / 2 + 19.5, iw / 2 - 19.5, 13 do
-	if math.abs(x) > 9 then
-		fern(origin + Vector3.new(x, 0, -id / 2 + 3.2), 1.2)
-		fern(origin + Vector3.new(x, 0, id / 2 - 3.2), 1.2)
-	end
-end
--- Leafy garlands hanging from the long beams
-for x = -iw / 2 + 13, iw / 2 - 13, 13 do
-	for z = -id / 2 + 9, id / 2 - 9, 6 do
-		if rng:NextNumber() < 0.55 then
-			local drop = rng:NextNumber(1.2, 2.6)
-			part(greenery, "Garland", Vector3.new(1.3, drop, 1.3), CFrame.new(origin + Vector3.new(x, ih - 1.4 - drop / 2, z)),
-				({ C.leafA, C.leafB, C.leafC })[rng:NextInteger(1, 3)], Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
-		end
+	topiary(origin + Vector3.new(sx * 10, 0, id / 2 - 4), 1.2, 2)
+	for z = -id / 2 + 25, id / 2 - 25, 25 do
+		topiary(origin + Vector3.new(sx * (iw / 2 - 2.4), 0, z), 1.1, 2)
 	end
 end
 
