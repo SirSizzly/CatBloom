@@ -877,28 +877,19 @@ moreMenu.ZIndex = 20
 moreMenu.Parent = screenGui
 
 local function fitMoreMenu()
-	local camera = workspace.CurrentCamera
-	local viewHeight = camera and camera.ViewportSize.Y or 720
-	-- The menu sits 78 above the bottom edge, so this is the room left above it
-	local room = math.max(120, viewHeight - 78 - 16)
+	-- Measured against the ScreenGui rather than the camera. This one keeps
+	-- the top bar inset, so its space is about 36 shorter than the viewport,
+	-- and sizing from the viewport put the first row off the top of a phone.
+	local space = screenGui.AbsoluteSize.Y
+	if space <= 0 then
+		return
+	end
+	-- The menu's bottom sits 78 above the bottom edge. Leave 16 above it.
+	local room = math.max(120, space - 78 - 16)
 	moreMenu.Size = UDim2.new(0, 190, 0, math.min(#moreItems * 40 + 12, room))
 end
 fitMoreMenu()
-task.spawn(function()
-	-- The camera is usually there already, but on a slow phone it is not
-	local camera = workspace.CurrentCamera
-	for _ = 1, 20 do
-		if camera then
-			break
-		end
-		task.wait(0.25)
-		camera = workspace.CurrentCamera
-	end
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitMoreMenu)
-		fitMoreMenu()
-	end
-end)
+screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitMoreMenu)
 
 local moreCorner = Instance.new("UICorner")
 moreCorner.CornerRadius = UDim.new(0, 14)

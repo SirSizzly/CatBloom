@@ -137,15 +137,15 @@ streakLabel.Parent = card
 local closeButton = Instance.new("TextButton")
 closeButton.Name = "Close"
 closeButton.AnchorPoint = Vector2.new(1, 0)
-closeButton.Position = UDim2.new(1, -10, 0, 10)
-closeButton.Size = UDim2.new(0, 28, 0, 28)
+closeButton.Position = UDim2.new(1, -8, 0, 8)
+closeButton.Size = UDim2.new(0, 32, 0, 32)
 closeButton.BackgroundColor3 = MUTED_BUTTON
 closeButton.Font = Enum.Font.GothamBold
 closeButton.TextSize = 14
 closeButton.TextColor3 = SOFT_TEXT
 closeButton.Text = "X"
 closeButton.Parent = card
-corner(closeButton, 14)
+corner(closeButton, 16)
 
 -- The row of seven. Every width in here is a fraction of the row, so it stays
 -- centred and never overflows whatever the card is scaled to.
@@ -179,8 +179,8 @@ todayLabel.Parent = card
 local collectButton = Instance.new("TextButton")
 collectButton.Name = "Collect"
 collectButton.AnchorPoint = Vector2.new(0.5, 0)
-collectButton.Position = UDim2.new(0.5, 0, 0, 226)
-collectButton.Size = UDim2.new(0, 190, 0, 42)
+collectButton.Position = UDim2.new(0.5, 0, 0, 224)
+collectButton.Size = UDim2.new(0, 190, 0, 44)
 collectButton.BackgroundColor3 = GOLD
 collectButton.Font = Enum.Font.GothamBold
 collectButton.TextSize = 16
