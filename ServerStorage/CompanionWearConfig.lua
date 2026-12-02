@@ -138,14 +138,14 @@ local builders = {}
 
 -- Head items sit on top, a little toward the front where the head is.
 local function headCF(frame)
-	return CFrame.new(0, frame.top - frame.size.Y * 0.04, -frame.size.Z * 0.28)
+	return CFrame.new(0, frame.top - frame.size.Y * 0.16, -frame.size.Z * 0.2)
 end
 -- Neck items ring the body just behind the head, a bit below the top.
 local function neckCF(frame)
-	return CFrame.new(0, frame.top - frame.size.Y * 0.36, -frame.size.Z * 0.12)
+	return CFrame.new(0, frame.top - frame.size.Y * 0.54, -frame.size.Z * 0.04)
 end
 local function neckRadius(frame)
-	return math.max(frame.size.X, 0.6) * 0.42
+	return math.max(frame.size.X, 0.6) * 0.4
 end
 
 builders.RedCollar = function(parent, frame)

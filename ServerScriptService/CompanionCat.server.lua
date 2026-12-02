@@ -318,7 +318,7 @@ local function restore(player)
 	end
 end
 
-Players.PlayerAdded:Connect(function(player)
+local function watch(player)
 	for _ = 1, 60 do
 		if (_G.PlayerData and _G.PlayerData.GetData(player)) or not player.Parent then
 			break
@@ -336,7 +336,14 @@ Players.PlayerAdded:Connect(function(player)
 			restore(player)
 		end
 	end)
-end)
+end
+
+Players.PlayerAdded:Connect(watch)
+-- Anyone already in before this script started (Studio play, a slow
+-- server start) still gets their companion back
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(watch, player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
 	clear(player.UserId)
