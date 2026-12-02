@@ -31,21 +31,28 @@ local SUBSTITUTES = {
 -- The run is squashed a character at a time rather than with a pattern, because
 -- Luau's string.gsub has no back references: "(.)%1+" quietly matches nothing
 -- and leaves every repeat in place, which is a screen that passes everything.
-local function flatten(text)
-	local out = {}
+-- Returns both forms: the bare letters, and the same with runs squashed. Some
+-- words only survive one of the two, so both are needed (see RAW_ANYWHERE).
+local function forms(text)
+	local letters, squashed = {}, {}
 	local last = nil
 	for i = 1, #text do
 		local ch = string.lower(string.sub(text, i, i))
 		ch = SUBSTITUTES[ch] or ch
-		if ch >= "a" and ch <= "z" and ch ~= last then
-			table.insert(out, ch)
-			last = ch
-		elseif ch >= "a" and ch <= "z" then
-			-- same letter again, so it is dropped, but it is still the last one
+		if ch >= "a" and ch <= "z" then
+			table.insert(letters, ch)
+			if ch ~= last then
+				table.insert(squashed, ch)
+			end
 			last = ch
 		end
 	end
-	return table.concat(out)
+	return table.concat(letters), table.concat(squashed)
+end
+
+local function flatten(text)
+	local _, squashed = forms(text)
+	return squashed
 end
 
 -- Roots that are offensive wherever they turn up, because no name anybody
@@ -56,7 +63,7 @@ local BANNED_ANYWHERE = {
 	"tranny", "trannie", "faggot", "fagget", "retard", "mongoloid",
 	"fuck", "shit", "bitch", "whore", "slut", "rapist", "molest", "incest",
 	"penis", "vagina", "pussy", "boner", "titty", "asshole",
-	"nazi", "hitler", "kkk", "klansman", "pedo", "pedophile",
+	"nazi", "hitler", "klansman", "pedo", "pedophile",
 	"killyourself", "kysself",
 }
 
@@ -77,20 +84,30 @@ local BANNED_ALONE = {
 	"rape", "kys", "suicide",
 }
 
--- Flatten both lists the same way the input is flattened. Written out once at
--- load rather than on every check.
-local function flattenList(words)
+-- Words the squash destroys, so they are checked against the bare letters
+-- instead. "kkk" squashes to "k", and a one letter root matches every name with
+-- a k in it, which is how Socks, Pumpkin, Pickle and Dickens were all refused.
+local RAW_ANYWHERE = { "kkk" }
+
+-- Flatten both lists the same way the input is flattened, once at load rather
+-- than on every check. Anything that comes out under three letters is dropped
+-- with a warning, because a root that short matches far too much: a screen that
+-- refuses every name is as broken as one that refuses none.
+local function flattenList(words, label)
 	local flat = {}
 	for _, word in ipairs(words) do
 		local f = flatten(word)
-		if f ~= "" then
+		if #f < 3 then
+			warn(("[NameScreen] %s entry %q flattens to %q, too short to match on, so it is being skipped")
+				:format(label, word, f))
+		else
 			flat[#flat + 1] = f
 		end
 	end
 	return flat
 end
-BANNED_ANYWHERE = flattenList(BANNED_ANYWHERE)
-BANNED_ALONE = flattenList(BANNED_ALONE)
+BANNED_ANYWHERE = flattenList(BANNED_ANYWHERE, "BANNED_ANYWHERE")
+BANNED_ALONE = flattenList(BANNED_ALONE, "BANNED_ALONE")
 
 -- Checks a name. Returns nil when it is fine, or a reason to show the player.
 -- The reason never repeats what they typed and never says which word tripped
@@ -101,12 +118,17 @@ function NameScreen.Check(text)
 	end
 	-- The whole thing with the gaps taken out, which is how a word spelled out
 	-- one letter per space gets caught
-	local whole = flatten(text)
+	local letters, whole = forms(text)
 	if whole == "" then
 		return nil
 	end
 	for _, root in ipairs(BANNED_ANYWHERE) do
 		if string.find(whole, root, 1, true) then
+			return "Pick a kinder name."
+		end
+	end
+	for _, root in ipairs(RAW_ANYWHERE) do
+		if string.find(letters, root, 1, true) then
 			return "Pick a kinder name."
 		end
 	end
