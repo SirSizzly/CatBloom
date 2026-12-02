@@ -192,6 +192,9 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 			local InteractCatRemote = Remotes:FindFirstChild("InteractWithCat")
 			if InteractCatRemote then
 				InteractCatRemote:FireServer(catId)
+				if _G.CatBloomSound then
+					_G.CatBloomSound.Play("cat")
+				end
 			end
 			createParticleEffect(parentPart.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 200, 200), 8)
 		end

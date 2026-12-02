@@ -187,6 +187,9 @@ local function openPicker(slotIndex)
 		button.MouseButton1Click:Connect(function()
 			if pickerSlot then
 				PlantSeedRemote:FireServer(pickerSlot, seedId)
+				if _G.CatBloomSound then
+					_G.CatBloomSound.Play("plant")
+				end
 			end
 			closePicker()
 		end)
@@ -352,8 +355,14 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 			openPicker(slotIndex)
 		elseif action == "Water" then
 			WaterPlantRemote:FireServer(slotIndex)
+			if _G.CatBloomSound then
+				_G.CatBloomSound.Play("water")
+			end
 		elseif action == "Harvest" then
 			HarvestFlowerRemote:FireServer(slotIndex)
+			if _G.CatBloomSound then
+				_G.CatBloomSound.Play("harvest")
+			end
 		end
 	end
 end)
