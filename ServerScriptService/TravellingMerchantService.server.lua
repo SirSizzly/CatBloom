@@ -296,13 +296,22 @@ local function buildMerchant(parent, base)
 	end
 	egg(m, "Snout", Vector3.new(1, 0.8, 0.9), base * CFrame.new(0, 4.2, 1.35), CREAM)
 	egg(m, "Nose", Vector3.new(0.3, 0.26, 0.26), base * CFrame.new(0, 4.3, 1.75), DARK)
-	-- Wide straw hat, tipped forward
-	part(m, "HatBrim", Vector3.new(4.4, 0.2, 4.4), base * CFrame.new(0, 5.6, 0.1) * CFrame.Angles(math.rad(8), 0, 0),
-		Color3.fromRGB(230, 200, 140), Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
-	part(m, "HatCrown", Vector3.new(2.1, 1, 2.1), base * CFrame.new(0, 6.05, 0.05),
-		Color3.fromRGB(230, 200, 140), Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
-	part(m, "HatBand", Vector3.new(2.2, 0.3, 2.2), base * CFrame.new(0, 5.8, 0.06),
-		CLOTH, Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
+	-- Wide straw hat, tipped forward.
+	--
+	-- A Roblox cylinder runs along its X axis, so a flat disc has to be built
+	-- as (thickness, diameter, diameter) and stood up with a quarter turn
+	-- about Z. Built as (diameter, thickness, diameter) it draws as a plate on
+	-- its edge, which is invisible head on and is how the first hat vanished.
+	local upright = CFrame.Angles(0, 0, math.rad(90))
+	local straw = Color3.fromRGB(230, 200, 140)
+	local function disc(discName, diameter, thickness, at, color)
+		return part(m, discName, Vector3.new(thickness, diameter, diameter), at * upright,
+			color, Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
+	end
+	local tilt = CFrame.Angles(math.rad(10), 0, 0)
+	disc("HatBrim", 4.6, 0.22, base * CFrame.new(0, 5.55, 0.1) * tilt, straw)
+	disc("HatCrown", 2.1, 1, base * CFrame.new(0, 6.05, -0.02) * tilt, straw)
+	disc("HatBand", 2.22, 0.32, base * CFrame.new(0, 5.72, 0.06) * tilt, CLOTH)
 
 	local head = egg(m, "Head", Vector3.new(2.5, 2.3, 2.4), base * CFrame.new(0, 4.5, 0), FUR)
 	m.PrimaryPart = head
