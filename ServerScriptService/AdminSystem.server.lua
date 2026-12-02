@@ -116,6 +116,27 @@ commands.Decor = function(player)
 	return "Added " .. count .. " decorations to your bag. Open More, then Decorate."
 end
 
+-- Sets how many squares the save has bought, for testing the purchase path.
+-- `Squares 0` is a fresh garden of eight; `Squares 32` is every row without
+-- the pass. landRows is zeroed so the older field cannot read higher.
+commands.Squares = function(player, count)
+	count = tonumber(count)
+	if not count then
+		return "Say how many: Squares 0 to Squares 32."
+	end
+	local data = _G.PlayerData.GetData(player)
+	data.garden = data.garden or {}
+	data.garden.plotsBought = math.clamp(math.floor(count), 0, WorldConfig.Lot.ExpandedPlots - WorldConfig.Lot.BasePlots)
+	data.garden.landRows = 0
+	if _G.RefreshPlayerLot then
+		_G.RefreshPlayerLot(player)
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	return "Squares bought set to " .. data.garden.plotsBought .. "."
+end
+
 commands.Land = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.garden = data.garden or {}
