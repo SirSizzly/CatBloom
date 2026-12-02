@@ -269,17 +269,25 @@ local function placeMesh(model, deco, base, fw, fd)
 		clone:Destroy()
 		return false
 	end
+	-- Meshes come out facing any which way. Turn a long piece so its long side
+	-- runs along the long side of its footprint.
 	local size = clone:GetExtentsSize()
-	local flat = math.max(size.X, size.Z, 0.01)
-	local scale = math.max(fw, fd) / flat
-	if deco.category ~= "Paths" then
-		-- Tall, thin things should not be squashed to a single tile's width
-		scale = math.min(scale * 1.15, 5 / math.max(size.Y, 0.01), 20)
-		scale = math.max(scale, 0.9 * math.min(fw, fd) / flat)
+	local turn = 0
+	if math.abs(fw - fd) > 0.1 and math.abs(size.X - size.Z) > 0.3 and ((size.X > size.Z) ~= (fw > fd)) then
+		turn = 90
 	end
+	local sizeX, sizeZ = math.max(size.X, 0.01), math.max(size.Z, 0.01)
+	if turn == 90 then
+		sizeX, sizeZ = sizeZ, sizeX
+	end
+	-- Shrink to fit the footprint (a small overhang is fine). Never blow a piece up.
+	local scale = math.clamp(math.min(1.1, fw * 1.08 / sizeX, fd * 1.08 / sizeZ), 0.2, 1.1)
 	clone:ScaleTo(clone:GetScale() * scale)
-	local height = clone:GetExtentsSize().Y
-	clone:PivotTo(base * CFrame.new(0, height / 2, 0))
+	clone:PivotTo(base * CFrame.Angles(0, math.rad(turn), 0))
+	-- Stand it on the ground, centred on its footprint
+	local boxCFrame, boxSize = clone:GetBoundingBox()
+	local wanted = Vector3.new(base.Position.X, base.Position.Y + boxSize.Y / 2, base.Position.Z)
+	clone:PivotTo(clone:GetPivot() + (wanted - boxCFrame.Position))
 	clone.Name = "Mesh"
 	clone.Parent = model
 	-- Lamps and lanterns light the yard at night
