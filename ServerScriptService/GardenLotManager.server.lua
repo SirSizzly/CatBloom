@@ -153,6 +153,146 @@ local function shapeLot(lot, maxPlots)
 	end
 end
 
+------------------------------------------------------------------------
+-- Yard dressing: the soft details that make a backyard feel lived in.
+-- Rebuilt whenever the garden changes size, so it always fits the land owned.
+------------------------------------------------------------------------
+
+local YARD = {
+	leafA = Color3.fromRGB(122, 190, 128),
+	leafB = Color3.fromRGB(150, 208, 150),
+	leafC = Color3.fromRGB(104, 172, 118),
+	stone = Color3.fromRGB(196, 190, 178),
+	wood = Color3.fromRGB(150, 110, 78),
+	water = Color3.fromRGB(140, 200, 228),
+	lily = Color3.fromRGB(120, 186, 124),
+	cream = Color3.fromRGB(255, 246, 228),
+	lamp = Color3.fromRGB(255, 232, 170),
+	petals = {
+		Color3.fromRGB(255, 190, 210), Color3.fromRGB(255, 226, 150), Color3.fromRGB(200, 180, 240),
+		Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 215, 245),
+	},
+}
+
+local function yardPart(parent, name, size, cframe, color, material, shape)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		part.Shape = shape
+	end
+	part.Parent = parent
+	return part
+end
+
+local function yardDisc(parent, name, diameter, height, cframe, color, material)
+	-- A cylinder lying flat: its axis runs along X, so tip it upright
+	return yardPart(parent, name, Vector3.new(height, diameter, diameter),
+		cframe * CFrame.Angles(0, 0, math.rad(90)), color, material, Enum.PartType.Cylinder)
+end
+
+local function dressYard(lot, base, backZ)
+	local old = lot:FindFirstChild("YardDressing")
+	if old then
+		old:Destroy()
+	end
+	local yard = Instance.new("Folder")
+	yard.Name = "YardDressing"
+	local rng = Random.new((lot:GetAttribute("LotIndex") or 1) * 131)
+	local width = WorldConfig.Lot.Width
+	local leaves = { YARD.leafA, YARD.leafB, YARD.leafC }
+
+	-- Round bushes along the hedge line so it reads as a hedge, not a wall
+	local function bushRow(fromLocal, toLocal)
+		local length = (toLocal - fromLocal).Magnitude
+		local count = math.max(2, math.floor(length / 3.2))
+		for index = 0, count do
+			local spot = fromLocal:Lerp(toLocal, index / count)
+			local size = rng:NextNumber(2.6, 3.6)
+			yardPart(yard, "HedgeBush", Vector3.new(size, size * 0.85, size),
+				base * CFrame.new(spot.X + rng:NextNumber(-0.2, 0.2), 2.3 + rng:NextNumber(-0.2, 0.3), spot.Z),
+				leaves[rng:NextInteger(1, #leaves)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			if rng:NextNumber() < 0.3 then
+				yardPart(yard, "HedgeBloom", Vector3.new(0.55, 0.55, 0.55),
+					base * CFrame.new(spot.X + rng:NextNumber(-0.8, 0.8), 3.5, spot.Z + rng:NextNumber(-0.6, 0.6)),
+					YARD.petals[rng:NextInteger(1, #YARD.petals)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			end
+		end
+	end
+	local edge = width / 2 - 0.8
+	bushRow(Vector3.new(-edge, 0, backZ + 0.8), Vector3.new(edge, 0, backZ + 0.8))
+	bushRow(Vector3.new(-edge, 0, 3), Vector3.new(-edge, 0, backZ - 1.5))
+	bushRow(Vector3.new(edge, 0, 3), Vector3.new(edge, 0, backZ - 1.5))
+
+	-- Stepping stones down the middle aisle between the beds
+	local firstRow = WorldConfig.Lot.FirstRowOffset
+	local z = firstRow - 5
+	while z < backZ - 2.5 do
+		yardDisc(yard, "SteppingStone", rng:NextNumber(1.2, 1.5), 0.16,
+			base * CFrame.new(rng:NextNumber(-0.12, 0.12), 0.14, z), YARD.stone, Enum.Material.Slate)
+		z = z + 2.3
+	end
+
+	-- A wildflower border down the right side, and the left side past the fairy house
+	local function border(x, fromZ, toZ)
+		local spotZ = fromZ
+		while spotZ < toZ do
+			local px = x + rng:NextNumber(-1, 1)
+			local size = rng:NextNumber(1.5, 2.2)
+			yardPart(yard, "BorderTuft", Vector3.new(size, size * 0.7, size),
+				base * CFrame.new(px, size * 0.25, spotZ), leaves[rng:NextInteger(1, #leaves)],
+				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			for _ = 1, rng:NextInteger(2, 3) do
+				yardPart(yard, "BorderBloom", Vector3.new(0.5, 0.5, 0.5),
+					base * CFrame.new(px + rng:NextNumber(-0.7, 0.7), size * 0.55 + rng:NextNumber(0, 0.25), spotZ + rng:NextNumber(-0.7, 0.7)),
+					YARD.petals[rng:NextInteger(1, #YARD.petals)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			end
+			spotZ = spotZ + rng:NextNumber(2.6, 3.6)
+		end
+	end
+	border(18.2, firstRow + 13, backZ - 2)
+	border(-18.2, firstRow + 2, backZ - 6)
+
+	-- A little pond with lily pads beside the first beds
+	local pondCenter = base * CFrame.new(17, 0, firstRow + 1.5)
+	yardDisc(yard, "PondRim", 5, 0.22, pondCenter * CFrame.new(0, 0.13, 0), YARD.stone, Enum.Material.Slate)
+	yardDisc(yard, "PondWater", 4.1, 0.24, pondCenter * CFrame.new(0, 0.15, 0), YARD.water, Enum.Material.Glass)
+	for _, pad in ipairs({ { -0.9, 0.5, 1.2 }, { 0.8, -0.8, 0.9 }, { 0.5, 1.1, 0.7 } }) do
+		yardDisc(yard, "LilyPad", pad[3], 0.08, pondCenter * CFrame.new(pad[1], 0.3, pad[2]), YARD.lily)
+	end
+	yardPart(yard, "LilyBloom", Vector3.new(0.45, 0.45, 0.45), pondCenter * CFrame.new(-0.9, 0.5, 0.5),
+		YARD.petals[1], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+
+	-- A bench to sit and watch the garden, and a lantern for the evenings
+	local bench = base * CFrame.new(18.4, 0, firstRow + 8.5) * CFrame.Angles(0, math.rad(90), 0)
+	yardPart(yard, "BenchSeat", Vector3.new(4.2, 0.3, 1.5), bench * CFrame.new(0, 1.25, 0), YARD.wood, Enum.Material.WoodPlanks)
+	yardPart(yard, "BenchBack", Vector3.new(4.2, 1.3, 0.25), bench * CFrame.new(0, 2.05, 0.7), YARD.wood, Enum.Material.WoodPlanks)
+	for _, side in ipairs({ -1.8, 1.8 }) do
+		yardPart(yard, "BenchLeg", Vector3.new(0.3, 1.2, 1.3), bench * CFrame.new(side, 0.6, 0), YARD.cream)
+	end
+	local lantern = base * CFrame.new(13.6, 0, firstRow - 4.4)
+	yardPart(yard, "LanternPost", Vector3.new(0.3, 3.4, 0.3), lantern * CFrame.new(0, 1.7, 0), YARD.wood, Enum.Material.Wood)
+	local glow = yardPart(yard, "LanternGlow", Vector3.new(0.9, 0.9, 0.9), lantern * CFrame.new(0, 3.7, 0),
+		YARD.lamp, Enum.Material.Neon, Enum.PartType.Ball)
+	local light = Instance.new("PointLight")
+	light.Color = YARD.lamp
+	light.Range = 14
+	light.Brightness = 0.9
+	light.Parent = glow
+
+	yard.Parent = lot
+end
+
 -- Usable rows show tidy soil beds. Rows the owner has not unlocked yet stay as
 -- wild meadow until they clear the land.
 local function refreshPlots(lot, maxPlots, player)
@@ -179,6 +319,7 @@ local function refreshPlots(lot, maxPlots, player)
 		end
 	end
 	shapeLot(lot, maxPlots)
+	dressYard(lot, WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex")), WorldConfig.GetGardenBackZ(maxPlots))
 	refreshLandSign(lot, maxPlots, player)
 end
 

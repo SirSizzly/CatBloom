@@ -275,7 +275,10 @@ local function addCat(player, cat)
 	prompt.ActionText = cat.adopted and "Pet" or "Befriend"
 	prompt.ObjectText = cat.name or "Cat"
 	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 8
+	prompt.MaxActivationDistance = 7
+	-- Its own key, so a cat sitting on a plot never hides the plot's prompt
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = root
 

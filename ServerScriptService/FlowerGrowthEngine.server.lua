@@ -539,8 +539,25 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	local discoveryCategory = flowerData.isVariant and "FlowerVariants" or "Flowers"
 	local isNewDiscovery = _G.PlayerData.AddDiscovery(player, discoveryCategory, flowerData.id)
 
+	-- Cat bonuses: a chance of a second bloom, a chance the seed comes back, extra garden exp
+	local catBonuses = _G.GetCatBonuses and _G.GetCatBonuses(player) or {}
+	if (catBonuses.harvestBonus or 0) > 0 and math.random() < catBonuses.harvestBonus then
+		_G.PlayerData.AddItem(player, "flowers", {
+			id = flowerData.id,
+			name = flowerData.name,
+			rarity = flowerData.rarity,
+			harvestedAt = os.time(),
+		})
+		tellPlayer(player, "Bonus bloom!", "Your cats found a second " .. flowerData.name .. ".")
+	end
+	if (catBonuses.seedBonus or 0) > 0 and not flowerData.isVariant and math.random() < catBonuses.seedBonus then
+		_G.PlayerData.AddItem(player, "seeds", FlowerDatabase.GetSeedId(flowerData.id))
+		tellPlayer(player, "Seed saved!", "Your cats dug up a " .. flowerData.name .. " seed for you.")
+	end
+
 	-- Add garden exp
-	data.garden.exp = (data.garden.exp or 0) + GARDEN_EXP_PER_HARVEST
+	data.garden.exp = (data.garden.exp or 0)
+		+ math.floor(GARDEN_EXP_PER_HARVEST * (1 + (catBonuses.gardenExp or 0)) + 0.5)
 	-- Level up check (every 100 exp)
 	local expForLevel = data.garden.level * 100
 	if data.garden.exp >= expForLevel then

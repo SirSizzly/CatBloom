@@ -206,6 +206,8 @@ for _, side in ipairs({ -1, 1 }) do
 	wall("MiddleBack", CFrame.new(0, 0, side * 68), 54, 1)
 	-- Around the museum
 	wall("MuseumSide", CFrame.new(198, 0, side * 62), 82, 1)
+	-- Closes the corner between the street end and the museum grounds
+	wall("MuseumWest", CFrame.new(157.5, 0, side * 38), 1, 49)
 end
 wall("PlazaWest", CFrame.new(-210, 0, 0), 1, 50)
 wall("PlazaNorth", CFrame.new(-188, 0, 24), 44, 1)

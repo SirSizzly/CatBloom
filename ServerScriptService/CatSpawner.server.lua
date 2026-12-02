@@ -223,8 +223,8 @@ end)
 
 local BONUS_WORDS = {
 	growthSpeed = "faster growth", luck = "hybrid luck", sellBonus = "Petals from harvests",
-	seedBonus = "seeds while you are away", harvestBonus = "harvest bonus", allStats = "to everything",
-	friendshipSpeed = "cat friendship speed", rebirthXp = "rebirth experience",
+	seedBonus = "chance to get the seed back", harvestBonus = "chance of a second bloom", allStats = "to everything",
+	friendshipSpeed = "chance a pet counts twice", rebirthXp = "garden experience",
 }
 
 local function describeBonus(bonus)
@@ -299,6 +299,11 @@ InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 		end
 		lastInteractTimes[userId][catInstanceId] = os.clock()
 		catInstance.trust = catInstance.trust + 1
+		-- Friendly cats put in a good word: a pet can count twice
+		local friendly = _G.GetCatBonuses and _G.GetCatBonuses(player).friendshipSpeed or 0
+		if friendly > 0 and math.random() < friendly then
+			catInstance.trust = catInstance.trust + 1
+		end
 		catInstance.leaveAt = math.max(catInstance.leaveAt, os.time() + 30)
 		if catInstance.trust >= catInstance.trustNeeded then
 			adoptCat(player, catInstance)
@@ -443,10 +448,15 @@ end)
 -- Bonuses from every cat species the player has befriended
 ------------------------------------------------------------------------
 
-local BONUS_CAPS = { growthSpeed = 0.6, luck = 0.6, sellBonus = 1 }
+local BONUS_CAPS = {
+	growthSpeed = 0.6, luck = 0.6, sellBonus = 1,
+	harvestBonus = 0.5, seedBonus = 0.5, friendshipSpeed = 0.5, gardenExp = 0.5,
+}
+-- Database names that differ from the totals they feed
+local BONUS_ALIASES = { rebirthXp = "gardenExp" }
 
 _G.GetCatBonuses = function(player)
-	local totals = { growthSpeed = 0, luck = 0, sellBonus = 0 }
+	local totals = { growthSpeed = 0, luck = 0, sellBonus = 0, harvestBonus = 0, seedBonus = 0, friendshipSpeed = 0, gardenExp = 0 }
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	local counted = {}
 	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
@@ -460,8 +470,11 @@ _G.GetCatBonuses = function(player)
 					for key in pairs(totals) do
 						totals[key] = totals[key] + bonus.value
 					end
-				elseif totals[bonus.type] ~= nil then
-					totals[bonus.type] = totals[bonus.type] + bonus.value
+				else
+					local key = BONUS_ALIASES[bonus.type] or bonus.type
+					if totals[key] ~= nil then
+						totals[key] = totals[key] + bonus.value
+					end
 				end
 			end
 		end
