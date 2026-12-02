@@ -485,9 +485,24 @@ for _, lot in ipairs(getLots()) do
 	local landSign = lot:FindFirstChild("LandSign")
 	local landPrompt = landSign and landSign:FindFirstChildOfClass("ProximityPrompt")
 	if landPrompt then
+		-- The sign stands a few studs behind the last row, so a plot prompt is
+		-- always nearer and would win the one visible prompt. Always show it,
+		-- and let a phone tap the sign itself.
+		landPrompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 		landPrompt.Triggered:Connect(function(player)
 			onLandPrompt(lot, player)
 		end)
+		if not landSign:FindFirstChildOfClass("ClickDetector") then
+			local click = Instance.new("ClickDetector")
+			click.Name = "LandClick"
+			click.MaxActivationDistance = 24
+			click.Parent = landSign
+			click.MouseClick:Connect(function(player)
+				if landPrompt.Enabled then
+					onLandPrompt(lot, player)
+				end
+			end)
+		end
 	end
 	refreshPlots(lot, WorldConfig.Lot.BasePlots, nil)
 
