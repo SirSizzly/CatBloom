@@ -47,7 +47,7 @@ local codeTable = {
 	},
 	COZY = {
 		code = "COZY",
-		reward = { dewdrops = 200 },
+		reward = { dewdrops = 800 },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,
@@ -95,7 +95,7 @@ local codeTable = {
 	},
 	WELCOME = {
 		code = "WELCOME",
-		reward = { petals = 300, seeds = { "PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed", "PuffroseSeed" }, dewdrops = 50 },
+		reward = { petals = 300, seeds = { "PetaluneSeed", "SunbrightSeed", "DewdropSeed", "CloverbloomSeed", "PuffroseSeed" }, dewdrops = 200 },
 		maxRedemptions = 0,
 		expiresAt = 0,
 		active = true,

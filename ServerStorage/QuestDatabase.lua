@@ -52,7 +52,7 @@ QuestDatabase.DailyPool = {
 		description = "Harvest 2 Rare or better flowers.",
 		targetCount = 2,
 		params = { minRarity = "Rare" },
-		reward = { petals = 500, dewdrops = 5 },
+		reward = { petals = 500, dewdrops = 20 },
 		weight = 8,
 	},
 
@@ -96,7 +96,7 @@ QuestDatabase.DailyPool = {
 		description = "Catch an Uncommon or better butterfly.",
 		targetCount = 1,
 		params = { minRarity = "Uncommon" },
-		reward = { petals = 400, dewdrops = 3 },
+		reward = { petals = 400, dewdrops = 12 },
 		weight = 10,
 	},
 	{
@@ -118,7 +118,7 @@ QuestDatabase.DailyPool = {
 		description = "Visit your museum 2 times. A newly discovered species counts too.",
 		targetCount = 2,
 		params = {},
-		reward = { petals = 300, dewdrops = 5 },
+		reward = { petals = 300, dewdrops = 20 },
 		weight = 12,
 	},
 	{
@@ -150,7 +150,7 @@ QuestDatabase.DailyPool = {
 		description = "Complete a trade with another player.",
 		targetCount = 1,
 		params = {},
-		reward = { petals = 250, dewdrops = 3 },
+		reward = { petals = 250, dewdrops = 12 },
 		weight = 10,
 	},
 	{
@@ -160,7 +160,7 @@ QuestDatabase.DailyPool = {
 		description = "Complete 2 trades with other players.",
 		targetCount = 2,
 		params = {},
-		reward = { petals = 500, dewdrops = 5 },
+		reward = { petals = 500, dewdrops = 20 },
 		weight = 6,
 	},
 
@@ -182,7 +182,7 @@ QuestDatabase.DailyPool = {
 		description = "Grow an Epic or better flower to full bloom.",
 		targetCount = 1,
 		params = { minRarity = "Epic" },
-		reward = { petals = 800, dewdrops = 10 },
+		reward = { petals = 800, dewdrops = 40 },
 		weight = 4,
 	},
 
@@ -204,7 +204,7 @@ QuestDatabase.DailyPool = {
 		description = "Increase friendship with 3 different cats.",
 		targetCount = 3,
 		params = {},
-		reward = { petals = 400, dewdrops = 5 },
+		reward = { petals = 400, dewdrops = 20 },
 		weight = 8,
 	},
 
@@ -248,7 +248,7 @@ QuestDatabase.DailyPool = {
 		description = "Earn 1,000 Petals today.",
 		targetCount = 1000,
 		params = {},
-		reward = { dewdrops = 5 },
+		reward = { dewdrops = 20 },
 		weight = 10,
 	},
 
@@ -260,7 +260,7 @@ QuestDatabase.DailyPool = {
 		description = "Successfully hybridize a flower.",
 		targetCount = 1,
 		params = {},
-		reward = { petals = 500, dewdrops = 5 },
+		reward = { petals = 500, dewdrops = 20 },
 		weight = 8,
 	},
 }
@@ -274,7 +274,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Grow 3 Legendary flowers this week.",
 		targetCount = 3,
 		params = { minRarity = "Legendary" },
-		reward = { petals = 5000, dewdrops = 50, cosmetic = "GoldenWateringCan" },
+		reward = { petals = 5000, dewdrops = 200, cosmetic = "GoldenWateringCan" },
 		weight = 5,
 	},
 	{
@@ -284,7 +284,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Harvest 50 flowers this week.",
 		targetCount = 50,
 		params = {},
-		reward = { petals = 3000, dewdrops = 25 },
+		reward = { petals = 3000, dewdrops = 100 },
 		weight = 15,
 	},
 	{
@@ -294,7 +294,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Catch 15 butterflies this week.",
 		targetCount = 15,
 		params = {},
-		reward = { petals = 3000, dewdrops = 25, cosmetic = "ButterflyHairpin" },
+		reward = { petals = 3000, dewdrops = 100, cosmetic = "ButterflyHairpin" },
 		weight = 12,
 	},
 	{
@@ -304,7 +304,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Visit your museum 10 times this week. Newly discovered species count too.",
 		targetCount = 10,
 		params = {},
-		reward = { petals = 4000, dewdrops = 30, cosmetic = "CuratorBadge" },
+		reward = { petals = 4000, dewdrops = 120, cosmetic = "CuratorBadge" },
 		weight = 10,
 	},
 	{
@@ -314,7 +314,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Complete 5 trades this week.",
 		targetCount = 5,
 		params = {},
-		reward = { petals = 3500, dewdrops = 25 },
+		reward = { petals = 3500, dewdrops = 100 },
 		weight = 10,
 	},
 	{
@@ -324,7 +324,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Hybridize 5 flowers this week.",
 		targetCount = 5,
 		params = {},
-		reward = { petals = 5000, dewdrops = 40, seeds = { "EpicSeedPack" } },
+		reward = { petals = 5000, dewdrops = 160, seeds = { "EpicSeedPack" } },
 		weight = 5,
 	},
 	{
@@ -334,7 +334,7 @@ QuestDatabase.WeeklyPool = {
 		description = "Increase friendship with 5 cats this week.",
 		targetCount = 5,
 		params = {},
-		reward = { petals = 3000, dewdrops = 20, cosmetic = "CatEars" },
+		reward = { petals = 3000, dewdrops = 80, cosmetic = "CatEars" },
 		weight = 10,
 	},
 	{
@@ -344,19 +344,19 @@ QuestDatabase.WeeklyPool = {
 		description = "Water plants 100 times this week.",
 		targetCount = 100,
 		params = {},
-		reward = { petals = 2500, dewdrops = 20 },
+		reward = { petals = 2500, dewdrops = 80 },
 		weight = 12,
 	},
 }
 
 -- Streak milestone rewards
 QuestDatabase.StreakMilestones = {
-	{ day = 3, reward = { petals = 500, dewdrops = 10 }, title = "3-Day Streak" },
-	{ day = 7, reward = { petals = 1500, dewdrops = 25, cosmetic = "WeeklyGardenerBadge" }, title = "Week Warrior" },
-	{ day = 14, reward = { petals = 3000, dewdrops = 50, cosmetic = "GoldenTrowel" }, title = "Two Week Tender" },
-	{ day = 30, reward = { petals = 10000, dewdrops = 100, cosmetic = "MasterGardenerCrown" }, title = "Monthly Master" },
-	{ day = 60, reward = { petals = 20000, dewdrops = 200, cosmetic = "DiamondWateringCan" }, title = "Devoted Botanist" },
-	{ day = 100, reward = { petals = 50000, dewdrops = 500, cosmetic = "LegendaryGardenAura" }, title = "Living Legend" },
+	{ day = 3, reward = { petals = 500, dewdrops = 40 }, title = "3-Day Streak" },
+	{ day = 7, reward = { petals = 1500, dewdrops = 100, cosmetic = "WeeklyGardenerBadge" }, title = "Week Warrior" },
+	{ day = 14, reward = { petals = 3000, dewdrops = 200, cosmetic = "GoldenTrowel" }, title = "Two Week Tender" },
+	{ day = 30, reward = { petals = 10000, dewdrops = 400, cosmetic = "MasterGardenerCrown" }, title = "Monthly Master" },
+	{ day = 60, reward = { petals = 20000, dewdrops = 800, cosmetic = "DiamondWateringCan" }, title = "Devoted Botanist" },
+	{ day = 100, reward = { petals = 50000, dewdrops = 2000, cosmetic = "LegendaryGardenAura" }, title = "Living Legend" },
 }
 
 return QuestDatabase

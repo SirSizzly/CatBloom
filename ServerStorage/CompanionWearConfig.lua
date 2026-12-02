@@ -15,24 +15,24 @@ Config.SLOTS = { "head", "neck", "back" }
 -- `tier` orders the shop rows and sets how proud the cat looks in it.
 Config.ITEMS = {
 	-- Neck
-	{ id = "RedCollar", slot = "neck", name = "Red Collar", dewdrops = 15, tier = 1,
+	{ id = "RedCollar", slot = "neck", name = "Red Collar", dewdrops = 60, tier = 1,
 		line = "A classic. The bell jingles when it trots." },
-	{ id = "SkyBandana", slot = "neck", name = "Sky Bandana", dewdrops = 20, tier = 1,
+	{ id = "SkyBandana", slot = "neck", name = "Sky Bandana", dewdrops = 80, tier = 1,
 		line = "Knotted at the side, a little rakish." },
-	{ id = "LeafGarland", slot = "neck", name = "Leaf Garland", dewdrops = 25, tier = 2,
+	{ id = "LeafGarland", slot = "neck", name = "Leaf Garland", dewdrops = 100, tier = 2,
 		line = "Fresh from the garden, never wilts." },
-	{ id = "PearlCollar", slot = "neck", name = "Pearl Collar", dewdrops = 45, tier = 3,
+	{ id = "PearlCollar", slot = "neck", name = "Pearl Collar", dewdrops = 180, tier = 3,
 		line = "For a cat with standards." },
 	-- Head
-	{ id = "PinkBow", slot = "head", name = "Pink Bow", dewdrops = 20, tier = 1,
+	{ id = "PinkBow", slot = "head", name = "Pink Bow", dewdrops = 80, tier = 1,
 		line = "Sits between the ears, slightly crooked." },
-	{ id = "SunHat", slot = "head", name = "Sun Hat", dewdrops = 35, tier = 2,
+	{ id = "SunHat", slot = "head", name = "Sun Hat", dewdrops = 140, tier = 2,
 		line = "Straw brim, ribbon band, cat underneath." },
-	{ id = "Beanie", slot = "head", name = "Cozy Beanie", dewdrops = 30, tier = 2,
+	{ id = "Beanie", slot = "head", name = "Cozy Beanie", dewdrops = 120, tier = 2,
 		line = "Knitted, with a pom. Ears poke through." },
-	{ id = "FlowerCrown", slot = "head", name = "Flower Crown", dewdrops = 45, tier = 3,
+	{ id = "FlowerCrown", slot = "head", name = "Flower Crown", dewdrops = 180, tier = 3,
 		line = "Petals from your own garden, braided together." },
-	{ id = "TinyCrown", slot = "head", name = "Tiny Crown", dewdrops = 60, tier = 3,
+	{ id = "TinyCrown", slot = "head", name = "Tiny Crown", dewdrops = 240, tier = 3,
 		line = "Gold, three points, zero humility." },
 	-- Museum wing rewards. Not for sale: `reward.cosmetic` is the cosmetic id
 	-- the wing milestone grants, and owning that is owning this.

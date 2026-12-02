@@ -47,9 +47,14 @@ local DEV_PRODUCTS = {
 	LargeSeedPack  = 0102,  -- 10 random seeds (mix of rarities)
 	CosmeticBundle = 0103,  -- 3 random cosmetics
 	MuseumTheme    = 0104,  -- Unlock a museum decoration theme
-	Dewdrops50     = 0105,  -- 50 Dewdrops
-	Dewdrops200    = 0106,  -- 200 Dewdrops
-	Dewdrops500    = 0107,  -- 500 Dewdrops
+	-- Dewdrop packs, on Grow a Garden's curve: the small pack is poor value
+	-- and the big one nearly three times better per Robux, which is what
+	-- moves a buyer up the ladder. 100 for 49, 250 for 99, 1,000 for 325,
+	-- 5,000 for 895.
+	Dewdrops100    = 0105,
+	Dewdrops250    = 0106,
+	Dewdrops1000   = 0107,
+	Dewdrops5000   = 0113,
 	-- Server boosts: one buyer, everyone in the server gets it. ServerBoosts
 	-- runs them; these are only the product IDs that light them.
 	GoldenHour     = 0108,
@@ -78,16 +83,20 @@ local function processReceipt(receiptInfo)
 	local productId = receiptInfo.ProductId
 	local handled = false
 
-	if productId == DEV_PRODUCTS.Dewdrops50 then
-		_G.PlayerData.AddCurrency(player, "dewdrops", 50)
+	if productId == DEV_PRODUCTS.Dewdrops100 then
+		_G.PlayerData.AddCurrency(player, "dewdrops", 100)
 		handled = true
 
-	elseif productId == DEV_PRODUCTS.Dewdrops200 then
-		_G.PlayerData.AddCurrency(player, "dewdrops", 200)
+	elseif productId == DEV_PRODUCTS.Dewdrops250 then
+		_G.PlayerData.AddCurrency(player, "dewdrops", 250)
 		handled = true
 
-	elseif productId == DEV_PRODUCTS.Dewdrops500 then
-		_G.PlayerData.AddCurrency(player, "dewdrops", 500)
+	elseif productId == DEV_PRODUCTS.Dewdrops1000 then
+		_G.PlayerData.AddCurrency(player, "dewdrops", 1000)
+		handled = true
+
+	elseif productId == DEV_PRODUCTS.Dewdrops5000 then
+		_G.PlayerData.AddCurrency(player, "dewdrops", 5000)
 		handled = true
 
 	elseif productId == DEV_PRODUCTS.SmallSeedPack then
@@ -260,9 +269,10 @@ end
 local GetShopInventoryRemote = ensureRemote("GetShopInventory", "RemoteFunction")
 
 local DEWDROP_PACKS = {
-	{ key = "Dewdrops50", name = "50 Dewdrops", robux = 49, description = "A small bottle of Dewdrops." },
-	{ key = "Dewdrops200", name = "200 Dewdrops", robux = 149, description = "A jar of Dewdrops." },
-	{ key = "Dewdrops500", name = "500 Dewdrops", robux = 299, description = "A whole barrel of Dewdrops." },
+	{ key = "Dewdrops100", name = "100 Dewdrops", robux = 49, description = "A small bottle of Dewdrops." },
+	{ key = "Dewdrops250", name = "250 Dewdrops", robux = 99, description = "A jar of Dewdrops. 25% more per Robux." },
+	{ key = "Dewdrops1000", name = "1,000 Dewdrops", robux = 325, description = "A whole barrel. 50% more per Robux." },
+	{ key = "Dewdrops5000", name = "5,000 Dewdrops", robux = 895, description = "The rain barrel. Best value, 2.7x the small bottle." },
 }
 
 GetShopInventoryRemote.OnServerInvoke = function(player, tabName)

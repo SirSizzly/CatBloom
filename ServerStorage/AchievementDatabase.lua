@@ -62,7 +62,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "seedsPlanted",
 		target = 100,
 		tier = "SILVER",
-		reward = { petals = 500, dewdrops = 10, title = "Seasoned Planter" },
+		reward = { petals = 500, dewdrops = 40, title = "Seasoned Planter" },
 		hidden = false,
 	},
 	{
@@ -75,7 +75,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "seedsPlanted",
 		target = 500,
 		tier = "GOLD",
-		reward = { petals = 2000, dewdrops = 25, cosmetic = "GoldenSeedBag", title = "Master Planter" },
+		reward = { petals = 2000, dewdrops = 100, cosmetic = "GoldenSeedBag", title = "Master Planter" },
 		hidden = false,
 	},
 	{
@@ -101,7 +101,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "flowersHarvested",
 		target = 100,
 		tier = "SILVER",
-		reward = { petals = 500, dewdrops = 10 },
+		reward = { petals = 500, dewdrops = 40 },
 		hidden = false,
 	},
 	{
@@ -114,7 +114,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "flowersHarvested",
 		target = 1000,
 		tier = "GOLD",
-		reward = { petals = 5000, dewdrops = 50, cosmetic = "HarvestCrown", title = "Harvest Legend" },
+		reward = { petals = 5000, dewdrops = 200, cosmetic = "HarvestCrown", title = "Harvest Legend" },
 		hidden = false,
 	},
 	{
@@ -165,7 +165,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "totalPetalsEarned",
 		target = 10000,
 		tier = "SILVER",
-		reward = { dewdrops = 20, title = "Well Off" },
+		reward = { dewdrops = 80, title = "Well Off" },
 		hidden = false,
 	},
 	{
@@ -178,7 +178,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "totalPetalsEarned",
 		target = 100000,
 		tier = "GOLD",
-		reward = { dewdrops = 100, cosmetic = "GoldenPetalAura", title = "Petal Tycoon" },
+		reward = { dewdrops = 400, cosmetic = "GoldenPetalAura", title = "Petal Tycoon" },
 		hidden = false,
 	},
 
@@ -206,7 +206,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "uniqueFlowersDiscovered",
 		target = 15,
 		tier = "SILVER",
-		reward = { petals = 1000, dewdrops = 15, title = "Flora Expert" },
+		reward = { petals = 1000, dewdrops = 60, title = "Flora Expert" },
 		hidden = false,
 	},
 	{
@@ -219,7 +219,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "uniqueFlowersDiscovered",
 		target = 32,
 		tier = "GOLD",
-		reward = { petals = 10000, dewdrops = 100, cosmetic = "BotanistLabCoat", title = "Complete Botanist" },
+		reward = { petals = 10000, dewdrops = 400, cosmetic = "BotanistLabCoat", title = "Complete Botanist" },
 		hidden = false,
 	},
 	{
@@ -245,7 +245,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "uniqueCatsDiscovered",
 		target = 32,
 		tier = "GOLD",
-		reward = { petals = 10000, dewdrops = 100, cosmetic = "CatWhiskerMask", title = "Cat Collector" },
+		reward = { petals = 10000, dewdrops = 400, cosmetic = "CatWhiskerMask", title = "Cat Collector" },
 		hidden = false,
 	},
 	{
@@ -271,7 +271,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "uniqueButterfliesDiscovered",
 		target = 31,
 		tier = "GOLD",
-		reward = { petals = 10000, dewdrops = 100, cosmetic = "ButterflyWings", title = "Lepidopterist" },
+		reward = { petals = 10000, dewdrops = 400, cosmetic = "ButterflyWings", title = "Lepidopterist" },
 		hidden = false,
 	},
 	{
@@ -295,7 +295,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "setComplete_Rare",
 		target = 1,
-		reward = { petals = 2000, dewdrops = 25, cosmetic = "RareSetBadge" },
+		reward = { petals = 2000, dewdrops = 100, cosmetic = "RareSetBadge" },
 		hidden = false,
 	},
 	{
@@ -307,7 +307,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "setComplete_Mythic",
 		target = 1,
-		reward = { petals = 25000, dewdrops = 250, cosmetic = "MythicAura", title = "Mythic Maven" },
+		reward = { petals = 25000, dewdrops = 1000, cosmetic = "MythicAura", title = "Mythic Maven" },
 		hidden = false,
 	},
 	{
@@ -319,7 +319,7 @@ AchievementDatabase.Achievements = {
 		trackType = "cumulative",
 		trackStat = "legendaryFlowersGrown",
 		target = 1,
-		reward = { petals = 1000, dewdrops = 15 },
+		reward = { petals = 1000, dewdrops = 60 },
 		hidden = false,
 	},
 	{
@@ -331,7 +331,7 @@ AchievementDatabase.Achievements = {
 		trackType = "cumulative",
 		trackStat = "mythicFlowersGrown",
 		target = 1,
-		reward = { petals = 5000, dewdrops = 50 },
+		reward = { petals = 5000, dewdrops = 200 },
 		hidden = false,
 	},
 
@@ -358,7 +358,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "museumDonations",
 		target = 10,
 		tier = "BRONZE",
-		reward = { petals = 500, dewdrops = 10 },
+		reward = { petals = 500, dewdrops = 40 },
 		hidden = false,
 	},
 	{
@@ -371,7 +371,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "museumDonations",
 		target = 50,
 		tier = "SILVER",
-		reward = { petals = 3000, dewdrops = 30, title = "Curator" },
+		reward = { petals = 3000, dewdrops = 120, title = "Curator" },
 		hidden = false,
 	},
 	{
@@ -383,7 +383,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "museumWingComplete_BotanicalHall",
 		target = 1,
-		reward = { petals = 10000, dewdrops = 50, cosmetic = "BotanicalHallPlaque" },
+		reward = { petals = 10000, dewdrops = 200, cosmetic = "BotanicalHallPlaque" },
 		hidden = false,
 	},
 	{
@@ -395,7 +395,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "museumWingComplete_CatLounge",
 		target = 1,
-		reward = { petals = 10000, dewdrops = 50, cosmetic = "CatLoungeKey" },
+		reward = { petals = 10000, dewdrops = 200, cosmetic = "CatLoungeKey" },
 		hidden = false,
 	},
 	{
@@ -407,7 +407,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "museumWingComplete_ButterflyConservatory",
 		target = 1,
-		reward = { petals = 10000, dewdrops = 50, cosmetic = "ConservatoryKey" },
+		reward = { petals = 10000, dewdrops = 200, cosmetic = "ConservatoryKey" },
 		hidden = false,
 	},
 	{
@@ -419,7 +419,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "museumFullyComplete",
 		target = 1,
-		reward = { petals = 50000, dewdrops = 500, cosmetic = "MasterCuratorStatue", title = "Master Curator" },
+		reward = { petals = 50000, dewdrops = 2000, cosmetic = "MasterCuratorStatue", title = "Master Curator" },
 		hidden = false,
 	},
 
@@ -446,7 +446,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "tradesCompleted",
 		target = 25,
 		tier = "SILVER",
-		reward = { petals = 1000, dewdrops = 15, title = "Trader" },
+		reward = { petals = 1000, dewdrops = 60, title = "Trader" },
 		hidden = false,
 	},
 	{
@@ -459,7 +459,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "tradesCompleted",
 		target = 100,
 		tier = "GOLD",
-		reward = { petals = 5000, dewdrops = 50, cosmetic = "MerchantHat", title = "Master Merchant" },
+		reward = { petals = 5000, dewdrops = 200, cosmetic = "MerchantHat", title = "Master Merchant" },
 		hidden = false,
 	},
 	{
@@ -484,7 +484,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "museumsVisited",
 		target = 10,
 		tier = "SILVER",
-		reward = { petals = 500, dewdrops = 10 },
+		reward = { petals = 500, dewdrops = 40 },
 		hidden = false,
 	},
 	{
@@ -509,7 +509,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "museumVisitorsReceived",
 		target = 50,
 		tier = "GOLD",
-		reward = { petals = 3000, dewdrops = 30, cosmetic = "WelcomeMat", title = "Popular Curator" },
+		reward = { petals = 3000, dewdrops = 120, cosmetic = "WelcomeMat", title = "Popular Curator" },
 		hidden = false,
 	},
 
@@ -536,7 +536,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "flowersHybridized",
 		target = 25,
 		tier = "SILVER",
-		reward = { petals = 2000, dewdrops = 20, title = "Botanical Engineer" },
+		reward = { petals = 2000, dewdrops = 80, title = "Botanical Engineer" },
 		hidden = false,
 	},
 	{
@@ -548,7 +548,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "hybridizedLegendary",
 		target = 1,
-		reward = { petals = 5000, dewdrops = 50 },
+		reward = { petals = 5000, dewdrops = 200 },
 		hidden = false,
 	},
 	{
@@ -560,7 +560,7 @@ AchievementDatabase.Achievements = {
 		trackType = "cumulative",
 		trackStat = "rareButterfliesCaught",
 		target = 1,
-		reward = { petals = 300, dewdrops = 5 },
+		reward = { petals = 300, dewdrops = 20 },
 		hidden = false,
 	},
 	{
@@ -572,7 +572,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "mythicButterflyCaught",
 		target = 1,
-		reward = { petals = 10000, dewdrops = 100, cosmetic = "MythicNet", title = "Net Master" },
+		reward = { petals = 10000, dewdrops = 400, cosmetic = "MythicNet", title = "Net Master" },
 		hidden = true,
 	},
 	{
@@ -584,7 +584,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "maxFriendshipCat",
 		target = 1,
-		reward = { petals = 1000, dewdrops = 15 },
+		reward = { petals = 1000, dewdrops = 60 },
 		hidden = false,
 	},
 	{
@@ -597,7 +597,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "catsAtMaxFriendship",
 		target = 5,
 		tier = "GOLD",
-		reward = { petals = 5000, dewdrops = 50, cosmetic = "CatWhispererAura", title = "Cat Whisperer" },
+		reward = { petals = 5000, dewdrops = 200, cosmetic = "CatWhispererAura", title = "Cat Whisperer" },
 		hidden = false,
 	},
 
@@ -612,7 +612,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "dailyQuestStreak",
 		target = 7,
 		tier = "BRONZE",
-		reward = { petals = 1000, dewdrops = 15 },
+		reward = { petals = 1000, dewdrops = 60 },
 		hidden = false,
 	},
 	{
@@ -625,7 +625,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "dailyQuestStreak",
 		target = 30,
 		tier = "SILVER",
-		reward = { petals = 5000, dewdrops = 50, cosmetic = "DedicatedGardenerBadge", title = "Devoted Gardener" },
+		reward = { petals = 5000, dewdrops = 200, cosmetic = "DedicatedGardenerBadge", title = "Devoted Gardener" },
 		hidden = false,
 	},
 	{
@@ -638,7 +638,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "dailyQuestStreak",
 		target = 100,
 		tier = "GOLD",
-		reward = { petals = 25000, dewdrops = 250, cosmetic = "LegendaryGardenAura", title = "Living Legend" },
+		reward = { petals = 25000, dewdrops = 1000, cosmetic = "LegendaryGardenAura", title = "Living Legend" },
 		hidden = false,
 	},
 	{
@@ -663,7 +663,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "totalPlaytimeMinutes",
 		target = 1440,
 		tier = "SILVER",
-		reward = { petals = 3000, dewdrops = 25, title = "Garden Dweller" },
+		reward = { petals = 3000, dewdrops = 100, title = "Garden Dweller" },
 		hidden = false,
 	},
 	{
@@ -675,7 +675,7 @@ AchievementDatabase.Achievements = {
 		trackType = "cumulative",
 		trackStat = "rebirthCount",
 		target = 1,
-		reward = { petals = 1000, dewdrops = 25 },
+		reward = { petals = 1000, dewdrops = 100 },
 		hidden = false,
 	},
 	{
@@ -688,7 +688,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "rebirthCount",
 		target = 5,
 		tier = "SILVER",
-		reward = { petals = 5000, dewdrops = 50, title = "Reborn" },
+		reward = { petals = 5000, dewdrops = 200, title = "Reborn" },
 		hidden = false,
 	},
 	{
@@ -701,7 +701,7 @@ AchievementDatabase.Achievements = {
 		trackStat = "rebirthCount",
 		target = 10,
 		tier = "GOLD",
-		reward = { petals = 25000, dewdrops = 250, cosmetic = "TranscendentAura", title = "Transcendent" },
+		reward = { petals = 25000, dewdrops = 1000, cosmetic = "TranscendentAura", title = "Transcendent" },
 		hidden = false,
 	},
 
@@ -715,7 +715,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "nightBloomHarvested",
 		target = 1,
-		reward = { petals = 500, dewdrops = 10 },
+		reward = { petals = 500, dewdrops = 40 },
 		hidden = true,
 	},
 	{
@@ -727,7 +727,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "rainHarvest5",
 		target = 1,
-		reward = { petals = 500, dewdrops = 10 },
+		reward = { petals = 500, dewdrops = 40 },
 		hidden = true,
 	},
 	{
@@ -739,7 +739,7 @@ AchievementDatabase.Achievements = {
 		trackType = "event",
 		trackStat = "gardenFullyPlanted",
 		target = 1,
-		reward = { petals = 1000, dewdrops = 15 },
+		reward = { petals = 1000, dewdrops = 60 },
 		hidden = true,
 	},
 	{

@@ -90,9 +90,9 @@ MuseumConfig.Wings = {
 		},
 		milestones = {
 			{ percent = 25, reward = { petals = 2000, cosmetic = "BotanistApron", title = "Budding Botanist" } },
-			{ percent = 50, reward = { petals = 5000, dewdrops = 25, cosmetic = "FloralCrown" } },
-			{ percent = 75, reward = { petals = 10000, dewdrops = 50, cosmetic = "BotanicalLens" } },
-			{ percent = 100, reward = { petals = 25000, dewdrops = 100, cosmetic = "BotanicalHallPlaque", title = "Master Botanist" } },
+			{ percent = 50, reward = { petals = 5000, dewdrops = 100, cosmetic = "FloralCrown" } },
+			{ percent = 75, reward = { petals = 10000, dewdrops = 200, cosmetic = "BotanicalLens" } },
+			{ percent = 100, reward = { petals = 25000, dewdrops = 400, cosmetic = "BotanicalHallPlaque", title = "Master Botanist" } },
 		},
 	},
 
@@ -144,9 +144,9 @@ MuseumConfig.Wings = {
 		},
 		milestones = {
 			{ percent = 25, reward = { petals = 2000, cosmetic = "CatPawSlippers", title = "Cat Friend" } },
-			{ percent = 50, reward = { petals = 5000, dewdrops = 25, cosmetic = "CatEarHeadband" } },
-			{ percent = 75, reward = { petals = 10000, dewdrops = 50, cosmetic = "CatWhiskerFacePaint" } },
-			{ percent = 100, reward = { petals = 25000, dewdrops = 100, cosmetic = "CatLoungeKey", title = "Cat Whisperer" } },
+			{ percent = 50, reward = { petals = 5000, dewdrops = 100, cosmetic = "CatEarHeadband" } },
+			{ percent = 75, reward = { petals = 10000, dewdrops = 200, cosmetic = "CatWhiskerFacePaint" } },
+			{ percent = 100, reward = { petals = 25000, dewdrops = 400, cosmetic = "CatLoungeKey", title = "Cat Whisperer" } },
 		},
 	},
 
@@ -197,9 +197,9 @@ MuseumConfig.Wings = {
 		},
 		milestones = {
 			{ percent = 25, reward = { petals = 2000, cosmetic = "ButterflyNet", title = "Bug Catcher" } },
-			{ percent = 50, reward = { petals = 5000, dewdrops = 25, cosmetic = "ButterflyHairpin" } },
-			{ percent = 75, reward = { petals = 10000, dewdrops = 50, cosmetic = "ButterflyWings" } },
-			{ percent = 100, reward = { petals = 25000, dewdrops = 100, cosmetic = "ConservatoryKey", title = "Lepidopterist" } },
+			{ percent = 50, reward = { petals = 5000, dewdrops = 100, cosmetic = "ButterflyHairpin" } },
+			{ percent = 75, reward = { petals = 10000, dewdrops = 200, cosmetic = "ButterflyWings" } },
+			{ percent = 100, reward = { petals = 25000, dewdrops = 400, cosmetic = "ConservatoryKey", title = "Lepidopterist" } },
 		},
 	},
 
@@ -227,9 +227,9 @@ MuseumConfig.Wings = {
 		},
 		milestones = {
 			{ percent = 25, reward = { petals = 1000 } },
-			{ percent = 50, reward = { petals = 3000, dewdrops = 15 } },
-			{ percent = 75, reward = { petals = 5000, dewdrops = 30 } },
-			{ percent = 100, reward = { petals = 15000, dewdrops = 75, cosmetic = "SeasonalGalleryFrame", title = "Season Keeper" } },
+			{ percent = 50, reward = { petals = 3000, dewdrops = 60 } },
+			{ percent = 75, reward = { petals = 5000, dewdrops = 120 } },
+			{ percent = 100, reward = { petals = 15000, dewdrops = 300, cosmetic = "SeasonalGalleryFrame", title = "Season Keeper" } },
 		},
 	},
 }

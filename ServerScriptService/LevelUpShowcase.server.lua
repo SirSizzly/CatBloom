@@ -43,7 +43,7 @@ local RARITY_WEIGHT = { Common = 40, Uncommon = 30, Rare = 18, Epic = 8, Legenda
 -- spend, something to plant, and now and then something that feels special.
 local PETALS_PER_LEVEL = 50          -- Multiplied by the level reached
 local DEWDROPS_EVERY = 5             -- Levels between Dewdrop payouts
-local DEWDROPS_AMOUNT = 5
+local DEWDROPS_AMOUNT = 20
 local SEED_RARITY_BY_LEVEL = {       -- The best seed rarity a level can pay
 	{ level = 40, rarity = "Legendary" },
 	{ level = 25, rarity = "Epic" },

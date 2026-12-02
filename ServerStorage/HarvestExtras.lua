@@ -48,7 +48,7 @@ Extras.FIND_LUCK = 0.5         -- Chance grows by luck times this (luck is 0 to 
 Extras.FINDS = {
 	{ id = "petals", weight = 40, title = "A few Petals in the soil", petals = { 25, 75 } },
 	{ id = "seed", weight = 30, title = "A stray seed", seedRarities = { "Common", "Uncommon" } },
-	{ id = "toy", weight = 15, title = "A lost cat toy", dewdrops = 2 },
+	{ id = "toy", weight = 15, title = "A lost cat toy", dewdrops = 8 },
 	{ id = "page", weight = 15, title = "A page from a gardener's journal", page = true },
 }
 
