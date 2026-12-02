@@ -341,6 +341,8 @@ local function buildMerchant(parent, base)
 	return m
 end
 
+local refreshSign
+
 -- The signpost that stays on the pitch while he is away, so an empty pavement
 -- says something instead of nothing
 local function buildSign(parent, base)
@@ -434,11 +436,17 @@ local function leave()
 	local base = CFrame.new(MerchantConfig.Pitch) * CFrame.Angles(0, math.rad(MerchantConfig.Facing), 0)
 	buildSign(folder, base * CFrame.new(0, 0, 0.4))
 	standing = false
+	-- Fill in the hour straight away. Waiting for the first tick left the sign
+	-- reading its placeholder for up to a minute, which is exactly the minute a
+	-- player who just joined is walking past it.
+	refreshSign()
 end
 
 -- The sign counts down in whole hours. It is read from across the street, so
 -- an exact minute would be unreadable and is not worth the DataModel writes.
-local function refreshSign()
+-- The hours are rounded rather than floored: five hours short of a minute is
+-- "back in 5 hours", not "back in 4", which would send somebody out too early.
+function refreshSign()
 	local folder = pitchFolder()
 	local sign = folder:FindFirstChild("Sign")
 	local board = sign and sign:FindFirstChild("Board")
@@ -451,7 +459,7 @@ local function refreshSign()
 	if away < 3600 then
 		text.Text = MerchantConfig.Name .. "\nback within the hour"
 	else
-		local hours = math.floor(away / 3600)
+		local hours = math.floor(away / 3600 + 0.5)
 		text.Text = MerchantConfig.Name .. "\nback in " .. hours .. (hours == 1 and " hour" or " hours")
 	end
 end

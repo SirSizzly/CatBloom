@@ -315,7 +315,7 @@ local function hoursLine(state)
 		if away < 3600 then
 			return "On the road. Back within the hour."
 		end
-		local hours = math.floor(away / 3600)
+		local hours = math.floor(away / 3600 + 0.5)
 		return "On the road. Back in " .. hours .. (hours == 1 and " hour." or " hours.")
 	end
 	local left = state.secondsLeft or 0

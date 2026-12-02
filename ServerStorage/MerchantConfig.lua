@@ -336,7 +336,7 @@ function MerchantConfig.Headline(now)
 		if away < 3600 then
 			return "Back within the hour"
 		end
-		return "On the road, back in " .. math.floor(away / 3600) .. " hours"
+		return "On the road, back in " .. math.floor(away / 3600 + 0.5) .. " hours"
 	end
 	local hoursLeft = math.max(1, math.floor((visit.closesAt - (now or os.time())) / SECONDS_PER_HOUR))
 	if hoursLeft == 1 then
@@ -370,7 +370,7 @@ function MerchantConfig.Offer(data, slot, now)
 		if away < 3600 then
 			return nil, MerchantConfig.Name .. " is back within the hour."
 		end
-		local hours = math.floor(away / 3600)
+		local hours = math.floor(away / 3600 + 0.5)
 		return nil, MerchantConfig.Name .. " is on the road. Back in "
 			.. hours .. (hours == 1 and " hour." or " hours.")
 	end
