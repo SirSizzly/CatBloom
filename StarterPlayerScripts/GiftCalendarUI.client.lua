@@ -250,12 +250,17 @@ local function buildBox(day)
 	box.Parent = row
 	corner(box, 10)
 
-	-- Today's box is the one the eye should land on, and the week prize is the
-	-- one worth coming back for
-	if open or (big and not taken) then
+	-- Today's box is the one the eye should land on. Tomorrow's gets a softer
+	-- version of the same mark, because a gift you can see coming is the whole
+	-- reason for a calendar. The week prize keeps its own gold edge.
+	local next_ = day.state == "next"
+	if open or next_ or (big and not taken) then
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = open and DEEP_GOLD or GOLD
 		stroke.Thickness = open and 2.5 or 1.5
+		if next_ and not open then
+			stroke.Transparency = 0.35
+		end
 		stroke.Parent = box
 		if open and not reducedMotion() then
 			stroke.Transparency = 0.55
