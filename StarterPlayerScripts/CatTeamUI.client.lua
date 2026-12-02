@@ -13,6 +13,8 @@ local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GetCatTeam = Remotes:WaitForChild("GetCatTeam", 30)
 local SetCatTeam = Remotes:WaitForChild("SetCatTeam", 30)
+local GetCompanion = Remotes:WaitForChild("GetCompanion", 30)
+local SetCompanion = Remotes:WaitForChild("SetCompanion", 30)
 if not (GetCatTeam and SetCatTeam) then
 	warn("[CatTeamUI] Cat team remotes are missing")
 	return
@@ -26,6 +28,7 @@ local ROW_ON = Color3.fromRGB(226, 240, 222)
 local GREEN = Color3.fromRGB(168, 214, 170)
 local GREY = Color3.fromRGB(226, 218, 206)
 local ROSE = Color3.fromRGB(240, 170, 170)
+local GOLD = Color3.fromRGB(240, 204, 110)
 
 local RARITY_COLORS = {
 	Common = Color3.fromRGB(168, 198, 168),
@@ -126,6 +129,7 @@ listPad.Parent = list
 
 local state = nil
 local busy = false
+local companion = nil
 
 local function describeTotals(bonuses)
 	local parts = {}
@@ -265,6 +269,27 @@ local function buildTeamStrip()
 	return strip
 end
 
+-- The companion is the cat that walks with you everywhere. It is separate
+-- from the team: any cat you own can come along, and it changes nothing
+-- about bonuses. It is there to be seen.
+local function toggleCompanion(species)
+	if busy then
+		return
+	end
+	busy = true
+	local wanted = companion == species and nil or species
+	local ok, result = pcall(function()
+		return SetCompanion:InvokeServer(wanted)
+	end)
+	busy = false
+	if ok and type(result) == "table" and result.success then
+		companion = result.state and result.state.companion or nil
+		render()
+	elseif ok and type(result) == "table" and result.message then
+		summary.Text = result.message
+	end
+end
+
 local function buildRow(cat, index)
 	local row = Instance.new("TextButton")
 	row.Name = "Cat_" .. cat.species
@@ -284,7 +309,7 @@ local function buildRow(cat, index)
 	local name = Instance.new("TextLabel")
 	name.BackgroundTransparency = 1
 	name.Position = UDim2.new(0, 50, 0, 8)
-	name.Size = UDim2.new(1, -150, 0, 22)
+	name.Size = UDim2.new(1, -190, 0, 22)
 	name.Font = Enum.Font.GothamBold
 	name.TextSize = 16
 	name.TextColor3 = TEXT
@@ -298,8 +323,27 @@ local function buildRow(cat, index)
 	detail.Font = Enum.Font.Gotham
 	detail.TextSize = 12
 	detail.TextColor3 = SOFT_TEXT
-	detail.Text = (cat.rarity or "") .. "  " .. (cat.bonus or "") .. "  Tap for details"
+	detail.Text = (cat.rarity or "") .. "  " .. (cat.bonus or "")
+		.. (isCompanion and "  Walking with you" or "  Tap for details")
 	detail.Parent = row
+
+	-- A paw to send this cat walking with you, filled in when it already is
+	local isCompanion = companion == cat.species
+	local walk = Instance.new("TextButton")
+	walk.Name = "Walk"
+	walk.AnchorPoint = Vector2.new(1, 0.5)
+	walk.Position = UDim2.new(1, -102, 0.5, 0)
+	walk.Size = UDim2.new(0, 36, 0, 36)
+	walk.BackgroundColor3 = isCompanion and GOLD or ROW_ON
+	walk.Font = Enum.Font.GothamBold
+	walk.TextSize = 17
+	walk.TextColor3 = isCompanion and TEXT or SOFT_TEXT
+	walk.Text = "\u{1F43E}"
+	walk.Parent = row
+	corner(walk, 18)
+	walk.Activated:Connect(function()
+		toggleCompanion(cat.species)
+	end)
 
 	local action = Instance.new("TextButton")
 	action.Name = "Action"
@@ -337,7 +381,8 @@ render = function()
 		return
 	end
 	summary.Text = "Team " .. #state.team .. " of " .. state.limit
-		.. ". Only cats on your team live in your garden and give their bonus.\nTeam bonus: " .. describeTotals(state.bonuses)
+		.. ". Only team cats live in your garden and give their bonus. Tap the paw to have a cat walk with you."
+		.. "\nTeam bonus: " .. describeTotals(state.bonuses)
 	if #state.cats == 0 then
 		local empty = Instance.new("TextLabel")
 		empty.BackgroundTransparency = 1
@@ -381,6 +426,10 @@ end
 
 local function open()
 	panel.Visible = true
+	local gotCompanion, companionState = pcall(function()
+		return GetCompanion:InvokeServer()
+	end)
+	companion = gotCompanion and type(companionState) == "table" and companionState.companion or nil
 	local ok, result = pcall(function()
 		return GetCatTeam:InvokeServer()
 	end)
