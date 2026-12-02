@@ -103,7 +103,7 @@ local card = Instance.new("Frame")
 card.Name = "WelcomeCard"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.new(0.5, 0, 0.5, 0)
-card.Size = UDim2.new(0.82, 0, 0.68, 0)
+card.Size = UDim2.new(0.82, 0, 0.8, 0)
 card.BackgroundColor3 = CREAM
 card.BorderSizePixel = 0
 card.Parent = gui
@@ -111,8 +111,8 @@ corner(card, 20)
 
 local banner = Instance.new("TextLabel")
 banner.BackgroundTransparency = 1
-banner.Position = UDim2.new(0, 0, 0, 16)
-banner.Size = UDim2.new(1, 0, 0, 34)
+banner.Position = UDim2.new(0, 0, 0, 14)
+banner.Size = UDim2.new(1, 0, 0, 32)
 banner.Font = Enum.Font.FredokaOne
 banner.TextSize = 28
 banner.TextColor3 = TEXT
@@ -121,8 +121,8 @@ banner.Parent = card
 
 local awayLabel = Instance.new("TextLabel")
 awayLabel.BackgroundTransparency = 1
-awayLabel.Position = UDim2.new(0, 0, 0, 48)
-awayLabel.Size = UDim2.new(1, 0, 0, 20)
+awayLabel.Position = UDim2.new(0, 0, 0, 46)
+awayLabel.Size = UDim2.new(1, 0, 0, 18)
 awayLabel.Font = Enum.Font.Gotham
 awayLabel.TextSize = 13
 awayLabel.TextColor3 = SOFT_TEXT
@@ -133,14 +133,14 @@ awayLabel.Parent = card
 local hero = Instance.new("Frame")
 hero.Name = "Hero"
 hero.AnchorPoint = Vector2.new(0.5, 0)
-hero.Position = UDim2.new(0.5, 0, 0, 72)
-hero.Size = UDim2.new(0, 112, 0, 112)
+hero.Position = UDim2.new(0.5, 0, 0, 68)
+hero.Size = UDim2.new(0, 96, 0, 96)
 hero.BackgroundTransparency = 1
 hero.Parent = card
 
 local heroName = Instance.new("TextLabel")
 heroName.BackgroundTransparency = 1
-heroName.Position = UDim2.new(0, 16, 0, 186)
+heroName.Position = UDim2.new(0, 16, 0, 168)
 heroName.Size = UDim2.new(1, -32, 0, 24)
 heroName.Font = Enum.Font.FredokaOne
 heroName.TextSize = 20
@@ -150,8 +150,8 @@ heroName.Parent = card
 
 local bloomLabel = Instance.new("TextLabel")
 bloomLabel.BackgroundTransparency = 1
-bloomLabel.Position = UDim2.new(0, 16, 0, 208)
-bloomLabel.Size = UDim2.new(1, -32, 0, 20)
+bloomLabel.Position = UDim2.new(0, 16, 0, 190)
+bloomLabel.Size = UDim2.new(1, -32, 0, 18)
 bloomLabel.Font = Enum.Font.GothamBold
 bloomLabel.TextSize = 13
 bloomLabel.TextColor3 = SOFT_TEXT
@@ -160,8 +160,8 @@ bloomLabel.Parent = card
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "Lines"
-list.Position = UDim2.new(0, 16, 0, 234)
-list.Size = UDim2.new(1, -32, 1, -296)
+list.Position = UDim2.new(0, 16, 0, 214)
+list.Size = UDim2.new(1, -32, 1, -276)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 3
@@ -276,7 +276,7 @@ local function present(report)
 	for index = 2, math.min(#(report.blooms or {}), 5) do
 		local bloom = report.blooms[index]
 		addLine(slot(), "\u{2740}", bloom.count > 1
-			and (bloom.count .. " " .. bloom.name .. " opened")
+			and (bloom.count .. " " .. bloom.name .. " blooms opened")
 			or (bloom.name .. " opened"), RARITY_COLOR[bloom.rarity] or PETAL)
 	end
 
@@ -308,9 +308,9 @@ local function present(report)
 	list.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y)
 
 	gui.Enabled = true
-	card.Size = UDim2.new(0.74, 0, 0.6, 0)
+	card.Size = UDim2.new(0.74, 0, 0.7, 0)
 	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Size = UDim2.new(0.82, 0, 0.68, 0),
+		Size = UDim2.new(0.82, 0, 0.8, 0),
 	}):Play()
 end
 
