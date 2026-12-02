@@ -34,7 +34,7 @@ local C = {
 	cream = Color3.fromRGB(255, 248, 235),
 	leaf = Color3.fromRGB(96, 168, 108),
 	leafDark = Color3.fromRGB(78, 146, 94),
-	hedge = Color3.fromRGB(86, 152, 98),
+	hedge = Color3.fromRGB(108, 172, 114),
 	blossom = Color3.fromRGB(255, 183, 197),
 	lavender = Color3.fromRGB(200, 182, 232),
 	sunny = Color3.fromRGB(255, 224, 130),
@@ -91,8 +91,9 @@ end
 -- Height of the ground at a spot, so things sit on the hills properly
 local function groundY(x, z)
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { life }
-	params.FilterType = Enum.RaycastFilterType.Exclude
+	-- Only the land counts. The invisible walls and the treetops are in the way otherwise.
+	params.FilterDescendantsInstances = { Workspace.Terrain, World:FindFirstChild("Ground") }
+	params.FilterType = Enum.RaycastFilterType.Include
 	local hit = Workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -600, 0), params)
 	return hit and hit.Position.Y or 0
 end
