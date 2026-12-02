@@ -279,26 +279,48 @@ end
 -- a player who reads "Rare seed" four hours before he opens has four hours to
 -- go and earn the Petals for it. That is the whole point of it.
 --
--- Rarities and not names, on purpose. A name would hand over a hybrid a player
--- has not discovered yet, and hybridization is the deepest system in the game.
--- A rarity is enough to plan around and gives nothing away.
+-- Seeds by rarity and never by name, on purpose. A name would hand over a
+-- hybrid the player has not discovered yet, and hybridization is the deepest
+-- system in the game. A rarity is enough to plan around and gives nothing away.
+--
+-- The decoration is named outright, because a decoration is not a discovery:
+-- all 51 of them are in the shop with their names on. Naming it is also what
+-- makes this line worth reading twice, since the two seed slots are always an
+-- Uncommon and a Rare and so always read the same, while the decoration is a
+-- different one every day.
 --
 -- Both rounds of a day carry the same three things, so between the morning and
 -- the afternoon round this reads back what he had this morning, which is true.
-local KIND_WORDS = { seed = "seed", decoration = "decoration" }
+
+-- "a and b", "a, b and c", and so on
+local function joined(list)
+	if #list <= 1 then
+		return list[1]
+	end
+	local last = table.remove(list)
+	return table.concat(list, ", ") .. " and " .. last
+end
 
 function MerchantConfig.StockLine(day)
-	local parts = {}
+	local rarities, named = {}, {}
 	for _, offer in ipairs(MerchantConfig.Stock(day)) do
-		local word = KIND_WORDS[offer.kind]
-		if word then
-			table.insert(parts, tostring(offer.rarity) .. " " .. word)
+		if offer.kind == "seed" then
+			table.insert(rarities, tostring(offer.rarity))
+		else
+			table.insert(named, tostring(offer.name))
 		end
+	end
+	local parts = {}
+	if #rarities > 0 then
+		table.insert(parts, joined(rarities) .. (#rarities == 1 and " seed" or " seeds"))
+	end
+	if #named > 0 then
+		table.insert(parts, joined(named))
 	end
 	if #parts == 0 then
 		return nil
 	end
-	return table.concat(parts, ", ")
+	return table.concat(parts, ", plus ")
 end
 
 ------------------------------------------------------------------------
