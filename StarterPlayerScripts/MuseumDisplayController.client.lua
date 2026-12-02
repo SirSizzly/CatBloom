@@ -195,7 +195,7 @@ local function openExhibit(slot, position)
 			table.insert(lines, "<b>" .. escape(fact.label) .. ":</b>  " .. escape(fact.value))
 		end
 		cardFacts.Text = table.concat(lines, "\n")
-		cardFooter.Text = type(item.donatedAt) == "number" and ("Donated " .. os.date("%B %d, %Y", item.donatedAt)) or ""
+		cardFooter.Text = type(item.donatedAt) == "number" and ("On display since " .. os.date("%B %d, %Y", item.donatedAt)) or ""
 	end
 	readingAt = position
 	exhibitCard.Visible = true

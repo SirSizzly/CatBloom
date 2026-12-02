@@ -182,6 +182,10 @@ commands.ClearCats = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.inventory.cats = {}
 	data.collection.discoveredCats = {}
+	data.catTeam = {}
+	if _G.SyncCatTeam then
+		_G.SyncCatTeam(player)
+	end
 	return "Your cats are forgotten. New visitors must be befriended."
 end
 
@@ -195,6 +199,9 @@ commands.FreshStart = function(player)
 	end
 	if _G.RefreshGarden then
 		_G.RefreshGarden(player)
+	end
+	if _G.SyncCatTeam then
+		_G.SyncCatTeam(player)
 	end
 	_G.PlayerData.SaveData(player)
 	return "Save wiped to a new player. Rejoin to see the tutorial from the start."

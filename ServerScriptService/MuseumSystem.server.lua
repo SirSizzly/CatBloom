@@ -1,7 +1,8 @@
 -- MuseumSystem.server.lua (ServerScriptService)
 -- Animal Crossing style personal museum for CatBloom.
--- Players donate flowers, cats, and butterflies to fill themed wings.
--- Other players can visit. Curator NPC reacts to donations.
+-- A species goes on display the moment the player discovers it. Nothing is
+-- handed over, so players keep every flower, cat and butterfly they find.
+-- Other players can visit.
 -- Integrates with: Quests, Achievements, Collection, Tutorial.
 
 local Players = game:GetService("Players")
@@ -248,127 +249,139 @@ local function checkMilestones(player, data, wingId)
 end
 
 ------------------------------------------------------------------------
--- DONATE an item to the museum
+-- Putting a species on display
+-- This happens by itself when the species is discovered (PlayerDataManager
+-- calls _G.MuseumAutoPlace). The player keeps the item.
 ------------------------------------------------------------------------
 
-DonateRemote.OnServerInvoke = function(player, itemType, speciesId)
-	-- The museum screen donates by display slot: { slotId = "bh_Petalune" }
-	if type(itemType) == "table" then
-		local wing, slot = findSlot(itemType.slotId)
-		if not wing or not slot or not slot.acceptsItemId then
-			return { success = false, message = "This display cannot take a donation yet." }
+local TYPE_FOR_CATEGORY = { Flowers = "flower", Cats = "cat", Butterflies = "butterfly" }
+local CATEGORY_KEYS = { Flowers = "discoveredFlowers", Cats = "discoveredCats", Butterflies = "discoveredButterflies" }
+
+-- Is there a display made for this species?
+local function hasSlotFor(wingId, speciesId)
+	for _, wing in ipairs(MuseumConfig.Wings) do
+		if wing.id == wingId then
+			for _, section in ipairs(wing.sections) do
+				for _, slot in ipairs(section.displaySlots) do
+					if slot.acceptsItemId == speciesId then
+						return true
+					end
+				end
+			end
 		end
-		itemType, speciesId = wing.acceptsType, slot.acceptsItemId
 	end
+	return false
+end
 
-	if type(itemType) ~= "string" or type(speciesId) ~= "string" then
-		return { success = false, message = "Invalid input." }
-	end
-
+-- Returns true if the species was newly put on display. quiet skips the
+-- notice and the quest and tutorial credit (used when catching up an old save).
+local function placeInMuseum(player, itemType, speciesId, quiet)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if not data then
-		return { success = false, message = "Player data not loaded." }
-	end
-
-	-- Determine which wing
 	local wingId = getWingForItem(itemType)
-	if not wingId then
-		return { success = false, message = "Unknown item type." }
+	if not data or not wingId or type(speciesId) ~= "string" or not hasSlotFor(wingId, speciesId) then
+		return false
 	end
-
-	-- Initialize museum data if needed
 	if not data.museum then
 		data.museum = { donations = {}, wingProgress = {}, milestonesClaimed = {} }
 	end
-	if not data.museum.donations then
-		data.museum.donations = {}
+	data.museum.donations = data.museum.donations or {}
+	local key = wingId .. ":" .. speciesId
+	if data.museum.donations[key] then
+		return false
 	end
+	-- Kept under "donations" so museums filled the old way still load
+	data.museum.donations[key] = { speciesId = speciesId, itemType = itemType, donatedAt = os.time() }
 
-	-- Check if already donated
-	local donationKey = wingId .. ":" .. speciesId
-	if data.museum.donations[donationKey] then
-		return { success = false, message = "This species is already in your museum." }
-	end
-
-	-- Check player has the item in inventory
-	local inventoryCategory = nil
-	if itemType == "flower" then
-		inventoryCategory = "flowers"
-	elseif itemType == "butterfly" then
-		inventoryCategory = "butterflies"
-	elseif itemType == "cat" then
-		-- Cats are special: donating puts them in the lounge but doesn't remove from inventory
-		-- (you keep the cat, it just also shows up in the museum)
-		inventoryCategory = nil
-	end
-
-	-- For flowers and butterflies, remove from inventory
-	if inventoryCategory then
-		if not _G.PlayerData.HasItem(player, inventoryCategory, speciesId) then
-			return { success = false, message = "You do not have this item." }
-		end
-		_G.PlayerData.RemoveItem(player, inventoryCategory, speciesId)
-	end
-
-	-- For cats, just verify they have one
-	if itemType == "cat" then
-		if not _G.PlayerData.HasItem(player, "cats", speciesId) then
-			return { success = false, message = "You do not have this cat." }
-		end
-	end
-
-	-- Record the donation
-	data.museum.donations[donationKey] = {
-		speciesId = speciesId,
-		itemType = itemType,
-		donatedAt = os.time(),
-	}
-
-	-- Update wing progress
 	local filled, total = getWingProgress(data, wingId)
-	if not data.museum.wingProgress then
-		data.museum.wingProgress = {}
-	end
+	data.museum.wingProgress = data.museum.wingProgress or {}
 	data.museum.wingProgress[wingId] = total > 0 and (filled / total) or 0
 
-	-- Get rarity for dialogue
-	local rarity = "Common"
-	-- Could look up from databases, but for curator dialogue generic works
-
-	-- Get curator dialogue
-	local dialogue = getCuratorDialogue(itemType, rarity)
-
-	-- Send curator dialogue
-	CuratorDialogueRemote:FireClient(player, {
-		dialogue = dialogue,
-		itemType = itemType,
-		speciesId = speciesId,
-	})
-
-	-- Check milestones
 	checkMilestones(player, data, wingId)
-
-	-- Notify other systems
-	if _G.QuestProgress then
-		_G.QuestProgress(player, "DonateToMuseum", 1, {})
-	end
 	if _G.AchievementCheck then
 		_G.AchievementCheck.Increment(player, "museumDonations", 1)
 	end
-	if _G.TutorialAction then
-		_G.TutorialAction(player, "donated_to_museum")
+	if not quiet then
+		local species = lookupSpecies(itemType, speciesId)
+		if _G.Notify then
+			_G.Notify(player, {
+				type = "Info", title = "New in your museum",
+				message = (species and species.name or speciesId) .. " is now on display. You keep yours.", priority = "Normal",
+			})
+		end
+		if _G.QuestProgress then
+			_G.QuestProgress(player, "DonateToMuseum", 1, {})
+		end
+		if _G.TutorialAction then
+			_G.TutorialAction(player, "donated_to_museum")
+		end
 	end
+	-- The owner and anyone visiting sees the new piece appear
+	for _, viewer in ipairs(Players:GetPlayers()) do
+		if viewer == player or viewer:GetAttribute("ViewingMuseumOf") == player.UserId then
+			MuseumUpdatedRemote:FireClient(viewer, {
+				type = "donation", wingId = wingId, speciesId = speciesId,
+				wingProgress = data.museum.wingProgress[wingId],
+			})
+		end
+	end
+	return true
+end
 
-	-- Notify client of update
-	MuseumUpdatedRemote:FireClient(player, {
-		type = "donation",
-		wingId = wingId,
-		speciesId = speciesId,
-		wingProgress = data.museum.wingProgress[wingId],
-	})
+_G.MuseumAutoPlace = function(player, category, speciesId)
+	local itemType = TYPE_FOR_CATEGORY[category]
+	if itemType then
+		placeInMuseum(player, itemType, speciesId, false)
+	end
+end
 
-	_G.PlayerData.SaveData(player)
+-- Everything already discovered goes on display. Catches up saves from
+-- before the museum filled itself.
+local function placeAllDiscovered(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.collection then
+		return 0
+	end
+	local added = 0
+	for category, key in pairs(CATEGORY_KEYS) do
+		for _, speciesId in ipairs(data.collection[key] or {}) do
+			if placeInMuseum(player, TYPE_FOR_CATEGORY[category], speciesId, true) then
+				added = added + 1
+			end
+		end
+	end
+	return added
+end
+_G.MuseumPlaceAllDiscovered = placeAllDiscovered
 
+-- The old Donate button. Older screens may still call it. It now puts the
+-- species on display without taking anything from the player.
+DonateRemote.OnServerInvoke = function(player, itemType, speciesId)
+	if type(itemType) == "table" then
+		local wing, slot = findSlot(itemType.slotId)
+		if not wing or not slot or not slot.acceptsItemId then
+			return { success = false, message = "This display fills itself when you discover its species." }
+		end
+		itemType, speciesId = wing.acceptsType, slot.acceptsItemId
+	end
+	if type(itemType) ~= "string" or type(speciesId) ~= "string" then
+		return { success = false, message = "Invalid input." }
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local category = INVENTORY_FOR_TYPE[itemType]
+	if not data or not category then
+		return { success = false, message = "That cannot go on display." }
+	end
+	local wingId = getWingForItem(itemType)
+	if data.museum and data.museum.donations and data.museum.donations[wingId .. ":" .. speciesId] then
+		return { success = false, message = "This species is already in your museum." }
+	end
+	if not _G.PlayerData.HasItem(player, category, speciesId) then
+		return { success = false, message = "Discover this species and it will appear here by itself." }
+	end
+	if not placeInMuseum(player, itemType, speciesId, false) then
+		return { success = false, message = "That cannot go on display." }
+	end
+	local dialogue = getCuratorDialogue(itemType, "Common")
 	return { success = true, wingId = wingId, dialogue = dialogue, curatorMessage = dialogue }
 end
 
@@ -422,10 +435,8 @@ GetMuseumStateRemote.OnServerInvoke = function(player, target)
 					if donation then
 						donatedItem = lookupSpecies(wing.acceptsType, slot.acceptsItemId)
 						donatedItem.donatedAt = type(donation) == "table" and donation.donatedAt or nil
-					elseif isOwner then
-						local category = INVENTORY_FOR_TYPE[wing.acceptsType]
-						canDonate = category ~= nil and _G.PlayerData.HasItem(player, category, slot.acceptsItemId)
 					end
+					-- Nothing is donated by hand any more, so no display ever asks for an item
 				end
 				table.insert(slots, {
 					slotId = slot.slotId,
@@ -527,6 +538,17 @@ Players.PlayerAdded:Connect(function(player)
 			wingProgress = {},
 			milestonesClaimed = {},
 		}
+	end
+	-- Anything discovered before the museum filled itself goes on display now
+	task.wait(3)
+	if player.Parent then
+		local added = placeAllDiscovered(player)
+		if added > 0 and _G.Notify then
+			_G.Notify(player, {
+				type = "Info", title = "Your museum has grown",
+				message = added .. " species you have discovered are now on display. You keep every one.", priority = "Normal",
+			})
+		end
 	end
 end)
 

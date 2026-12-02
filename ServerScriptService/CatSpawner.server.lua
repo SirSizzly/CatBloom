@@ -23,7 +23,9 @@ local GetCatsRemote = Remotes:WaitForChild("GetCats")
 
 local CAT_CHECK_INTERVAL = 60        -- Check for a new cat every minute
 local CAT_SPAWN_BASE_CHANCE = 0.35   -- 35% base chance per check
-local MAX_GARDEN_CATS = 5            -- Max cats in garden at once
+local TEAM_SIZE = 5                  -- Cats a player can have on their team. Only the team gives bonuses.
+local TEAM_SIZE_WITH_PASS = 7        -- With the Extra Cat Slots pass
+local MAX_VISITORS = 2               -- Cats waiting to be befriended at one time
 local FRIENDSHIP_PER_INTERACT = 5    -- Friendship points per pet/interact
 local INTERACT_COOLDOWN = 30         -- Seconds between interactions with same cat
 local MAX_FRIENDSHIP = 100           -- Max friendship level
@@ -38,6 +40,74 @@ local TRUST_NEEDED = { Common = 3, Uncommon = 4, Rare = 5, Epic = 6, Legendary =
 
 local playerGardenCats = {}      -- userId -> list of cat instances in their garden
 local lastInteractTimes = {}      -- userId -> { catInstanceId -> lastInteractTime }
+
+------------------------------------------------------------------------
+-- The cat team
+-- A player keeps every cat they befriend, but only the cats on their team
+-- live in the garden and give their bonus. The player picks the team.
+------------------------------------------------------------------------
+
+local function getTeamLimit(player)
+	if _G.HasGamePass and _G.HasGamePass(player, "ExtraCatSlots") then
+		return TEAM_SIZE_WITH_PASS
+	end
+	return TEAM_SIZE
+end
+
+-- Every species the player has befriended, in the order they were won
+local function getOwnedSpecies(data)
+	local list, seen = {}, {}
+	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		local species = invCat.species or invCat.id
+		if species and not seen[species] then
+			seen[species] = invCat
+			table.insert(list, species)
+		end
+	end
+	return list, seen
+end
+
+-- The player's team, tidied: only cats they own, no repeats, within the limit.
+-- A save from before teams existed starts with the first cats befriended.
+local function getTeam(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return {}
+	end
+	local owned, ownedMap = getOwnedSpecies(data)
+	local limit = getTeamLimit(player)
+	local team, seen = {}, {}
+	if type(data.catTeam) == "table" then
+		for _, species in ipairs(data.catTeam) do
+			if ownedMap[species] and not seen[species] and #team < limit then
+				seen[species] = true
+				table.insert(team, species)
+			end
+		end
+	else
+		for _, species in ipairs(owned) do
+			if #team < limit then
+				table.insert(team, species)
+			end
+		end
+	end
+	data.catTeam = team
+	return team
+end
+
+local function isOnTeam(player, species)
+	return table.find(getTeam(player), species) ~= nil
+end
+
+local function countVisitors(cats)
+	local visitors = 0
+	for _, cat in ipairs(cats or {}) do
+		if not cat.adopted then
+			visitors = visitors + 1
+		end
+	end
+	return visitors
+end
 
 ------------------------------------------------------------------------
 -- Determine which cats can spawn based on player's current flowers
@@ -57,13 +127,15 @@ local function getAttractableCats(player)
 		end
 	end
 
-	-- Find cats attracted by any active flower
+	-- Find cats attracted by any active flower. Cats the player already has
+	-- do not come visiting: team cats live here and the rest are resting.
 	local attractable = {}
 	local allCats = CatDatabase.GetAll()
+	local _, ownedMap = getOwnedSpecies(data)
 
 	for _, catData in ipairs(allCats) do
 		for _, attractFlower in ipairs(catData.attractedByFlowers or {}) do
-			if activeFlowers[attractFlower] then
+			if activeFlowers[attractFlower] and not ownedMap[catData.id] then
 				table.insert(attractable, catData)
 				break
 			end
@@ -77,14 +149,16 @@ end
 -- Spawn a cat into the player's garden
 ------------------------------------------------------------------------
 
-local function spawnCat(player, catData)
+-- comingHome is set for a team cat taking its place in the garden. Those
+-- skip the visitor limit and the "a cat appeared" notice.
+local function spawnCat(player, catData, comingHome)
 	local userId = player.UserId
 	if not playerGardenCats[userId] then
 		playerGardenCats[userId] = {}
 	end
 
-	-- Check cap
-	if #playerGardenCats[userId] >= MAX_GARDEN_CATS then
+	-- Only a couple of visitors wait to be befriended at once
+	if not comingHome and countVisitors(playerGardenCats[userId]) >= MAX_VISITORS then
 		return nil
 	end
 
@@ -138,15 +212,17 @@ local function spawnCat(player, catData)
 	end
 
 	-- Notify client
-	CatSpawnedRemote:FireClient(player, {
-		instanceId = catInstance.instanceId,
-		name = catData.name,
-		species = catData.id,
-		rarity = catData.rarity,
-		personalityTrait = catData.personalityTrait,
-		variant = variant,
-		isNewDiscovery = isNewDiscovery,
-	})
+	if not comingHome then
+		CatSpawnedRemote:FireClient(player, {
+			instanceId = catInstance.instanceId,
+			name = catData.name,
+			species = catData.id,
+			rarity = catData.rarity,
+			personalityTrait = catData.personalityTrait,
+			variant = variant,
+			isNewDiscovery = isNewDiscovery,
+		})
+	end
 
 	-- Check 5 cats achievement
 	if #playerGardenCats[userId] >= 5 and _G.AchievementCheck then
@@ -181,7 +257,7 @@ task.spawn(function()
 			local userId = player.UserId
 			local gardenCats = playerGardenCats[userId] or {}
 
-			if #gardenCats < MAX_GARDEN_CATS then
+			if countVisitors(gardenCats) < MAX_VISITORS then
 				-- Get attractable cats
 				local attractable = getAttractableCats(player)
 				if #attractable > 0 then
@@ -252,14 +328,36 @@ local function adoptCat(player, cat)
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "BefriendCat", 1, {})
 	end
+	-- A new friend joins the team if there is room. Otherwise it rests until swapped in.
+	local team = getTeam(player)
+	local joined = false
+	if not table.find(team, cat.species) and #team < getTeamLimit(player) then
+		table.insert(team, cat.species)
+		joined = true
+	end
 	if _G.Notify then
-		_G.Notify(player, {
-			type = "success", title = cat.name .. " moved in!",
-			message = "Bonus: " .. describeBonus(catData and catData.passiveBonus or cat.passiveBonus), priority = 2,
-		})
+		if joined then
+			_G.Notify(player, {
+				type = "success", title = cat.name .. " moved in!",
+				message = "Bonus: " .. describeBonus(catData and catData.passiveBonus or cat.passiveBonus), priority = 2,
+			})
+		else
+			_G.Notify(player, {
+				type = "success", title = cat.name .. " is your friend!",
+				message = "Your team is full, so " .. cat.name .. " is resting. Swap cats any time in More, My cats.", priority = 2,
+			})
+		end
 	end
 	if _G.LogAnalytics then
-		_G.LogAnalytics("CatAdopted", player, { species = cat.species, rarity = cat.rarity })
+		_G.LogAnalytics("CatAdopted", player, { species = cat.species, rarity = cat.rarity, joinedTeam = joined })
+	end
+	if not joined and _G.SyncCatTeam then
+		-- Let the player enjoy the moment before the cat heads off to rest
+		task.delay(6, function()
+			if player.Parent then
+				_G.SyncCatTeam(player)
+			end
+		end)
 	end
 	if _G.RefreshGarden then
 		_G.RefreshGarden(player)
@@ -445,7 +543,7 @@ task.spawn(function()
 end)
 
 ------------------------------------------------------------------------
--- Bonuses from every cat species the player has befriended
+-- Bonuses from the cats on the player's team
 ------------------------------------------------------------------------
 
 local BONUS_CAPS = {
@@ -457,11 +555,9 @@ local BONUS_ALIASES = { rebirthXp = "gardenExp" }
 
 _G.GetCatBonuses = function(player)
 	local totals = { growthSpeed = 0, luck = 0, sellBonus = 0, harvestBonus = 0, seedBonus = 0, friendshipSpeed = 0, gardenExp = 0 }
-	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	local counted = {}
-	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
-		local species = invCat.species or invCat.id
-		if species and not counted[species] then
+	for _, species in ipairs(getTeam(player)) do
+		if not counted[species] then
 			counted[species] = true
 			local catData = CatDatabase.GetById(species)
 			local bonus = catData and catData.passiveBonus
@@ -490,16 +586,136 @@ local bonusRemote = Remotes:FindFirstChild("GetCatBonusSummary") or Instance.new
 bonusRemote.Name = "GetCatBonusSummary"
 bonusRemote.Parent = Remotes
 bonusRemote.OnServerInvoke = function(player)
-	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	local species = {}
-	local count = 0
-	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
-		local id = invCat.species or invCat.id
-		if id and not species[id] then
-			species[id] = true
-			count = count + 1
+	return { cats = #getTeam(player), bonuses = _G.GetCatBonuses(player) }
+end
+
+------------------------------------------------------------------------
+-- Keeping the garden in step with the team
+------------------------------------------------------------------------
+
+-- Team cats live in the garden. Friends who are not on the team go to rest.
+local function syncTeam(player)
+	local userId = player.UserId
+	local cats = playerGardenCats[userId]
+	if not cats then
+		return
+	end
+	local team = getTeam(player)
+	local onTeam = {}
+	for _, species in ipairs(team) do
+		onTeam[species] = true
+	end
+	local present = {}
+	for index = #cats, 1, -1 do
+		local cat = cats[index]
+		if cat.adopted and (not onTeam[cat.species] or present[cat.species]) then
+			table.remove(cats, index)
+			if _G.OnCatLeft then
+				_G.OnCatLeft(player, cat.instanceId)
+			end
+		elseif cat.adopted then
+			present[cat.species] = true
 		end
 	end
-	return { cats = count, bonuses = _G.GetCatBonuses(player) }
+	for _, species in ipairs(team) do
+		if not present[species] then
+			local catData = CatDatabase.GetById(species)
+			if catData then
+				spawnCat(player, catData, true)
+			end
+		end
+	end
 end
+_G.SyncCatTeam = syncTeam
+
+local function teamState(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return nil
+	end
+	local owned = getOwnedSpecies(data)
+	local team = getTeam(player)
+	local cats = {}
+	for _, species in ipairs(owned) do
+		local catData = CatDatabase.GetById(species)
+		if catData then
+			table.insert(cats, {
+				species = species,
+				name = catData.name,
+				rarity = catData.rarity,
+				bonus = describeBonus(catData.passiveBonus),
+				onTeam = table.find(team, species) ~= nil,
+			})
+		end
+	end
+	return { limit = getTeamLimit(player), team = team, cats = cats, bonuses = _G.GetCatBonuses(player) }
+end
+
+local function teamRemote(name)
+	local found = Remotes:FindFirstChild(name) or Instance.new("RemoteFunction")
+	found.Name = name
+	found.Parent = Remotes
+	return found
+end
+
+teamRemote("GetCatTeam").OnServerInvoke = function(player)
+	return teamState(player)
+end
+
+-- The player sends the full list of species they want on their team
+local saveTickets = {}
+teamRemote("SetCatTeam").OnServerInvoke = function(player, wanted)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or type(wanted) ~= "table" then
+		return { success = false, message = "Your cats are still loading." }
+	end
+	local _, ownedMap = getOwnedSpecies(data)
+	local limit = getTeamLimit(player)
+	local team, seen = {}, {}
+	for index, species in ipairs(wanted) do
+		if index > 20 then
+			break
+		end
+		if type(species) == "string" and ownedMap[species] and not seen[species] then
+			if #team >= limit then
+				return { success = false, message = "Your team holds " .. limit .. " cats. Rest one first.", state = teamState(player) }
+			end
+			seen[species] = true
+			table.insert(team, species)
+		end
+	end
+	data.catTeam = team
+	syncTeam(player)
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	-- Swapping is a burst of taps, so save once shortly after the last one
+	saveTickets[player] = (saveTickets[player] or 0) + 1
+	local ticket = saveTickets[player]
+	task.delay(8, function()
+		if saveTickets[player] == ticket and player.Parent then
+			saveTickets[player] = nil
+			_G.PlayerData.SaveData(player)
+		end
+	end)
+	return { success = true, state = teamState(player) }
+end
+
+-- Team cats take their places once the player's save and garden are ready
+Players.PlayerAdded:Connect(function(player)
+	for _ = 1, 60 do
+		local ready = _G.PlayerData and _G.PlayerData.GetData(player) and _G.GetPlayerLot and _G.GetPlayerLot(player)
+		if ready or not player.Parent then
+			break
+		end
+		task.wait(0.5)
+	end
+	task.wait(2)
+	if player.Parent then
+		syncTeam(player)
+	end
+end)
+Players.PlayerRemoving:Connect(function(player)
+	saveTickets[player] = nil
+end)
 

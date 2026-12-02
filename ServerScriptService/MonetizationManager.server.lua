@@ -32,7 +32,7 @@ end
 local GAME_PASSES = {
 	ExpandedGarden    = 0001,  -- More garden plots (12 -> 24)
 	AutoHarvest       = 0002,  -- Flowers auto-harvest when ready
-	ExtraCatSlots     = 0003,  -- More cats in garden at once (5 -> 10)
+	ExtraCatSlots     = 0003,  -- Cat team of 7 instead of 5
 	MuseumExpansion   = 0004,  -- Extra display cases in museum
 	VIPBundle         = 0005,  -- All passes combined at a discount
 	DoubleLuck        = 0006,  -- 2x luck for rarer spawns
@@ -145,7 +145,7 @@ end
 local PASS_INFO = {
 	{ key = "ExpandedGarden", name = "Expanded Garden", robux = 299, description = "Grow in 24 plots, up from 12." },
 	{ key = "AutoHarvest", name = "Auto Harvest", robux = 199, description = "Flowers harvest themselves when ready." },
-	{ key = "ExtraCatSlots", name = "Extra Cat Slots", robux = 149, description = "Host 10 cats at once, up from 5." },
+	{ key = "ExtraCatSlots", name = "Extra Cat Slots", robux = 149, description = "Two more cats on your team: 7 instead of 5." },
 	{ key = "MuseumExpansion", name = "Museum Expansion", robux = 249, description = "Extra display cases in your museum." },
 	{ key = "DoubleLuck", name = "Double Luck", robux = 399, description = "Better odds for rare cats, butterflies and hybrids." },
 	{ key = "VIPBundle", name = "VIP Bundle", robux = 699, description = "Every pass in one bundle." },

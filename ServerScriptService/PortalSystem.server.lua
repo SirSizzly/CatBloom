@@ -90,6 +90,16 @@ local function enterMuseum(player, ownerUserId, returnPoint)
 	end
 	player:SetAttribute("ViewingMuseumOf", ownerUserId)
 
+	-- A stroll through your own museum counts toward museum quests and the tutorial
+	if ownerUserId == player.UserId and not alreadyInside then
+		if _G.QuestProgress then
+			_G.QuestProgress(player, "DonateToMuseum", 1, {})
+		end
+		if _G.TutorialAction then
+			_G.TutorialAction(player, "visited_museum")
+		end
+	end
+
 	-- Visiting someone else counts toward visit quests and achievements
 	if ownerUserId ~= player.UserId then
 		if _G.QuestProgress then

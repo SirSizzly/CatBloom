@@ -427,6 +427,10 @@ function PlayerDataAPI.AddDiscovery(player, category, speciesId)
 	end
 	if not table.find(data.collection[key], speciesId) then
 		table.insert(data.collection[key], speciesId)
+		-- A newly discovered species goes straight on display in the museum
+		if _G.MuseumAutoPlace then
+			task.defer(_G.MuseumAutoPlace, player, category, speciesId)
+		end
 		return true  -- New discovery
 	end
 	return false  -- Already discovered

@@ -849,6 +849,7 @@ local moreItems = {
 	{ text = "🏆  Leaderboard", dock = "Leaderboard" },
 	{ text = "⭐  Achievements", dock = "Achievements" },
 	{ text = "🏛  Visit museums", dock = "VisitMuseums" },
+	{ text = "🐱  My cats", dock = "Cats" },
 	{ text = "🪑  Decorate", dock = "Decorate" },
 	{ text = "🎁  Codes", dock = "Codes" },
 	{ text = "👥  Friends", global = "ToggleFriendActivity" },

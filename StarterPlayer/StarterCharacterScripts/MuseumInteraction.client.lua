@@ -141,7 +141,7 @@ local curatorGreetings = {
 	"I do love a good flower. Each one is a small miracle.",
 	"The cats in the lounge seem to enjoy the visitors as much as we do.",
 	"Did you know some flowers only bloom under moonlight? Remarkable.",
-	"Every donation brings this museum one step closer to completion.",
+	"Every discovery brings this museum one step closer to completion.",
 	"I spend hours just watching the butterflies. They never get old.",
 	"Your garden must be wonderful. The specimens you bring are beautiful.",
 	"Take your time looking around. There is no rush in a museum.",
