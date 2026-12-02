@@ -132,7 +132,7 @@ end
 restyle("Floor", C.floorWood, Enum.Material.WoodPlanks)
 restyle("WingFloor", C.floorWood, Enum.Material.WoodPlanks, { Transparency = 1 })
 for _, wallName in ipairs({ "WallNorth", "WallSouth", "WallWest", "WallEast" }) do
-	restyle(wallName, C.wall, Enum.Material.Concrete)
+	restyle(wallName, C.wall, Enum.Material.Plaster)
 end
 restyle("Ceiling", Color3.fromRGB(150, 176, 186), Enum.Material.Glass, { Transparency = 0.45, CastShadow = true })
 restyle("CuratorDesk", C.mahogany, Enum.Material.Wood)
@@ -258,7 +258,7 @@ local function galleryWall(x0, z0, x1, z1, archAt)
 			base * CFrame.new((from + to) / 2, (bottom + top) / 2, 0), color, material, solid and SOLID or nil)
 	end
 	local function dressed(from, to)
-		block("Wall", from, to, 0, ih, C.wall, Enum.Material.Concrete, WALL_T, true)
+		block("Wall", from, to, 0, ih, C.wall, Enum.Material.Plaster, WALL_T, true)
 		block("Wainscot", from, to, 0, 6, C.mahogany, Enum.Material.Wood, WALL_T + 0.5)
 		block("Skirting", from, to, 0, 0.9, C.mahoganyDark, Enum.Material.Wood, WALL_T + 0.9)
 		block("ChairRail", from, to, 6, 6.3, C.brass, Enum.Material.Metal, WALL_T + 0.9)
@@ -274,17 +274,17 @@ local function galleryWall(x0, z0, x1, z1, archAt)
 	-- Above the arch: solid wall from the top of the curve to the ceiling
 	local radius = ARCH_W / 2
 	local crown = ARCH_SPRING + radius
-	block("Wall", left, right, crown, ih, C.wall, Enum.Material.Concrete, WALL_T, true)
+	block("Wall", left, right, crown, ih, C.wall, Enum.Material.Plaster, WALL_T, true)
 	block("Crown", left, right, ih - 1.4, ih, C.mahoganyDark, Enum.Material.Wood, WALL_T + 1.4)
 	-- The curve itself, built in thin courses so it reads as a true round arch
-	local courses = 12
+	local courses = 24
 	for course = 1, courses do
 		local y0 = ARCH_SPRING + (course - 1) * radius / courses
 		local y1 = ARCH_SPRING + course * radius / courses
 		local rise = (y0 + y1) / 2 - ARCH_SPRING
 		local halfOpen = math.sqrt(math.max(radius * radius - rise * rise, 0))
-		block("Wall", left, archAt - halfOpen, y0, y1, C.wall, Enum.Material.Concrete, WALL_T, true)
-		block("Wall", archAt + halfOpen, right, y0, y1, C.wall, Enum.Material.Concrete, WALL_T, true)
+		block("Wall", left, archAt - halfOpen, y0, y1, C.wall, Enum.Material.Plaster, WALL_T, true)
+		block("Wall", archAt + halfOpen, right, y0, y1, C.wall, Enum.Material.Plaster, WALL_T, true)
 	end
 	-- Mahogany jambs, a brass impost at the spring line and a ring of stone
 	for _, edge in ipairs({ left, right }) do
@@ -525,7 +525,7 @@ for _, wing in ipairs(wingLayout) do
 			end
 		end
 		local size = piece:GetExtentsSize()
-		piece:ScaleTo(piece:GetScale() * math.min(7 / math.max(size.Y, 0.01), 4.6 / math.max(size.X, size.Z, 0.01)))
+		piece:ScaleTo(piece:GetScale() * math.min(8 / math.max(size.Y, 0.01), 5 / math.max(size.X, size.Z, 0.01)))
 		piece:PivotTo(centre)
 		local boxCFrame, boxSize = piece:GetBoundingBox()
 		piece:PivotTo(piece:GetPivot() + ((centre * CFrame.new(0, 1.9 + boxSize.Y / 2, 0)).Position - boxCFrame.Position))
