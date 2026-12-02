@@ -74,6 +74,7 @@ local function unlockAchievement(player, achievement)
 	if reward.petals and reward.petals > 0 then _G.PlayerData.AddCurrency(player, "petals", reward.petals) end
 	if reward.dewdrops and reward.dewdrops > 0 then _G.PlayerData.AddCurrency(player, "dewdrops", reward.dewdrops) end
 	if reward.cosmetic then _G.PlayerData.AddItem(player, "cosmetics", reward.cosmetic) end
+	if reward.title and _G.GrantTitle then _G.GrantTitle(player, reward.title, "achievement:" .. achievement.id) end
 
 	-- Every achievement is also a trophy for the player's home
 	if _G.Notify then

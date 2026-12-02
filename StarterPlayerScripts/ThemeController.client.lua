@@ -37,7 +37,7 @@ local SKIP_PANEL = {
 	DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true,
 	GiftCard = true, MerchantCard = true, WelcomeCard = true,
 	CatchRing = true, CatchBand = true, CatchCard = true, CatchShade = true,
-	WearCard = true,
+	WearCard = true, TitlesCard = true, GoalPill = true,
 }
 
 local BOLD_FONTS = {

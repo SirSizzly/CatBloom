@@ -214,6 +214,12 @@ local function checkMilestones(player, data, wingId)
 				end
 				if rewardData.cosmetic and _G.PlayerData then
 					_G.PlayerData.AddItem(player, "cosmetics", rewardData.cosmetic)
+					if _G.CompanionWearGranted then
+						_G.CompanionWearGranted(player, rewardData.cosmetic)
+					end
+				end
+				if rewardData.title and _G.GrantTitle then
+					_G.GrantTitle(player, rewardData.title, "museum:" .. wingId)
 				end
 			end
 

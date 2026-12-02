@@ -33,6 +33,8 @@ local BLUE = Color3.fromRGB(150, 196, 232)
 local ICONS = {
 	RedCollar = "🔔", SkyBandana = "🧣", LeafGarland = "🌿", PearlCollar = "📿",
 	PinkBow = "🎀", SunHat = "👒", Beanie = "🧶", FlowerCrown = "🌸", TinyCrown = "👑",
+	BotanistApron = "🧑‍🌾", BotanicalLens = "🧐", PawBandana = "🐾", CatEarHeadband = "🐱",
+	ButterflyHairpin = "🦋", ButterflyWings = "🦋",
 }
 
 local gui = Instance.new("ScreenGui")
@@ -46,7 +48,7 @@ local card = Instance.new("Frame")
 card.Name = "WearCard"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.new(0.5, 0, 0.5, -10)
-card.Size = UDim2.fromOffset(440, 300)
+card.Size = UDim2.fromOffset(440, 340)
 card.BackgroundColor3 = CREAM
 card.Parent = gui
 local corner = Instance.new("UICorner")
@@ -59,7 +61,7 @@ stroke.Parent = card
 
 local title = Instance.new("TextLabel")
 title.Position = UDim2.fromOffset(16, 10)
-title.Size = UDim2.new(1, -200, 0, 26)
+title.Size = UDim2.new(1, -280, 0, 26)
 title.BackgroundTransparency = 1
 title.Font = Enum.Font.FredokaOne
 title.TextSize = 20
@@ -99,18 +101,6 @@ local closeCorner = Instance.new("UICorner")
 closeCorner.CornerRadius = UDim.new(1, 0)
 closeCorner.Parent = close
 
-local hint = Instance.new("TextLabel")
-hint.Name = "Hint"
-hint.Position = UDim2.fromOffset(16, 36)
-hint.Size = UDim2.new(1, -32, 0, 16)
-hint.BackgroundTransparency = 1
-hint.Font = Enum.Font.Gotham
-hint.TextSize = 12
-hint.TextColor3 = SOFT_TEXT
-hint.TextXAlignment = Enum.TextXAlignment.Left
-hint.TextTruncate = Enum.TextTruncate.AtEnd
-hint.Text = "Tap to wear. Tap something new twice to buy it."
-hint.Parent = card
 
 local function makeRow(label, y)
 	local heading = Instance.new("TextLabel")
@@ -126,7 +116,7 @@ local function makeRow(label, y)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = label .. "Row"
 	scroll.Position = UDim2.fromOffset(12, y + 18)
-	scroll.Size = UDim2.new(1, -24, 0, 84)
+	scroll.Size = UDim2.new(1, -24, 0, 74)
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.ScrollBarThickness = 3
@@ -145,17 +135,21 @@ local function makeRow(label, y)
 	return scroll
 end
 
-local headRow = makeRow("Head", 56)
-local neckRow = makeRow("Neck", 162)
+-- Three rows of tiles. Head and Neck are the shop; Back holds only museum
+-- rewards, so it stays out of the way until something is earned.
+local headRow = makeRow("Head", 52)
+local neckRow = makeRow("Neck", 146)
+local backRow = makeRow("Back", 240)
+local ROWS = { head = headRow, neck = neckRow, back = backRow }
 
 local changeCat = Instance.new("TextButton")
 changeCat.Name = "ChangeCat"
-changeCat.AnchorPoint = Vector2.new(1, 1)
-changeCat.Position = UDim2.new(1, -12, 1, -10)
-changeCat.Size = UDim2.fromOffset(120, 30)
+changeCat.AnchorPoint = Vector2.new(1, 0)
+changeCat.Position = UDim2.new(1, -156, 0, 10)
+changeCat.Size = UDim2.fromOffset(100, 26)
 changeCat.BackgroundColor3 = GREEN
 changeCat.Font = Enum.Font.FredokaOne
-changeCat.TextSize = 14
+changeCat.TextSize = 13
 changeCat.TextColor3 = TEXT
 changeCat.Text = "Change cat"
 changeCat.Parent = card
@@ -165,31 +159,31 @@ ccCorner.Parent = changeCat
 
 local status = Instance.new("TextLabel")
 status.Name = "Status"
-status.AnchorPoint = Vector2.new(0, 1)
-status.Position = UDim2.new(0, 16, 1, -12)
-status.Size = UDim2.new(1, -160, 0, 26)
+status.Position = UDim2.fromOffset(16, 36)
+status.Size = UDim2.new(1, -32, 0, 16)
 status.BackgroundTransparency = 1
-status.Font = Enum.Font.GothamMedium
-status.TextSize = 13
-status.TextColor3 = TEXT
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.TextColor3 = SOFT_TEXT
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextTruncate = Enum.TextTruncate.AtEnd
-status.Text = ""
+status.Text = "Tap to wear. Tap something new twice to buy it."
 status.Parent = card
 
 local state = nil
 local armed = nil   -- item id tapped once, waiting for the buying tap
 local armedToken = 0
 
+local HINT = "Tap to wear. Tap something new twice to buy it."
 local function say(text, color)
-	status.Text = text
-	status.TextColor3 = color or TEXT
+	status.Text = (text == nil or text == "") and HINT or text
+	status.TextColor3 = color or SOFT_TEXT
 end
 
 local function makeTile(item, parent)
 	local tile = Instance.new("TextButton")
 	tile.Name = item.id
-	tile.Size = UDim2.fromOffset(78, 80)
+	tile.Size = UDim2.fromOffset(78, 72)
 	tile.BackgroundColor3 = item.equipped and ROW_ON or ROW
 	tile.AutoButtonColor = false
 	tile.Text = ""
@@ -204,18 +198,18 @@ local function makeTile(item, parent)
 	tStroke.Parent = tile
 
 	local icon = Instance.new("TextLabel")
-	icon.Position = UDim2.fromOffset(0, 4)
-	icon.Size = UDim2.new(1, 0, 0, 30)
+	icon.Position = UDim2.fromOffset(0, 2)
+	icon.Size = UDim2.new(1, 0, 0, 28)
 	icon.BackgroundTransparency = 1
 	icon.Font = Enum.Font.GothamBold
-	icon.TextSize = 24
+	icon.TextSize = 22
 	icon.Text = ICONS[item.id] or "✦"
 	icon.TextTransparency = item.owned and 0 or 0.25
 	icon.Parent = tile
 
 	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromOffset(4, 36)
-	name.Size = UDim2.new(1, -8, 0, 16)
+	name.Position = UDim2.fromOffset(4, 31)
+	name.Size = UDim2.new(1, -8, 0, 15)
 	name.BackgroundTransparency = 1
 	name.Font = Enum.Font.FredokaOne
 	name.TextSize = 11
@@ -226,7 +220,7 @@ local function makeTile(item, parent)
 
 	local foot = Instance.new("TextLabel")
 	foot.Name = "Foot"
-	foot.Position = UDim2.fromOffset(4, 56)
+	foot.Position = UDim2.fromOffset(4, 48)
 	foot.Size = UDim2.new(1, -8, 0, 18)
 	foot.BackgroundTransparency = 1
 	foot.Font = Enum.Font.GothamMedium
@@ -241,6 +235,10 @@ local function makeTile(item, parent)
 	elseif armed == item.id then
 		foot.Text = "Tap to buy"
 		foot.TextColor3 = Color3.fromRGB(190, 140, 40)
+	elseif item.rewardFrom then
+		foot.Text = "🏛 " .. item.rewardFrom
+		foot.TextSize = 9
+		foot.TextColor3 = SOFT_TEXT
 	else
 		foot.Text = "💧 " .. item.dewdrops
 		foot.TextColor3 = (state and state.dewdrops or 0) >= item.dewdrops and TEXT or ROSE
@@ -249,7 +247,7 @@ local function makeTile(item, parent)
 end
 
 local function render()
-	for _, row in ipairs({ headRow, neckRow }) do
+	for _, row in ipairs({ headRow, neckRow, backRow }) do
 		for _, child in ipairs(row:GetChildren()) do
 			if child:IsA("TextButton") then
 				child:Destroy()
@@ -262,7 +260,7 @@ local function render()
 	title.Text = state.companionName and ("Dress up " .. state.companionName) or "Dress up"
 	balance.Text = "💧 " .. tostring(state.dewdrops or 0)
 	for _, item in ipairs(state.items) do
-		local tile = makeTile(item, item.slot == "head" and headRow or neckRow)
+		local tile = makeTile(item, ROWS[item.slot] or neckRow)
 		tile.MouseButton1Click:Connect(function()
 			if item.equipped then
 				local result = EquipWear:InvokeServer(item.slot, nil)
@@ -299,6 +297,8 @@ local function render()
 					say(type(result) == "table" and result.message or "Could not buy that.", ROSE)
 				end
 				render()
+			elseif item.rewardFrom then
+				say(item.name .. " is earned at " .. item.rewardFrom .. ". " .. item.line)
 			else
 				if (state.dewdrops or 0) < item.dewdrops then
 					say("You need " .. item.dewdrops .. " Dewdrops for the " .. item.name .. ".", ROSE)

@@ -961,6 +961,7 @@ local moreItems = {
 	{ text = "📅  Daily gift", dock = "DailyGift" },
 	{ text = "🏆  Leaderboard", dock = "Leaderboard" },
 	{ text = "⭐  Achievements", dock = "Achievements" },
+	{ text = "🏷  Titles", dock = "Titles" },
 	{ text = "🏛  Visit museums", dock = "VisitMuseums" },
 	{ text = "🐱  My cats", dock = "Cats" },
 	{ text = "🪑  Decorate", dock = "Decorate" },

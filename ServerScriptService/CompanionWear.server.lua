@@ -29,7 +29,7 @@ local function wearFor(player)
 	if not data then
 		return nil
 	end
-	data.companionWear = Config.Normalise(data.companionWear)
+	data.companionWear = Config.Normalise(data.companionWear, data.inventory and data.inventory.cosmetics)
 	return data.companionWear, data
 end
 
@@ -113,6 +113,7 @@ local function stateFor(player)
 		table.insert(items, {
 			id = item.id, slot = item.slot, name = item.name, line = item.line,
 			dewdrops = item.dewdrops, tier = item.tier,
+			rewardFrom = item.reward and item.reward.from or nil,
 			owned = wear.owned[item.id] == true,
 			equipped = wear.equipped[item.slot] == item.id,
 		})
@@ -124,6 +125,34 @@ local function stateFor(player)
 		companion = data.companionCat,
 		companionName = data.companionCat and CatDatabase.GetById(data.companionCat) and CatDatabase.GetById(data.companionCat).name or nil,
 	}
+end
+
+-- The museum calls this when a wing milestone hands out a cosmetic, so the
+-- cat can wear it straight away and the player hears where to find it
+_G.CompanionWearGranted = function(player, cosmetic)
+	local wear = wearFor(player)
+	if not wear then
+		return
+	end
+	local id = Config.GRANTS[cosmetic]
+	if not id then
+		for _, item in ipairs(Config.ITEMS) do
+			if item.reward and item.reward.cosmetic == cosmetic then
+				id = item.id
+			end
+		end
+	end
+	local item = id and Config.Get(id)
+	if not item then
+		return
+	end
+	wear.owned[item.id] = true
+	if _G.Notify then
+		_G.Notify(player, {
+			type = "success", title = "New outfit for your cat: " .. item.name,
+			message = "Put it on at the cat bed in your cottage.", priority = "Normal",
+		})
+	end
 end
 
 GetWear.OnServerInvoke = function(player)

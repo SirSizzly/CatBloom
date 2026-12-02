@@ -64,6 +64,9 @@ createRemoteFunction("GetServerBoosts")      -- The same, asked for on joining
 createRemoteFunction("GetCompanionWear")     -- Wardrobe state for the bed card
 createRemoteFunction("BuyCompanionWear")     -- Buy an item for Dewdrops
 createRemoteFunction("EquipCompanionWear")   -- Put an owned item on or take it off
+createRemoteFunction("GetTitles")            -- Earned titles for the picker
+createRemoteFunction("SetTitle")             -- Wear a title over your name
+createRemoteFunction("GetNextGoals")         -- The nearest few things worth doing
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")

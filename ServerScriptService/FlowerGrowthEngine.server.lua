@@ -692,6 +692,9 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		if isNewDiscovery then
 			_G.AchievementCheck.Snapshot(player, "uniqueFlowersDiscovered",
 				_G.PlayerData.GetDiscoveryCount(player, "Flowers"))
+			if _G.HybridHintOnDiscovery then
+				_G.HybridHintOnDiscovery(player, flowerData.id)
+			end
 		end
 		-- Rarity-specific tracking
 		if flowerData.rarity == "Legendary" then

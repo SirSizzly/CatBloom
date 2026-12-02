@@ -10,7 +10,7 @@
 
 local Config = {}
 
-Config.SLOTS = { "head", "neck" }
+Config.SLOTS = { "head", "neck", "back" }
 
 -- `tier` orders the shop rows and sets how proud the cat looks in it.
 Config.ITEMS = {
@@ -34,7 +34,31 @@ Config.ITEMS = {
 		line = "Petals from your own garden, braided together." },
 	{ id = "TinyCrown", slot = "head", name = "Tiny Crown", dewdrops = 60, tier = 3,
 		line = "Gold, three points, zero humility." },
+	-- Museum wing rewards. Not for sale: `reward.cosmetic` is the cosmetic id
+	-- the wing milestone grants, and owning that is owning this.
+	{ id = "BotanistApron", slot = "neck", name = "Botanist Apron", tier = 4,
+		reward = { cosmetic = "BotanistApron", from = "Botanical Hall 25%" },
+		line = "A little green apron with a pocket for seeds." },
+	{ id = "BotanicalLens", slot = "head", name = "Botanical Lens", tier = 4,
+		reward = { cosmetic = "BotanicalLens", from = "Botanical Hall 75%" },
+		line = "A brass monocle for inspecting petals." },
+	{ id = "PawBandana", slot = "neck", name = "Paw Print Bandana", tier = 4,
+		reward = { cosmetic = "CatPawSlippers", from = "Cat Lounge 25%" },
+		line = "Cream cotton, stamped with tiny paws." },
+	{ id = "CatEarHeadband", slot = "head", name = "Cat Ear Headband", tier = 4,
+		reward = { cosmetic = "CatEarHeadband", from = "Cat Lounge 50%" },
+		line = "A second pair of ears. Nobody questions it." },
+	{ id = "ButterflyHairpin", slot = "head", name = "Butterfly Hairpin", tier = 4,
+		reward = { cosmetic = "ButterflyHairpin", from = "Conservatory 50%" },
+		line = "A blue morpho that never flies off." },
+	{ id = "ButterflyWings", slot = "back", name = "Butterfly Wings", tier = 5,
+		reward = { cosmetic = "ButterflyWings", from = "Conservatory 75%" },
+		line = "Two great painted wings. The cat does not fly. Yet." },
 }
+
+-- The wing cosmetic FloralCrown is the shop's Flower Crown; owning the one
+-- is owning the other
+Config.GRANTS = { FloralCrown = "FlowerCrown" }
 
 local byId = {}
 for _, item in ipairs(Config.ITEMS) do
@@ -46,11 +70,32 @@ function Config.Get(id)
 end
 
 -- Validates and normalises a saved wardrobe table, filling what is missing
--- and dropping anything that is not an item any more.
-function Config.Normalise(wear)
+-- and dropping anything that is not an item any more. `cosmetics` is the
+-- player's inventory.cosmetics list; reward items it names count as owned.
+function Config.Normalise(wear, cosmetics)
 	wear = type(wear) == "table" and wear or {}
 	wear.owned = type(wear.owned) == "table" and wear.owned or {}
 	wear.equipped = type(wear.equipped) == "table" and wear.equipped or {}
+	if type(cosmetics) == "table" then
+		local has = {}
+		for _, c in ipairs(cosmetics) do
+			if type(c) == "string" then
+				has[c] = true
+			elseif type(c) == "table" and type(c.id) == "string" then
+				has[c.id] = true
+			end
+		end
+		for _, item in ipairs(Config.ITEMS) do
+			if item.reward and has[item.reward.cosmetic] then
+				wear.owned[item.id] = true
+			end
+		end
+		for cosmetic, id in pairs(Config.GRANTS) do
+			if has[cosmetic] then
+				wear.owned[id] = true
+			end
+		end
+	end
 	for id in pairs(wear.owned) do
 		if not byId[id] then
 			wear.owned[id] = nil
@@ -73,6 +118,9 @@ function Config.CanBuy(wear, id, dewdrops)
 	end
 	if wear.owned[id] then
 		return false, "Already yours."
+	end
+	if item.reward then
+		return false, "Earned at " .. item.reward.from .. ", not sold."
 	end
 	if (dewdrops or 0) < item.dewdrops then
 		return false, "Not enough Dewdrops."
@@ -228,6 +276,83 @@ builders.FlowerCrown = function(parent, frame)
 		part(parent, "Bloom", Enum.PartType.Ball, Vector3.new(0.26, 0.2, 0.26), petals[i], Enum.Material.SmoothPlastic, cf * CFrame.new(offset))
 		part(parent, "Centre", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), Color3.fromRGB(250, 226, 140), Enum.Material.Neon, cf * CFrame.new(offset + Vector3.new(0, 0.1, 0)))
 	end
+end
+
+-- Back items sit on the shoulders, behind the neck
+local function backCF(frame)
+	return CFrame.new(0, frame.top - frame.size.Y * 0.38, frame.size.Z * 0.12)
+end
+
+builders.BotanistApron = function(parent, frame)
+	local cf = neckCF(frame)
+	local r = neckRadius(frame)
+	local green = Color3.fromRGB(150, 196, 140)
+	part(parent, "Strap", Enum.PartType.Cylinder, Vector3.new(0.1, r * 2.1, r * 2.1), green, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
+	local bib = part(parent, "Bib", Enum.PartType.Block, Vector3.new(r * 1.3, r * 1.5, 0.08), green, Enum.Material.Fabric, cf * CFrame.new(0, -r * 0.85, -r * 0.78) * CFrame.Angles(math.rad(12), 0, 0))
+	bib.Name = "Bib"
+	part(parent, "Pocket", Enum.PartType.Block, Vector3.new(r * 0.6, r * 0.45, 0.06), Color3.fromRGB(120, 166, 112), Enum.Material.Fabric, cf * CFrame.new(0, -r * 1.1, -r * 0.84) * CFrame.Angles(math.rad(12), 0, 0))
+	part(parent, "Seed", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), Color3.fromRGB(246, 206, 110), Enum.Material.SmoothPlastic, cf * CFrame.new(r * 0.12, -r * 0.92, -r * 0.9))
+end
+
+builders.BotanicalLens = function(parent, frame)
+	-- Over the right eye, which is on the cat's right, our left when it faces us
+	local cf = CFrame.new(frame.size.X * 0.2, frame.top - frame.size.Y * 0.3, -frame.size.Z * 0.5)
+	local brass = Color3.fromRGB(200, 160, 90)
+	part(parent, "Rim", Enum.PartType.Cylinder, Vector3.new(0.06, 0.42, 0.42), brass, Enum.Material.Metal, cf * CFrame.Angles(0, math.rad(90), 0))
+	local glass = part(parent, "Glass", Enum.PartType.Cylinder, Vector3.new(0.03, 0.34, 0.34), Color3.fromRGB(220, 240, 250), Enum.Material.Glass, cf * CFrame.Angles(0, math.rad(90), 0))
+	glass.Transparency = 0.5
+	part(parent, "Chain", Enum.PartType.Block, Vector3.new(0.04, 0.5, 0.04), brass, Enum.Material.Metal, cf * CFrame.new(0.2, -0.28, 0.05) * CFrame.Angles(0, 0, math.rad(-15)))
+end
+
+builders.PawBandana = function(parent, frame)
+	local cf = neckCF(frame)
+	local r = neckRadius(frame)
+	local cream = Color3.fromRGB(250, 240, 220)
+	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.12, r * 2.1, r * 2.1), cream, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
+	local tri = part(parent, "Tail", Enum.PartType.Block, Vector3.new(r * 1.0, r * 1.0, 0.1), cream, Enum.Material.Fabric, cf * CFrame.new(0, -r * 0.6, -r * 0.7) * CFrame.Angles(math.rad(10), 0, math.rad(45)))
+	tri.Name = "Tail"
+	local brown = Color3.fromRGB(150, 110, 90)
+	part(parent, "Paw", Enum.PartType.Ball, Vector3.new(0.14, 0.14, 0.06), brown, Enum.Material.SmoothPlastic, cf * CFrame.new(0, -r * 0.75, -r * 0.78))
+	for i = -1, 1 do
+		part(parent, "Toe", Enum.PartType.Ball, Vector3.new(0.07, 0.07, 0.05), brown, Enum.Material.SmoothPlastic, cf * CFrame.new(i * 0.07, -r * 0.75 + 0.1, -r * 0.8))
+	end
+end
+
+builders.CatEarHeadband = function(parent, frame)
+	local cf = headCF(frame) * CFrame.new(0, 0.04, 0)
+	local w = math.max(frame.size.X, 0.8)
+	local pink = Color3.fromRGB(246, 170, 190)
+	local dark = Color3.fromRGB(110, 80, 70)
+	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.08, w * 0.95, w * 0.95), dark, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
+	for _, side in ipairs({ -1, 1 }) do
+		part(parent, "Ear", Enum.PartType.Block, Vector3.new(0.28, 0.34, 0.1), dark, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.22, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
+		part(parent, "Inner", Enum.PartType.Block, Vector3.new(0.16, 0.2, 0.11), pink, Enum.Material.SmoothPlastic, cf * CFrame.new(side * w * 0.3, 0.19, 0) * CFrame.Angles(0, 0, math.rad(side * -12)))
+	end
+end
+
+builders.ButterflyHairpin = function(parent, frame)
+	local cf = headCF(frame) * CFrame.new(-frame.size.X * 0.24, 0.06, 0)
+	local blue = Color3.fromRGB(110, 170, 240)
+	part(parent, "Wing", Enum.PartType.Ball, Vector3.new(0.34, 0.08, 0.26), blue, Enum.Material.Neon, cf * CFrame.new(-0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(25)))
+	part(parent, "Wing", Enum.PartType.Ball, Vector3.new(0.34, 0.08, 0.26), blue, Enum.Material.Neon, cf * CFrame.new(0.14, 0.04, 0) * CFrame.Angles(0, 0, math.rad(-25)))
+	part(parent, "Body", Enum.PartType.Ball, Vector3.new(0.08, 0.08, 0.22), Color3.fromRGB(60, 50, 60), Enum.Material.SmoothPlastic, cf)
+end
+
+builders.ButterflyWings = function(parent, frame)
+	local cf = backCF(frame)
+	local s = math.max(frame.size.Y, 1.2)
+	local orange = Color3.fromRGB(246, 160, 90)
+	local dark = Color3.fromRGB(80, 50, 50)
+	for _, side in ipairs({ -1, 1 }) do
+		local upper = part(parent, "Upper", Enum.PartType.Ball, Vector3.new(s * 0.55, s * 0.42, 0.08), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.05) * CFrame.Angles(0, math.rad(side * -25), math.rad(side * 20)))
+		upper.Name = "Upper"
+		part(parent, "Lower", Enum.PartType.Ball, Vector3.new(s * 0.4, s * 0.32, 0.08), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.22, -s * 0.18, 0.05) * CFrame.Angles(0, math.rad(side * -25), math.rad(side * -15)))
+		part(parent, "Spot", Enum.PartType.Ball, Vector3.new(s * 0.14, s * 0.14, 0.09), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.36, s * 0.14, 0.06) * CFrame.Angles(0, math.rad(side * -25), 0))
+	end
+	part(parent, "Spine", Enum.PartType.Ball, Vector3.new(0.14, s * 0.5, 0.14), dark, Enum.Material.SmoothPlastic, cf)
 end
 
 builders.TinyCrown = function(parent, frame)
