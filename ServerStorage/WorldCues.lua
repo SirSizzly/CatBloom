@@ -155,6 +155,7 @@ WorldCues.Cues = {
 	-- A seed going in: a low puff of turned earth at the square. No sound
 	-- here because the planter's own device already plays the dig.
 	seedPlanted = {
+		sound = false,
 		positional = true,
 		layers = {
 			{
@@ -173,6 +174,7 @@ WorldCues.Cues = {
 	-- hear, so a busy garden never turns into a cattery. The passing cat
 	-- keeps its meow.
 	catArrives = {
+		sound = false,
 		positional = true,
 		layers = {
 			{
@@ -415,7 +417,8 @@ function WorldCues.Check()
 	for _, name in ipairs(names) do
 		local cue = WorldCues.Cues[name]
 		local problems = {}
-		if type(cue.sound) ~= "string" or cue.sound == "" then
+		-- `sound = false` is a cue that is meant to be silent; nil is a slip
+		if cue.sound ~= false and (type(cue.sound) ~= "string" or cue.sound == "") then
 			table.insert(problems, "no sound slot")
 		end
 		if type(cue.layers) ~= "table" or #cue.layers == 0 then
