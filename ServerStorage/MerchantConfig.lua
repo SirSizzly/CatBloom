@@ -332,7 +332,11 @@ end
 function MerchantConfig.Headline(now)
 	local visit = MerchantConfig.Visit(now)
 	if not visit.open then
-		return MerchantConfig.Name .. " is on the road"
+		local away = math.max(0, visit.opensAt - (now or os.time()))
+		if away < 3600 then
+			return "Back within the hour"
+		end
+		return "On the road, back in " .. math.floor(away / 3600) .. " hours"
 	end
 	local hoursLeft = math.max(1, math.floor((visit.closesAt - (now or os.time())) / SECONDS_PER_HOUR))
 	if hoursLeft == 1 then
@@ -360,7 +364,15 @@ function MerchantConfig.Offer(data, slot, now)
 	end
 	local visit = MerchantConfig.Visit(now)
 	if not visit.open then
-		return nil, MerchantConfig.Name .. " has left for today."
+		-- There is a second round later in the day, so "gone for today" would
+		-- be a lie half of the time. Say when he is back instead.
+		local away = math.max(0, visit.opensAt - now)
+		if away < 3600 then
+			return nil, MerchantConfig.Name .. " is back within the hour."
+		end
+		local hours = math.floor(away / 3600)
+		return nil, MerchantConfig.Name .. " is on the road. Back in "
+			.. hours .. (hours == 1 and " hour." or " hours.")
 	end
 	local offers = MerchantConfig.Stock(visit.day)
 	local offer = offers[slot]
