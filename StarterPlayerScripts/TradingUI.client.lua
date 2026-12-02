@@ -1,5 +1,5 @@
 -- TradingUI.client.lua (StarterPlayerScripts)
--- Trading interface for Wildbloom: request, accept, item selection, confirmation
+-- Trading interface for CatBloom: request, accept, item selection, confirmation
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

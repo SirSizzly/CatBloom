@@ -1,5 +1,5 @@
 -- TutorialSystem.server.lua (ServerScriptService)
--- New player onboarding for Wildbloom. Integrated with PlayerDataManager.
+-- New player onboarding for CatBloom. Integrated with PlayerDataManager.
 -- Exposes _G.TutorialAction(player, actionType) for other systems.
 
 local Players = game:GetService("Players")

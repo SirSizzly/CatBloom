@@ -1,5 +1,5 @@
 -- SharedTypes.lua (ModuleScript in ReplicatedStorage)
--- Type definitions and constants shared between server and client for Wildbloom
+-- Type definitions and constants shared between server and client for CatBloom
 
 local SharedTypes = {}
 

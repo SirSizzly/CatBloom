@@ -1,5 +1,5 @@
 -- PrivateServerManager.server.lua (ServerScriptService)
--- Private server detection and perks for Wildbloom
+-- Private server detection and perks for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

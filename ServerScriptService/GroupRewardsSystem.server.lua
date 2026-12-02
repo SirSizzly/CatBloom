@@ -1,5 +1,5 @@
 -- GroupRewardsSystem.server.lua (ServerScriptService)
--- Roblox Group membership benefits for Wildbloom
+-- Roblox Group membership benefits for CatBloom
 
 local Players = game:GetService("Players")
 local GroupService = game:GetService("GroupService")

@@ -1,5 +1,5 @@
 -- GiftingSystem.server.lua (ServerScriptService)
--- Send flowers, seeds, or decorations to friends (online or offline) in Wildbloom
+-- Send flowers, seeds, or decorations to friends (online or offline) in CatBloom
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")

@@ -1,5 +1,5 @@
 -- AnalyticsSystem.server.lua (ServerScriptService)
--- Custom analytics logging for Wildbloom
+-- Custom analytics logging for CatBloom
 -- Tracks game events, session data, and periodic summary stats
 
 local Players = game:GetService("Players")
@@ -312,4 +312,4 @@ game:BindToClose(function()
 	pcall(saveSummary)
 end)
 
-print("[Wildbloom] AnalyticsSystem initialized")
+print("[CatBloom] AnalyticsSystem initialized")

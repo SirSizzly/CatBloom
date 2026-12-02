@@ -1,5 +1,5 @@
 -- FriendActivityUI.client.lua (StarterPlayerScripts)
--- Friend activity feed display for Wildbloom
+-- Friend activity feed display for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

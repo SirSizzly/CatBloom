@@ -1,5 +1,5 @@
 -- AchievementUI.client.lua (StarterPlayerScripts)
--- Achievement viewer and unlock popup for Wildbloom
+-- Achievement viewer and unlock popup for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -1,5 +1,5 @@
 -- PerformanceUI.client.lua (StarterPlayerScripts)
--- Client-side performance optimization for Wildbloom
+-- Client-side performance optimization for CatBloom
 -- LOD, render scaling, particle budget, auto-quality detection
 
 local Players = game:GetService("Players")

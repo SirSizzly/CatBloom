@@ -1,5 +1,5 @@
 -- DailyQuestUI.client.lua (StarterPlayerScripts)
--- Displays daily quests, weekly challenge, and streak info for Wildbloom
+-- Displays daily quests, weekly challenge, and streak info for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

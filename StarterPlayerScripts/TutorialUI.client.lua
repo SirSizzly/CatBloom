@@ -1,5 +1,5 @@
 -- TutorialUI.client.lua (StarterPlayerScripts)
--- Tutorial overlay with spotlight, Curator dialogue, and progress dots for Wildbloom
+-- Tutorial overlay with spotlight, Curator dialogue, and progress dots for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -4,7 +4,7 @@
 -- differ from the real ones. Do not write client code against it.
 
 -- RemoteSetup.lua (ModuleScript in ReplicatedStorage)
--- Creates all RemoteEvents and RemoteFunctions used by Wildbloom
+-- Creates all RemoteEvents and RemoteFunctions used by CatBloom
 -- Call RemoteSetup.Init() from GameInit.server.lua on the server
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

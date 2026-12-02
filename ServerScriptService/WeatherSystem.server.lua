@@ -1,5 +1,5 @@
 -- WeatherSystem.server.lua (ServerScriptService)
--- Day/night cycle, weather, and seasons for Wildbloom.
+-- Day/night cycle, weather, and seasons for CatBloom.
 -- Other scripts query _G.GetWeather(), _G.GetTimeOfDay(), _G.GetSeason().
 
 local Players = game:GetService("Players")

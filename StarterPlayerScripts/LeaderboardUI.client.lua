@@ -365,4 +365,4 @@ dockEvent.Event:Connect(function()
 	end
 end)
 
-print("[Wildbloom] LeaderboardUI initialized")
+print("[CatBloom] LeaderboardUI initialized")

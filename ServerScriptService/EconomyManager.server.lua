@@ -1,5 +1,5 @@
 -- EconomyManager.server.lua (ServerScriptService)
--- Tracks currency flow, prevents inflation, provides dynamic pricing for Wildbloom
+-- Tracks currency flow, prevents inflation, provides dynamic pricing for CatBloom
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")

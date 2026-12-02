@@ -1,5 +1,5 @@
 -- SeasonalEventManager.server.lua (ServerScriptService)
--- Reusable seasonal event framework for Wildbloom
+-- Reusable seasonal event framework for CatBloom
 -- Manages timed events with exclusive items, bonuses, and quest chains
 
 local Players = game:GetService("Players")

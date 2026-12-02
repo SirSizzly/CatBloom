@@ -450,7 +450,7 @@ end)
 
 local BONUS_CAPS = {
 	growthSpeed = 0.6, luck = 0.6, sellBonus = 1,
-	harvestBonus = 0.5, seedBonus = 0.5, friendshipSpeed = 0.5, gardenExp = 0.5,
+	harvestBonus = 0.35, seedBonus = 0.35, friendshipSpeed = 0.5, gardenExp = 0.5,
 }
 -- Database names that differ from the totals they feed
 local BONUS_ALIASES = { rebirthXp = "gardenExp" }

@@ -1,5 +1,5 @@
 -- CodesSystem.server.lua (ServerScriptService)
--- Promo code redemption system for Wildbloom
+-- Promo code redemption system for CatBloom
 -- Validates codes, tracks redemptions, grants rewards
 
 local Players = game:GetService("Players")

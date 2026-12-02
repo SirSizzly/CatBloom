@@ -1,5 +1,5 @@
 -- AchievementDatabase.lua (ModuleScript in ServerStorage)
--- All achievements for Wildbloom, organized by category
+-- All achievements for CatBloom, organized by category
 
 local AchievementDatabase = {}
 

@@ -1,5 +1,5 @@
 -- DecorationDatabase.lua (ModuleScript in ServerStorage)
--- All garden decorations for Wildbloom: 48 items across 9 categories
+-- All garden decorations for CatBloom: 48 items across 9 categories
 
 local DecorationDatabase = {}
 

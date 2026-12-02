@@ -1,5 +1,5 @@
 -- LocalizationManager.lua (ModuleScript in ReplicatedStorage)
--- Multi-language string table system for Wildbloom
+-- Multi-language string table system for CatBloom
 -- Usage: LocalizationManager.Get("ui", "inventory_title") or _G.Localize("ui", "inventory_title")
 
 local LocalizationService = game:GetService("LocalizationService")
@@ -270,7 +270,7 @@ local StringTables = {
 	-- ===== TUTORIAL DIALOGUE =====
 	tutorial = {
 		en = {
-			step_1 = "Welcome to Wildbloom! I am the Curator, and I will be your guide. This garden is yours to tend and grow.",
+			step_1 = "Welcome to CatBloom! I am the Curator, and I will be your guide. This garden is yours to tend and grow.",
 			step_2 = "Let us start by walking over to your garden plot. See that patch of soil over there?",
 			step_3 = "Wonderful! Here is a free Petalune seed to get you started. Tap the soil to plant it.",
 			step_4 = "Now give it some water. Tap the watering can icon or walk close and use the prompt.",
@@ -287,7 +287,7 @@ local StringTables = {
 			complete_message = "Here are some starter supplies to get you going.",
 		},
 		es = {
-			step_1 = "[TODO] Bienvenido a Wildbloom! Soy el Curador y sere tu guia.",
+			step_1 = "[TODO] Bienvenido a CatBloom! Soy el Curador y sere tu guia.",
 			skip_button = "[TODO] Saltar Tutorial",
 		},
 	},
@@ -442,7 +442,7 @@ local StringTables = {
 			show_fps = "Show FPS",
 			promo_codes = "Promo Codes",
 			credits = "Credits",
-			game_info = "Wildbloom is a cozy garden collector game.\nGrow flowers, attract cats and butterflies,\ncurate your museum, and trade with friends!",
+			game_info = "CatBloom is a cozy garden collector game.\nGrow flowers, attract cats and butterflies,\ncurate your museum, and trade with friends!",
 		},
 	},
 

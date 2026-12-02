@@ -1,5 +1,5 @@
 -- MuseumConfig.lua (ModuleScript in ServerStorage)
--- Museum layout, display slots, milestones, and curator dialogue for Wildbloom
+-- Museum layout, display slots, milestones, and curator dialogue for CatBloom
 
 local MuseumConfig = {}
 

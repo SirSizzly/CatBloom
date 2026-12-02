@@ -1,5 +1,5 @@
 -- RebirthSystem.server.lua (ServerScriptService)
--- Prestige/rebirth mechanic for Wildbloom. Integrated with PlayerDataManager.
+-- Prestige/rebirth mechanic for CatBloom. Integrated with PlayerDataManager.
 -- Exposes _G.GetRebirthMultipliers(player) for other systems.
 
 local Players = game:GetService("Players")

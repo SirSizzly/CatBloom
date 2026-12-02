@@ -1,5 +1,5 @@
 -- ButterflyCatchUI.client.lua (StarterPlayerScripts)
--- Butterfly catching minigame for Wildbloom
+-- Butterfly catching minigame for CatBloom
 -- Shows indicator, timed catch window, and rarity reveal
 
 local Players = game:GetService("Players")

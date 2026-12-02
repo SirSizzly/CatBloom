@@ -1,12 +1,12 @@
 -- GameInit.server.lua (ServerScriptService)
--- Master initialization script for Wildbloom.
+-- Master initialization script for CatBloom.
 -- Sets up all RemoteEvents, then lets each system script self-initialize
 -- via their own PlayerAdded connections. This script only creates the
 -- shared communication layer (Remotes folder) and prints boot status.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-print("=== Wildbloom Game Initializing ===")
+print("=== CatBloom Game Initializing ===")
 
 ------------------------------------------------------------------------
 -- Step 1: Create the Remotes folder and all RemoteEvents/Functions
@@ -164,8 +164,8 @@ task.spawn(function()
 	end
 
 	if allReady then
-		print("=== Wildbloom: All systems online ===")
+		print("=== CatBloom: All systems online ===")
 	else
-		warn("=== Wildbloom: Some systems did not register in time ===")
+		warn("=== CatBloom: Some systems did not register in time ===")
 	end
 end)

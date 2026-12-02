@@ -1,5 +1,5 @@
 -- DecorationUI.client.lua (StarterPlayerScripts)
--- Decoration placement interface for Wildbloom
+-- Decoration placement interface for CatBloom
 -- Inventory panel, grid placement mode, rotation, mobile drag support
 
 local Players = game:GetService("Players")

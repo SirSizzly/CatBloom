@@ -1,5 +1,5 @@
 -- GardenDecorationSystem.server.lua (ServerScriptService)
--- Grid-based decoration placement for Wildbloom. Integrated with PlayerDataManager.
+-- Grid-based decoration placement for CatBloom. Integrated with PlayerDataManager.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

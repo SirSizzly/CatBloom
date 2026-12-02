@@ -1,5 +1,5 @@
 -- SeasonalEventUI.client.lua (StarterPlayerScripts)
--- Seasonal event interface for Wildbloom
+-- Seasonal event interface for CatBloom
 -- Event banner, exclusive shop, event quests, gallery highlights
 
 local Players = game:GetService("Players")

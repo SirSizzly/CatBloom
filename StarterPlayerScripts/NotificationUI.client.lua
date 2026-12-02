@@ -283,4 +283,4 @@ NotifyRemote.OnClientEvent:Connect(function(payload)
 	showNotification(payload)
 end)
 
-print("[Wildbloom] NotificationUI initialized")
+print("[CatBloom] NotificationUI initialized")

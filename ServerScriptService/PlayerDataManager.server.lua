@@ -1,5 +1,5 @@
 -- PlayerDataManager.server.lua (ServerScriptService)
--- Central data system for Wildbloom. All other scripts read and write through this.
+-- Central data system for CatBloom. All other scripts read and write through this.
 -- Handles: loading, saving, offline progress, session locking, currency, inventory.
 
 local Players = game:GetService("Players")

@@ -1,5 +1,5 @@
 -- FriendActivitySystem.server.lua (ServerScriptService)
--- Tracks and broadcasts notable friend activities across servers in Wildbloom
+-- Tracks and broadcasts notable friend activities across servers in CatBloom
 
 local Players = game:GetService("Players")
 local MessagingService = game:GetService("MessagingService")

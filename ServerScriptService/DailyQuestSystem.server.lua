@@ -1,5 +1,5 @@
 -- DailyQuestSystem.server.lua (ServerScriptService)
--- Daily quests, weekly challenges, and streak tracking for Wildbloom.
+-- Daily quests, weekly challenges, and streak tracking for CatBloom.
 -- Integrated with PlayerDataManager via _G.PlayerData.
 -- Other systems call _G.QuestProgress(player, actionType, amount, params) to report actions.
 

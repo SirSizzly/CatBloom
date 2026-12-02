@@ -1,5 +1,5 @@
 -- NotificationSystem.server.lua (ServerScriptService)
--- Central notification manager for Wildbloom
+-- Central notification manager for CatBloom
 -- Handles in-game notifications, queuing, cooldowns, and cross-server messaging
 
 local Players = game:GetService("Players")
@@ -249,4 +249,4 @@ Players.PlayerRemoving:Connect(function(player)
 	playerCooldowns[player.UserId] = nil
 end)
 
-print("[Wildbloom] NotificationSystem initialized")
+print("[CatBloom] NotificationSystem initialized")

@@ -1,5 +1,5 @@
 -- CodesUI.client.lua (StarterPlayerScripts)
--- Code redemption interface for Wildbloom
+-- Code redemption interface for CatBloom
 -- Simple text input, redeem button, result display
 
 local Players = game:GetService("Players")
@@ -284,4 +284,4 @@ dockEvent.Event:Connect(function()
 	end
 end)
 
-print("[Wildbloom] CodesUI initialized")
+print("[CatBloom] CodesUI initialized")

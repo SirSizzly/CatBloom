@@ -1,5 +1,5 @@
 -- QuestDatabase.lua (ModuleScript in ServerStorage)
--- All quest templates for daily and weekly quests in Wildbloom
+-- All quest templates for daily and weekly quests in CatBloom
 
 local QuestDatabase = {}
 

@@ -1,5 +1,5 @@
 -- GiftingUI.client.lua (StarterPlayerScripts)
--- Gift sending and receiving interface for Wildbloom
+-- Gift sending and receiving interface for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

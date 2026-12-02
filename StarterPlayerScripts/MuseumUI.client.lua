@@ -1,5 +1,5 @@
 -- MuseumUI.client.lua (StarterPlayerScripts)
--- Museum interface with wing navigation, donation flow, and visitor mode for Wildbloom
+-- Museum interface with wing navigation, donation flow, and visitor mode for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

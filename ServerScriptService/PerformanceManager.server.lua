@@ -1,5 +1,5 @@
 -- PerformanceManager.server.lua (ServerScriptService)
--- Server-side performance optimization for Wildbloom
+-- Server-side performance optimization for CatBloom
 -- Object pooling, DataStore budgeting, heartbeat monitoring, player count scaling
 
 local Players = game:GetService("Players")

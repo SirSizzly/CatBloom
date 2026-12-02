@@ -1,5 +1,5 @@
 -- MuseumSystem.server.lua (ServerScriptService)
--- Animal Crossing style personal museum for Wildbloom.
+-- Animal Crossing style personal museum for CatBloom.
 -- Players donate flowers, cats, and butterflies to fill themed wings.
 -- Other players can visit. Curator NPC reacts to donations.
 -- Integrates with: Quests, Achievements, Collection, Tutorial.

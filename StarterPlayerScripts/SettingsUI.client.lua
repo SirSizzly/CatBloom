@@ -1,5 +1,5 @@
 -- SettingsUI.client.lua (StarterPlayerScripts)
--- Player settings panel for Wildbloom
+-- Player settings panel for CatBloom
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -529,7 +529,7 @@ local function buildSettingsUI()
 		local creditsTitle = Instance.new("TextLabel")
 		creditsTitle.Size = UDim2.new(1, 0, 0, 30)
 		creditsTitle.BackgroundTransparency = 1
-		creditsTitle.Text = "Wildbloom"
+		creditsTitle.Text = "CatBloom"
 		creditsTitle.TextColor3 = COLORS.accentDark
 		creditsTitle.TextSize = 18
 		creditsTitle.Font = Enum.Font.GothamBold

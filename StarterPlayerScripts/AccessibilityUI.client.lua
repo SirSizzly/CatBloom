@@ -1,5 +1,5 @@
 -- AccessibilityUI.client.lua (StarterPlayerScripts)
--- Accessibility settings panel for Wildbloom
+-- Accessibility settings panel for CatBloom
 -- Colorblind modes, reduced motion, large text, high contrast
 
 local Players = game:GetService("Players")

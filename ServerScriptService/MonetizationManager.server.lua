@@ -1,5 +1,5 @@
 -- MonetizationManager.server.lua (ServerScriptService)
--- Game pass and developer product handling for Wildbloom.
+-- Game pass and developer product handling for CatBloom.
 -- Non-pushy: cosmetics and convenience only, never pay-to-win.
 
 local Players = game:GetService("Players")

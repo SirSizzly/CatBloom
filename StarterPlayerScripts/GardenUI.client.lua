@@ -1,5 +1,5 @@
 -- GardenUI.client.lua (StarterPlayerScripts)
--- Main HUD, inventory, and collection book viewer for Wildbloom
+-- Main HUD, inventory, and collection book viewer for CatBloom
 -- Mobile-first design with large touch targets
 
 local Players = game:GetService("Players")

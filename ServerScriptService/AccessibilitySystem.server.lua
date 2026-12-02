@@ -1,5 +1,5 @@
 -- AccessibilitySystem.server.lua (ServerScriptService)
--- Manages player accessibility settings for Wildbloom
+-- Manages player accessibility settings for CatBloom
 -- Colorblind modes, reduced motion, large text, high contrast
 
 local Players = game:GetService("Players")

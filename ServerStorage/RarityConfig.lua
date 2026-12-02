@@ -1,5 +1,5 @@
 -- RarityConfig.lua (ModuleScript in ServerStorage)
--- Rarity tier definitions for all collectibles in Wildbloom
+-- Rarity tier definitions for all collectibles in CatBloom
 
 local RarityConfig = {}
 

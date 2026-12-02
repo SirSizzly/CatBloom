@@ -371,4 +371,4 @@ for key, config in pairs(CATEGORIES) do
 	_G.LeaderboardCategories[key] = config.name
 end
 
-print("[Wildbloom] LeaderboardSystem initialized")
+print("[CatBloom] LeaderboardSystem initialized")
