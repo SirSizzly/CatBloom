@@ -349,15 +349,21 @@ builders.ButterflyWings = function(parent, frame)
 	local dark = Color3.fromRGB(80, 50, 50)
 	local flat = CFrame.Angles(0, math.rad(90), 0)   -- cylinder axis along the back-to-front line
 	for _, side in ipairs({ -1, 1 }) do
-		local upper = part(parent, "Upper", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.42, s * 0.55), orange, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.05) * CFrame.Angles(0, 0, math.rad(side * 20)) * flat)
+		local tilt = CFrame.Angles(0, 0, math.rad(side * 20))
+		-- Dark rim sits a hair closer to the body, so the orange is what shows
+		part(parent, "Rim", Enum.PartType.Cylinder, Vector3.new(0.07, s * 0.48, s * 0.48), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.26, s * 0.1, -0.03) * tilt * flat)
+		local upper = part(parent, "Upper", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.42, s * 0.42), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.26, s * 0.1, 0.02) * tilt * flat)
 		upper.Name = "Upper"
-		part(parent, "Lower", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.32, s * 0.4), orange, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.22, -s * 0.18, 0.05) * CFrame.Angles(0, 0, math.rad(side * -15)) * flat)
-		part(parent, "Spot", Enum.PartType.Cylinder, Vector3.new(0.09, s * 0.14, s * 0.14), dark, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.36, s * 0.14, 0.06) * flat)
-		part(parent, "Edge", Enum.PartType.Cylinder, Vector3.new(0.07, s * 0.46, s * 0.6), dark, Enum.Material.SmoothPlastic,
-			cf * CFrame.new(side * s * 0.3, s * 0.12, 0.1) * CFrame.Angles(0, 0, math.rad(side * 20)) * flat)
+		part(parent, "Rim", Enum.PartType.Cylinder, Vector3.new(0.07, s * 0.34, s * 0.34), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.2, -s * 0.16, -0.03) * flat)
+		part(parent, "Lower", Enum.PartType.Cylinder, Vector3.new(0.08, s * 0.3, s * 0.3), orange, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.2, -s * 0.16, 0.02) * flat)
+		part(parent, "Spot", Enum.PartType.Cylinder, Vector3.new(0.09, s * 0.1, s * 0.1), dark, Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.33, s * 0.14, 0.07) * flat)
+		part(parent, "Spot", Enum.PartType.Cylinder, Vector3.new(0.09, s * 0.06, s * 0.06), Color3.fromRGB(250, 240, 220), Enum.Material.SmoothPlastic,
+			cf * CFrame.new(side * s * 0.33, s * 0.14, 0.12) * flat)
 	end
 	part(parent, "Spine", Enum.PartType.Cylinder, Vector3.new(s * 0.5, 0.14, 0.14), dark, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
 end
