@@ -149,6 +149,38 @@ WorldCues.Cues = {
 			},
 		},
 	},
+	-- The garden's own actions. Harvest bursts petals in the flower's colour
+	-- with a bit of soil, watering throws a few drops. Both go to the player
+	-- alone and are positional, since they stand on the square.
+	flowerHarvested = {
+		sound = "harvest",
+		positional = true,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 214, 230),
+				size = { 0.55, 0.05 }, lifetime = { 0.6, 1.1 }, speed = { 5, 10 },
+				spread = 100, acceleration = Vector3.new(0, -16, 0), count = 20,
+				tint = true,
+			},
+			{
+				texture = SMOKE, color = Color3.fromRGB(120, 90, 62),
+				size = { 0.5, 1.1 }, lifetime = { 0.4, 0.7 }, speed = { 1, 2.5 },
+				spread = 180, acceleration = Vector3.new(0, 1, 0), count = 5,
+			},
+		},
+	},
+	plotWatered = {
+		sound = "water",
+		positional = true,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(170, 214, 255),
+				size = { 0.3, 0.05 }, lifetime = { 0.4, 0.8 }, speed = { 3, 6 },
+				spread = 60, acceleration = Vector3.new(0, -22, 0), count = 14,
+				lightEmission = 0.4,
+			},
+		},
+	},
 	butterflyMiss = {
 		sound = "whiff",
 		positional = false,

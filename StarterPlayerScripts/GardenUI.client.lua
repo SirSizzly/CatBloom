@@ -1071,12 +1071,81 @@ collClose.MouseButton1Click:Connect(function()
 end)
 
 -- ===== CURRENCY UPDATES =====
+
+-- A number that pops. Petals earned count up over half a second while the
+-- label swells and settles, and a "+N" floats off the pill, so a harvest is
+-- felt at the top of the screen as well as in the garden. A number going down
+-- (a purchase) changes quietly, because spending is not the moment to cheer.
+local shownPetals = nil
+local countToken = 0
+local function popLabel(label, size)
+	TweenService:Create(label, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextSize = size * 1.45 }):Play()
+	task.delay(0.1, function()
+		TweenService:Create(label, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = size }):Play()
+	end)
+end
+local function floatGain(frame, amount, color)
+	local float = Instance.new("TextLabel")
+	float.Name = "Gain"
+	float.AnchorPoint = Vector2.new(0.5, 1)
+	float.Position = UDim2.new(0.5, 0, 0, -2)
+	float.Size = UDim2.fromOffset(90, 22)
+	float.BackgroundTransparency = 1
+	float.Font = Enum.Font.FredokaOne
+	float.TextSize = 16
+	float.TextColor3 = color
+	float.TextStrokeTransparency = 0.6
+	float.Text = "+" .. tostring(amount)
+	float.ZIndex = 20
+	float.Parent = frame
+	TweenService:Create(float, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Position = UDim2.new(0.5, 0, 0, -34), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1, function()
+		float:Destroy()
+	end)
+end
+local function showPetals(amount)
+	amount = math.floor(tonumber(amount) or 0)
+	local from = shownPetals
+	shownPetals = amount
+	if from == nil or amount <= from then
+		petalsLabel.Text = tostring(amount)
+		return
+	end
+	local gain = amount - from
+	countToken = countToken + 1
+	local token = countToken
+	floatGain(petalsFrame, gain, COLORS.accentDark)
+	popLabel(petalsLabel, 14)
+	task.spawn(function()
+		local t0 = os.clock()
+		local duration = math.clamp(0.25 + gain / 400, 0.3, 0.8)
+		while os.clock() - t0 < duration do
+			if countToken ~= token then
+				return
+			end
+			local k = (os.clock() - t0) / duration
+			k = 1 - (1 - k) * (1 - k)
+			petalsLabel.Text = tostring(math.floor(from + gain * k + 0.5))
+			task.wait()
+		end
+		if countToken == token then
+			petalsLabel.Text = tostring(amount)
+		end
+	end)
+end
+
 CurrencyUpdateRemote.OnClientEvent:Connect(function(data)
 	if data.petals then
-		petalsLabel.Text = tostring(data.petals)
+		showPetals(data.petals)
 	end
 	if data.dewdrops then
+		local before = tonumber(dewdropsLabel.Text) or 0
 		dewdropsLabel.Text = tostring(data.dewdrops)
+		if (tonumber(data.dewdrops) or 0) > before and before > 0 then
+			floatGain(dewdropsFrame, (tonumber(data.dewdrops) or 0) - before, COLORS.textPrimary)
+			popLabel(dewdropsLabel, 14)
+		end
 	end
 	if data.level then
 		local rebirthTier = SharedTypes.GetRebirthTier(data.rebirthCount or 0)
@@ -1141,6 +1210,7 @@ task.spawn(function()
 	if data then
 		if data.currency then
 			petalsLabel.Text = tostring(data.currency.petals or 0)
+			shownPetals = math.floor(tonumber(data.currency.petals) or 0)
 			dewdropsLabel.Text = tostring(data.currency.dewdrops or 0)
 		end
 		if data.garden then

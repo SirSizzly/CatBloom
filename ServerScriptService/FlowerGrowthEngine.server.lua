@@ -17,6 +17,24 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PlantSeedRemote = Remotes:WaitForChild("PlantSeed")
 local WaterPlantRemote = Remotes:WaitForChild("WaterPlant")
 local HarvestFlowerRemote = Remotes:WaitForChild("HarvestFlower")
+
+-- Cues are polish. A missing module turns them off rather than stopping growth.
+local cuesModule = ServerStorage:WaitForChild("WorldCues", 10)
+local WorldCues = cuesModule and require(cuesModule) or { Play = function() end }
+if not cuesModule then
+	warn("[FlowerGrowthEngine] ServerStorage.WorldCues is missing, so its cues are off")
+end
+
+-- Where a square is in the world, for a cue to land on it
+local function plotPosition(player, slotIndex)
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	local plots = lot and lot:FindFirstChild("Plots")
+	local plotPart = plots and plots:FindFirstChild("Plot_" .. tostring(slotIndex))
+	if plotPart and plotPart:IsA("BasePart") then
+		return plotPart.Position + Vector3.new(0, plotPart.Size.Y / 2 + 0.6, 0)
+	end
+	return nil
+end
 local HybridizeRemote = Remotes:WaitForChild("HybridizeFlowers")
 local GardenStateRemote = Remotes:WaitForChild("GardenStateUpdate")
 local GetGardenStateRemote = Remotes:WaitForChild("GetGardenState")
@@ -478,6 +496,7 @@ WaterPlantRemote.OnServerEvent:Connect(function(player, slotIndex)
 	end
 
 	plot.lastWatered = os.time()
+	pcall(WorldCues.Play, "plotWatered", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })
 
 	-- Notify other systems
 	if _G.QuestProgress then
@@ -592,6 +611,8 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 			task.defer(_G.OnGardenLevelUp, player, reached)
 		end
 	end
+
+	pcall(WorldCues.Play, "flowerHarvested", { to = player, parent = workspace, at = plotPosition(player, slotIndex), color = flowerData.color })
 
 	-- Clear the plot and remember that it has been harvested (Phoenixfire needs this)
 	data.garden.plots[tostring(slotIndex)] = nil

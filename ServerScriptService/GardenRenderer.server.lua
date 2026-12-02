@@ -72,6 +72,20 @@ local function makeLeaf(parent, base, height, side, color)
 		base * CFrame.new(side * 0.45, height, 0) * CFrame.Angles(0, 0, math.rad(side * 25)), color or STEM_COLOR, Enum.Material.Grass)
 end
 
+local TIER = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6 }
+local function tierOf(rarity)
+	return TIER[rarity] or 1
+end
+
+-- A small light on a lit tip, so a Legendary sprout glows in a bed of Commons
+local function addTierGlow(part, color, brightness)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Brightness = brightness or 0.5
+	light.Range = 5
+	light.Parent = part
+end
+
 -- Clone of the generated mesh, anchored and non-solid, standing on the plot
 local function placeMesh(parent, flower, base, scale)
 	-- Generated meshes live in ReplicatedStorage.Assets so the museum displays can use them too
@@ -154,10 +168,22 @@ local function addGlow(view, flower, anchorPart, soilY)
 	RarityLook.Apply(view, flower.rarity, anchorPart, flower.color or Color3.new(1, 1, 1), soilY)
 end
 
+-- A ready flower can be seen from the gate: a soft column of its own colour
+-- standing up out of the bloom, which the client pulses, and more sparkle.
+local function addReadyBeacon(view, flower, base)
+	local beacon = makePart(view, "ReadyBeacon", Vector3.new(0.5, 7, 0.5), base * CFrame.new(0, 3.5 + 1.2, 0),
+		flower.color or Color3.fromRGB(255, 220, 240), Enum.Material.Neon, Enum.PartType.Cylinder)
+	beacon.CFrame = base * CFrame.new(0, 4.7, 0) * CFrame.Angles(0, 0, math.rad(90))
+	beacon.Size = Vector3.new(7, 0.5, 0.5)
+	beacon.Transparency = 0.72
+	beacon.CastShadow = false
+	return beacon
+end
+
 local function addReadySparkle(anchorPart, flower)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "ReadySparkle"
-	emitter.Rate = 4
+	emitter.Rate = 7
 	emitter.Lifetime = NumberRange.new(1, 1.6)
 	emitter.Speed = NumberRange.new(0.6, 1.2)
 	emitter.SpreadAngle = Vector2.new(40, 40)
@@ -179,6 +205,7 @@ local function clearPlot(plotPart)
 	plotPart:SetAttribute("ViewKey", nil)
 	plotPart:SetAttribute("FlowerId", nil)
 	plotPart:SetAttribute("FlowerName", nil)
+	plotPart:SetAttribute("Rarity", nil)
 	plotPart:SetAttribute("Stage", nil)
 	plotPart:SetAttribute("CanHarvest", nil)
 	plotPart:SetAttribute("CanWater", nil)
@@ -208,22 +235,62 @@ local function buildView(plotPart, entry)
 		makePart(view, "Seed", Vector3.new(0.42, 0.5, 0.42), base * CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.rad(14)),
 			bloomColor, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	elseif stage == "Sprout" then
-		makeStem(view, base, 0.9, leafColor)
-		makeLeaf(view, base, 0.8, -1, leafColor)
-		makeLeaf(view, base, 0.8, 1, leafColor)
-		-- The first speck of colour showing between the leaves
-		makePart(view, "Tip", Vector3.new(0.3, 0.3, 0.3), base * CFrame.new(0, 1.02, 0), bloomColor,
-			Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		-- A sprout's build says its tier at a glance: two leaves for a Common
+		-- or Uncommon, three for a Rare or Epic, four and a glowing tip for a
+		-- Legendary or Mythic. The tip is the first speck of the bloom's colour.
+		local tier = tierOf(flower.rarity)
+		local height = 0.9 + 0.12 * (tier - 1)
+		makeStem(view, base, height, leafColor)
+		makeLeaf(view, base, height * 0.85, -1, leafColor)
+		makeLeaf(view, base, height * 0.85, 1, leafColor)
+		if tier >= 3 then
+			local back = makeLeaf(view, base, height * 0.55, 1, leafColor)
+			back.CFrame = base * CFrame.new(0, height * 0.55, 0.45) * CFrame.Angles(math.rad(-25), math.rad(90), 0)
+		end
+		if tier >= 5 then
+			local front = makeLeaf(view, base, height * 0.55, -1, leafColor)
+			front.CFrame = base * CFrame.new(0, height * 0.55, -0.45) * CFrame.Angles(math.rad(25), math.rad(90), 0)
+		end
+		local tip = makePart(view, "Tip", Vector3.new(0.3, 0.3, 0.3), base * CFrame.new(0, height + 0.12, 0), bloomColor,
+			tier >= 5 and Enum.Material.Neon or Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		if tier >= 5 then
+			addTierGlow(tip, bloomColor, 0.45)
+		end
 	elseif stage == "Budding" then
-		makeStem(view, base, 1.7, leafColor)
+		-- A bud grows up the tiers too: a plain round bud, then one cupped in
+		-- sepals, then a tall teardrop with a lit tip for a Legendary or Mythic
+		local tier = tierOf(flower.rarity)
+		local height = 1.7 + 0.15 * (tier - 1)
+		makeStem(view, base, height, leafColor)
 		makeLeaf(view, base, 0.8, -1, leafColor)
 		makeLeaf(view, base, 1.1, 1, leafColor)
-		makePart(view, "Bud", Vector3.new(0.8, 1, 0.8), base * CFrame.new(0, 1.9, 0), bloomColor,
-			Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		-- A sliver of the second colour peeking out of the top of the bud
-		if flower.secondaryColor then
-			makePart(view, "BudTip", Vector3.new(0.46, 0.4, 0.46), base * CFrame.new(0, 2.28, 0), flower.secondaryColor,
+		if tier >= 5 then
+			-- Teardrop: a wide ball low and a narrower one above it
+			makePart(view, "Bud", Vector3.new(0.8, 0.8, 0.8), base * CFrame.new(0, height + 0.15, 0), bloomColor,
 				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			makePart(view, "BudTop", Vector3.new(0.52, 0.52, 0.52), base * CFrame.new(0, height + 0.62, 0), bloomColor,
+				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			local tip = makePart(view, "BudTip", Vector3.new(0.3, 0.3, 0.3), base * CFrame.new(0, height + 0.95, 0),
+				flower.secondaryColor or bloomColor, Enum.Material.Neon, Enum.PartType.Ball)
+			addTierGlow(tip, flower.secondaryColor or bloomColor, 0.6)
+		else
+			makePart(view, "Bud", Vector3.new(0.8, 1, 0.8), base * CFrame.new(0, height + 0.2, 0), bloomColor,
+				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			-- A sliver of the second colour peeking out of the top of the bud
+			if flower.secondaryColor then
+				makePart(view, "BudTip", Vector3.new(0.46, 0.4, 0.46), base * CFrame.new(0, height + 0.58, 0), flower.secondaryColor,
+					Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			end
+		end
+		if tier >= 3 then
+			-- Sepals cupping the bud, three of them, in the leaf colour
+			for index = 0, 2 do
+				local angle = math.rad(index * 120)
+				makePart(view, "Sepal", Vector3.new(0.3, 0.6, 0.14),
+					base * CFrame.new(math.cos(angle) * 0.36, height + 0.05, math.sin(angle) * 0.36)
+						* CFrame.Angles(0, -angle, 0) * CFrame.Angles(0, 0, math.rad(-28)),
+					leafColor, Enum.Material.Grass)
+			end
 		end
 	else
 		-- Blooming or Harvestable
@@ -236,6 +303,7 @@ local function buildView(plotPart, entry)
 		addGlow(view, flower, anchorPart, base.Position.Y)
 		if entry.canHarvest and anchorPart then
 			addReadySparkle(anchorPart, flower)
+			addReadyBeacon(view, flower, base)
 		end
 	end
 
@@ -263,6 +331,7 @@ local function renderPlot(plotPart, entry)
 
 	plotPart:SetAttribute("FlowerId", entry.flowerId)
 	plotPart:SetAttribute("FlowerName", entry.flowerName)
+	plotPart:SetAttribute("Rarity", entry.rarity or (FlowerDatabase.GetById(entry.flowerId) or {}).rarity or "Common")
 	plotPart:SetAttribute("Stage", entry.stage)
 	plotPart:SetAttribute("CanHarvest", entry.canHarvest == true)
 	plotPart:SetAttribute("CanWater", entry.canWater == true)
