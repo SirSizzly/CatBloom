@@ -36,6 +36,10 @@ local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
 
 local CatHarvestConfig = {}
 
+local RARITY_RANK = {
+	Mythic = 6, Legendary = 5, Epic = 4, Rare = 3, Uncommon = 2, Common = 1,
+}
+
 -- How long one cat takes to pick one flower, in minutes.
 -- Sized so a team of five Commons clears a starter garden of eight plots in a
 -- night, and a full garden of forty needs better cats than that.
@@ -237,6 +241,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 	local petals = 0
 	local counts, order = {}, {}
 	local bonusBlooms, savedSeeds = 0, 0
+	local emptied = {}
 
 	for index = 1, toPick do
 		local pick = ready[index]
@@ -270,16 +275,18 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		end
 		counts[flower.id].count = counts[flower.id].count + 1
 
-		-- The plot is left bare. The cats pick, they do not replant, and the
-		-- empty earth is the reason to come back in the morning.
+		-- The plot is left bare. The cats pick and do not replant. If the
+		-- player has chosen a fairy it comes along behind them and sows the
+		-- same species again, but only out of seeds already in the bag, so
+		-- the bag is the cap and running dry is the reason to come back.
 		data.garden.plots[pick.key] = nil
+		table.insert(emptied, { key = pick.key, flowerId = flower.id, name = flower.name })
 	end
 
 	data.currency.petals = (data.currency.petals or 0) + petals
 
-	local RANK = { Mythic = 6, Legendary = 5, Epic = 4, Rare = 3, Uncommon = 2, Common = 1 }
 	table.sort(order, function(a, b)
-		local ra, rb = RANK[a.rarity] or 0, RANK[b.rarity] or 0
+		local ra, rb = RARITY_RANK[a.rarity] or 0, RARITY_RANK[b.rarity] or 0
 		if ra ~= rb then
 			return ra > rb
 		end
@@ -290,6 +297,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 	end)
 
 	return {
+		emptied = emptied,
 		secondsAway = secondsAway,
 		workers = #workers,
 		capacity = capacity.flowers,
@@ -302,13 +310,157 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		bestCat = (function()
 			local best, rank = nil, -1
 			for _, w in ipairs(workers) do
-				local r = RANK[w.rarity] or 0
+				local r = RARITY_RANK[w.rarity] or 0
 				if r > rank then
 					best, rank = w, r
 				end
 			end
 			return best and { name = best.name, rarity = best.rarity } or nil
 		end)(),
+	}
+end
+
+------------------------------------------------------------------------
+-- The fairy sows again behind them
+------------------------------------------------------------------------
+
+-- A fairy only replants out of seeds the player already has. That is the whole
+-- of the balance: the bag is the cap, so a garden can run itself exactly as
+-- long as its owner has stocked it for, and running dry is what brings them
+-- back. It also gives seeds a use they never had, since nothing in the game
+-- spent them except planting by hand.
+--
+-- What goes in each plot is the player's choice, kept in `data.garden.replant`
+-- keyed by the same slot key the plots use:
+--   nil or "same"  sow whatever was just lifted, which is the default
+--   "none"         leave that square bare
+--   "<id>Seed"     always sow this species there, whatever was lifted
+-- The standing order is kept on the garden rather than on the plot, because
+-- the plot itself is deleted the moment the cats pick it.
+--
+-- A flower with `plantConditions` is left alone. Those are the Mythic chains
+-- that want an isolated plot or a seasonal event, and a fairy cannot judge
+-- either, so it does not try.
+
+-- What the player has asked for in one square. Exposed so the UI and the
+-- server can agree without either of them restating the rule.
+function CatHarvestConfig.OrderFor(data, slotKey, pickedId)
+	local order = data.garden and data.garden.replant and data.garden.replant[tostring(slotKey)]
+	if order == "none" then
+		return nil
+	end
+	if type(order) == "string" and order ~= "same" and order ~= "" then
+		return FlowerDatabase.GetFlowerIdFromSeed(order)
+	end
+	return pickedId
+end
+
+function CatHarvestConfig.Replant(data, emptied, now)
+	now = now or os.time()
+	if not data.fairy or not data.fairy.type then
+		return nil
+	end
+	if type(emptied) ~= "table" or #emptied == 0 then
+		return nil
+	end
+
+	data.inventory = data.inventory or {}
+	local seeds = data.inventory.seeds or {}
+
+	-- Count the bag once rather than scanning it per plot
+	local stock = {}
+	for _, seedId in ipairs(seeds) do
+		stock[seedId] = (stock[seedId] or 0) + 1
+	end
+
+	local sown, order, counts = 0, {}, {}
+	local shortOf, shortOrder = {}, {}
+	local skipped = 0
+
+	local leftBare = 0
+
+	for _, plot in ipairs(emptied) do
+		local wanted = CatHarvestConfig.OrderFor(data, plot.key, plot.flowerId)
+		local flower = wanted and FlowerDatabase.GetById(wanted) or nil
+		if not wanted then
+			leftBare = leftBare + 1
+		elseif flower and flower.plantConditions then
+			skipped = skipped + 1
+		elseif flower then
+			local seedId = FlowerDatabase.GetSeedId(flower.id)
+			if (stock[seedId] or 0) > 0 then
+				stock[seedId] = stock[seedId] - 1
+				data.garden.plots[plot.key] = {
+					flowerId = flower.id,
+					plantedAt = now,
+					lastWatered = nil,
+					growthStage = "Seed",
+					sownByFairy = true,
+				}
+				sown = sown + 1
+				if not counts[flower.id] then
+					counts[flower.id] = { id = flower.id, name = flower.name,
+						rarity = flower.rarity, count = 0 }
+					table.insert(order, counts[flower.id])
+				end
+				counts[flower.id].count = counts[flower.id].count + 1
+			else
+				if not shortOf[flower.id] then
+					shortOf[flower.id] = { id = flower.id, name = flower.name,
+						rarity = flower.rarity, count = 0 }
+					table.insert(shortOrder, shortOf[flower.id])
+				end
+				shortOf[flower.id].count = shortOf[flower.id].count + 1
+			end
+		end
+	end
+
+	if sown == 0 and #shortOrder == 0 then
+		return nil
+	end
+
+	-- Take the seeds actually used back out of the bag
+	if sown > 0 then
+		local keep = {}
+		local toRemove = {}
+		for _, entry in ipairs(order) do
+			toRemove[FlowerDatabase.GetSeedId(entry.id)] = entry.count
+		end
+		for _, seedId in ipairs(seeds) do
+			if (toRemove[seedId] or 0) > 0 then
+				toRemove[seedId] = toRemove[seedId] - 1
+			else
+				table.insert(keep, seedId)
+			end
+		end
+		data.inventory.seeds = keep
+	end
+
+	table.sort(order, function(a, b)
+		local ra, rb = RARITY_RANK[a.rarity] or 0, RARITY_RANK[b.rarity] or 0
+		if ra ~= rb then
+			return ra > rb
+		end
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return a.id < b.id
+	end)
+	table.sort(shortOrder, function(a, b)
+		if a.count ~= b.count then
+			return a.count > b.count
+		end
+		return a.id < b.id
+	end)
+
+	return {
+		fairy = data.fairy.type,
+		sown = sown,
+		species = order,
+		shortOf = shortOrder,
+		skipped = skipped,
+		leftBare = leftBare,
+		seedsLeft = #data.inventory.seeds,
 	}
 end
 

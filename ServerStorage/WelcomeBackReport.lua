@@ -116,6 +116,7 @@ function WelcomeBackReport.Build(data, offline, now)
 	now = now or os.time()
 
 	local harvest = offline.harvest
+	local replant = offline.replant
 
 	-- Anything the cats could not get to is still standing, ready to pick.
 	-- Harvest has already emptied the plots it took, so this finds the rest.
@@ -136,6 +137,11 @@ function WelcomeBackReport.Build(data, offline, now)
 		bonusBlooms = harvest and harvest.bonusBlooms or 0,
 		savedSeeds = harvest and harvest.savedSeeds or 0,
 		bestCat = harvest and harvest.bestCat or nil,
+		-- What the fairy sowed again behind them, and what it ran out of seed for
+		sown = replant and replant.sown or 0,
+		sownSpecies = replant and replant.species or {},
+		shortOf = replant and replant.shortOf or {},
+		seedsLeft = replant and replant.seedsLeft or nil,
 		-- The species the cats brought in, rarest first
 		blooms = harvest and harvest.species or {},
 		bloomTotal = harvest and harvest.picked or 0,
@@ -179,10 +185,15 @@ function WelcomeBackReport.Earn(data, lastOnline, now, random)
 
 	local harvest = CatHarvestConfig.Harvest(data, lastOnline, now, random)
 
+	-- The fairy follows the cats and sows the same species again, out of seeds
+	-- already in the bag. Nothing happens here if the player never chose one.
+	local replant = harvest and CatHarvestConfig.Replant(data, harvest.emptied, now) or nil
+
 	return {
 		lastOnline = lastOnline,
 		secondsAway = elapsed,
 		harvest = harvest,
+		replant = replant,
 		petals = harvest and harvest.petals or 0,
 		catsWorking = harvest and harvest.workers or 0,
 	}
