@@ -25,6 +25,16 @@ if not cuesModule then
 	warn("[FlowerGrowthEngine] ServerStorage.WorldCues is missing, so its cues are off")
 end
 
+-- Streaks and finds: the numbers live in ServerStorage.HarvestExtras. Polish,
+-- so a missing module means plain harvests rather than no harvests.
+local extrasModule = ServerStorage:WaitForChild("HarvestExtras", 10)
+local HarvestExtras = extrasModule and require(extrasModule)
+if not HarvestExtras then
+	warn("[FlowerGrowthEngine] ServerStorage.HarvestExtras is missing, so streaks and finds are off")
+end
+local streaks = {}   -- userId -> { count, lastAt }, never saved
+local HarvestStreakRemote = Remotes:WaitForChild("HarvestStreak", 10)
+
 -- Where a square is in the world, for a cue to land on it
 local function plotPosition(player, slotIndex)
 	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
@@ -553,7 +563,18 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	-- The bonus is deliberately quiet: the pill at the top of the screen says
 	-- which species it is, and a notice on every harvest would nag.
 	local dayBonus = DailyGardenConfig.HarvestBonusFor(flowerData.id)
-	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus))
+	-- A streak: harvests within a few seconds of each other chain, and each
+	-- link pays a little more, capped. The client is told so the pill can show it.
+	local streakMult, streakCount = 1, 1
+	if HarvestExtras then
+		local state, mult = HarvestExtras.Streak(streaks[player.UserId], os.clock())
+		streaks[player.UserId] = state
+		streakMult, streakCount = mult, state.count
+		if HarvestStreakRemote then
+			HarvestStreakRemote:FireClient(player, { count = streakCount, multiplier = streakMult, window = HarvestExtras.STREAK_WINDOW })
+		end
+	end
+	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus) * streakMult)
 
 	-- Add flower to inventory
 	_G.PlayerData.AddItem(player, "flowers", {
@@ -613,6 +634,46 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	end
 
 	pcall(WorldCues.Play, "flowerHarvested", { to = player, parent = workspace, at = plotPosition(player, slotIndex), color = flowerData.color })
+
+	-- Now and then there is something in the dirt under the flower
+	if HarvestExtras then
+		local find = HarvestExtras.RollFind(math.random, catBonuses.luck or 0)
+		if find then
+			local message = ""
+			if find.petals then
+				local amount = HarvestExtras.PetalsFor(find, math.random)
+				_G.PlayerData.AddCurrency(player, "petals", amount)
+				message = amount .. " Petals were tucked under the roots."
+			elseif find.seedRarities then
+				local options = {}
+				for _, candidate in ipairs(FlowerDatabase.GetAll()) do
+					if not candidate.isVariant and table.find(find.seedRarities, candidate.rarity) then
+						table.insert(options, candidate)
+					end
+				end
+				local pick = options[math.random(#options)]
+				if pick then
+					_G.PlayerData.AddItem(player, "seeds", FlowerDatabase.GetSeedId(pick.id))
+					message = "A " .. pick.name .. " seed, dropped by some bird."
+				end
+			elseif find.dewdrops then
+				_G.PlayerData.AddCurrency(player, "dewdrops", find.dewdrops)
+				message = "A cat's toy, lost and found. Worth " .. find.dewdrops .. " Dewdrops to the right cat."
+			elseif find.page then
+				data.journal = data.journal or {}
+				data.journal.pages = (data.journal.pages or 0) + 1
+				message = "Page " .. data.journal.pages .. ", soil stained and half legible. Somebody gardened here before you."
+			end
+			tellPlayer(player, find.title, message)
+			pcall(WorldCues.Play, "dirtFind", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })
+			if _G.LogAnalytics then
+				_G.LogAnalytics("DirtFind", player, { kind = find.id, species = flowerData.id })
+			end
+			if _G.AchievementCheck then
+				_G.AchievementCheck.Increment(player, "dirtFinds", 1)
+			end
+		end
+	end
 
 	-- Clear the plot and remember that it has been harvested (Phoenixfire needs this)
 	data.garden.plots[tostring(slotIndex)] = nil

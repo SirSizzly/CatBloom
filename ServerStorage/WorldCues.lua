@@ -181,6 +181,20 @@ WorldCues.Cues = {
 			},
 		},
 	},
+	-- Something found in the dirt under a harvested flower: a small gold burst
+	-- and the reward chime, for the finder alone.
+	dirtFind = {
+		sound = "reward",
+		positional = true,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 226, 140),
+				size = { 0.5, 0 }, lifetime = { 0.7, 1.2 }, speed = { 3, 6 },
+				spread = 160, acceleration = Vector3.new(0, -3, 0), count = 18,
+				lightEmission = 0.8,
+			},
+		},
+	},
 	butterflyMiss = {
 		sound = "whiff",
 		positional = false,

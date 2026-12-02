@@ -58,6 +58,7 @@ createRemoteFunction("GetButterflies")
 createRemoteFunction("ButterflyReady")       -- Start a swing round: the net comes out, the ring starts
 createRemoteEvent("ButterflySwing")          -- The client says when it tapped
 createRemoteEvent("ButterflySwingResult")    -- Clean or miss, and where the butterfly went
+createRemoteEvent("HarvestStreak")           -- How long the harvest chain is, for the pill
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")
