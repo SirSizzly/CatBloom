@@ -241,10 +241,15 @@ local function refreshPatch(lot)
 
 	-- A disc of longer grass under them, so the patch has an edge. A cylinder
 	-- lies along its X axis, so it is turned on its side to sit flat.
+	--
+	-- Kept close to the blooms and in a muted green. The first attempt was a
+	-- wider, brighter disc, and against the lot's own lawn it read as a plate
+	-- rather than as grass that had been left to grow. Interior and ground
+	-- colours draw about twice as light in game as their numbers suggest.
 	local ringCenter = base * CFrame.new(center.X, 0, center.Z)
-	piece(patch, "WildGrass", Vector3.new(0.18, radius * 2.8, radius * 2.4),
-		CFrame.new(ringCenter.X, y + 0.09, ringCenter.Z) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(128, 180, 120), Enum.Material.Grass, Enum.PartType.Cylinder)
+	piece(patch, "WildGrass", Vector3.new(0.16, radius * 2.2, radius * 2.0),
+		CFrame.new(ringCenter.X, y + 0.08, ringCenter.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(104, 152, 98), Enum.Material.Grass, Enum.PartType.Cylinder)
 
 	local spot = Instance.new("Part")
 	spot.Name = "GatherSpot"

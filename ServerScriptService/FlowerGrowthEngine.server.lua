@@ -9,6 +9,9 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local RarityConfig = require(ServerStorage:WaitForChild("RarityConfig"))
+-- Required outright rather than reached through _G, because a global that is
+-- not there yet fails silently as a zero bonus and nobody would ever notice
+local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PlantSeedRemote = Remotes:WaitForChild("PlantSeed")
@@ -530,7 +533,7 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	-- of the day bonus when this is the species the wildflowers came up as.
 	-- The bonus is deliberately quiet: the pill at the top of the screen says
 	-- which species it is, and a notice on every harvest would nag.
-	local dayBonus = _G.GetDailyHarvestBonus and _G.GetDailyHarvestBonus(flowerData.id) or 0
+	local dayBonus = DailyGardenConfig.HarvestBonusFor(flowerData.id)
 	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus))
 
 	-- Add flower to inventory

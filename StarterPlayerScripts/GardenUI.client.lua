@@ -200,7 +200,11 @@ todayLabel.Parent = todayFrame
 
 local function showToday(state)
 	if type(state) ~= "table" or not state.name then
-		todayFrame.Visible = false
+		-- Nothing to show can only mean the save had not finished loading when
+		-- this was asked. The pill keeps whatever is already on it rather than
+		-- blanking, because the server's push on joining and this script's own
+		-- first request race each other, and on a phone the push wins. Hiding
+		-- on the loser of that race left the pill filled in but invisible.
 		return
 	end
 	-- A flower when the patch is still standing, a tick when it has been
@@ -218,13 +222,23 @@ task.spawn(function()
 		update.OnClientEvent:Connect(showToday)
 	end
 	local get = Remotes:WaitForChild("GetDailyGarden", 30)
-	if get then
+	if not get then
+		return
+	end
+	-- Asked for rather than waited on, so the pill fills in even if the push
+	-- on joining went missing. A few tries, because the save takes a moment.
+	for _ = 1, 10 do
+		if todayFrame.Visible then
+			return
+		end
 		local ok, state = pcall(function()
 			return get:InvokeServer()
 		end)
-		if ok then
+		if ok and type(state) == "table" and state.name then
 			showToday(state)
+			return
 		end
+		task.wait(2)
 	end
 end)
 
