@@ -369,7 +369,7 @@ end
 -- Populate shop content
 local function refreshShop(tabName)
 	for _, child in ipairs(contentFrame:GetChildren()) do
-		if child:IsA("Frame") then
+		if child:IsA("Frame") or child:IsA("TextButton") then
 			child:Destroy()
 		end
 	end
