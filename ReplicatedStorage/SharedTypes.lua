@@ -148,7 +148,7 @@ SharedTypes.TradeStatus = {
 -- Game pass IDs (replace with real IDs from Roblox Creator Dashboard)
 SharedTypes.GamePassIds = {
 	ExpandedGarden = 0001,
-	AutoHarvest = 0002,
+	BountifulHarvest = 0002,
 	ExtraCatSlots = 0003,
 	MuseumExpansion = 0004,
 	VIPBundle = 0005,

@@ -25,7 +25,7 @@ local GetCatsRemote = Remotes:WaitForChild("GetCats")
 local CAT_CHECK_INTERVAL = 60        -- Check for a new cat every minute
 local CAT_SPAWN_BASE_CHANCE = 0.35   -- 35% base chance per check
 local TEAM_SIZE = 5                  -- Cats a player can have on their team. Only the team gives bonuses.
-local TEAM_SIZE_WITH_PASS = 7        -- With the Extra Cat Slots pass
+local MAX_EXTRA_SLOTS = 5            -- Bought one at a time, up to ten cats on the team
 local MAX_VISITORS = 2               -- Cats waiting to be befriended at one time
 local FRIENDSHIP_PER_INTERACT = 5    -- Friendship points per pet/interact
 local INTERACT_COOLDOWN = 30         -- Seconds between interactions with same cat
@@ -48,12 +48,19 @@ local lastInteractTimes = {}      -- userId -> { catInstanceId -> lastInteractTi
 -- live in the garden and give their bonus. The player picks the team.
 ------------------------------------------------------------------------
 
+-- Extra slots are bought one at a time (data.catTeam.extraSlots). Anyone who
+-- held the old Extra Cat Slots pass keeps its two.
 local function getTeamLimit(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local extra = data and data.catTeam and data.catTeam.extraSlots or 0
 	if _G.HasGamePass and _G.HasGamePass(player, "ExtraCatSlots") then
-		return TEAM_SIZE_WITH_PASS
+		extra = math.max(extra, 2)
 	end
-	return TEAM_SIZE
+	return TEAM_SIZE + math.clamp(extra, 0, MAX_EXTRA_SLOTS)
 end
+
+_G.GetCatTeamLimit = getTeamLimit
+_G.MaxExtraCatSlots = MAX_EXTRA_SLOTS
 
 -- Every species the player has befriended, in the order they were won
 -- The name its owner gave it, if any. PetNaming stores it on the inventory

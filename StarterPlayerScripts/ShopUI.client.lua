@@ -13,6 +13,7 @@ local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local BuySeedRemote = Remotes:WaitForChild("BuySeed")
+local BuyExchangeRemote = Remotes:WaitForChild("BuyExchange")
 local BuyCosmeticRemote = Remotes:WaitForChild("BuyCosmetic")
 local BuyDecorationRemote = Remotes:WaitForChild("BuyDecoration")
 local GetShopInventoryRemote = Remotes:WaitForChild("GetShopInventory")
@@ -95,7 +96,7 @@ tabLayout.Padding = UDim.new(0, 4)
 tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Parent = tabBar
 
-local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops", "Boosts" }
+local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops", "Exchange", "Boosts", "CatSlots" }
 local activeShopTab = "Seeds"
 
 for tabOrder, tabName in ipairs(shopTabs) do
@@ -275,7 +276,7 @@ local function createShopCard(itemData, layoutOrder, onBuy, previewCategory, bul
 end
 
 -- Helper: create a game pass card
-local function createPassCard(passInfo, layoutOrder)
+local function createPassCard(passInfo, layoutOrder, onBuy)
 	local card = Instance.new("Frame")
 	card.Name = "Pass_" .. (passInfo.name or tostring(layoutOrder))
 	card.BackgroundColor3 = COLORS.panel
@@ -323,7 +324,8 @@ local function createPassCard(passInfo, layoutOrder)
 	buyBtn.Size = UDim2.new(1, -12, 0, 24)
 	buyBtn.Position = UDim2.new(0, 6, 1, -30)
 	buyBtn.BackgroundColor3 = passInfo.owned and COLORS.completed or COLORS.streakGold
-	buyBtn.Text = passInfo.owned and "Owned" or ("R$ " .. tostring(passInfo.robux or 0))
+	buyBtn.Text = passInfo.owned and "Owned"
+		or (passInfo.costDewdrops and ("💧 " .. tostring(passInfo.costDewdrops)) or ("R$ " .. tostring(passInfo.robux or 0)))
 	buyBtn.TextColor3 = passInfo.owned and COLORS.accentDark or Color3.fromRGB(255, 255, 255)
 	buyBtn.TextSize = 11
 	buyBtn.Font = Enum.Font.GothamBold
@@ -334,7 +336,23 @@ local function createPassCard(passInfo, layoutOrder)
 	bCorner.CornerRadius = UDim.new(0, 6)
 	bCorner.Parent = buyBtn
 
-	if not passInfo.owned and passInfo.gamePassId then
+	if onBuy and not passInfo.owned then
+		-- Paid in Dewdrops, through our own remote
+		buyBtn.MouseButton1Click:Connect(function()
+			buyBtn.Active = false
+			buyBtn.Text = "..."
+			local ok = onBuy(passInfo)
+			buyBtn.Text = ok and "Done!" or ("💧 " .. tostring(passInfo.costDewdrops))
+			if ok then
+				buyBtn.BackgroundColor3 = COLORS.completed
+			end
+			task.delay(1, function()
+				buyBtn.Text = "💧 " .. tostring(passInfo.costDewdrops)
+				buyBtn.BackgroundColor3 = COLORS.streakGold
+				buyBtn.Active = true
+			end)
+		end)
+	elseif not passInfo.owned and passInfo.gamePassId then
 		buyBtn.MouseButton1Click:Connect(function()
 			MarketplaceService:PromptGamePassPurchase(player, passInfo.gamePassId)
 		end)
@@ -357,7 +375,7 @@ local function refreshShop(tabName)
 	end
 
 	-- Adjust grid cell size per tab
-	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" then
+	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" or tabName == "CatSlots" or tabName == "Exchange" then
 		contentLayout.CellSize = UDim2.new(0, 140, 0, 130)
 	elseif tabName == "Seeds" then
 		contentLayout.CellSize = UDim2.new(0, 90, 0, 146)
@@ -392,8 +410,14 @@ local function refreshShop(tabName)
 		elseif tabName == "Passes" then
 			local card = createPassCard(itemData, i)
 			card.Parent = contentFrame
-		elseif tabName == "Dewdrops" or tabName == "Boosts" then
+		elseif tabName == "Dewdrops" or tabName == "Boosts" or tabName == "CatSlots" then
 			local card = createPassCard(itemData, i)
+			card.Parent = contentFrame
+		elseif tabName == "Exchange" then
+			local card = createPassCard(itemData, i, function(item)
+				local result = BuyExchangeRemote:InvokeServer(item.key)
+				return result and result.success
+			end)
 			card.Parent = contentFrame
 		end
 	end

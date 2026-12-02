@@ -194,13 +194,20 @@ end
 --
 -- `random` is injectable so the bonus rolls can be checked against a fixed
 -- sequence rather than hoped at.
-function CatHarvestConfig.Harvest(data, lastOnline, now, random)
+-- `options` is for the cats working while the player is in the garden
+-- (CatHelpers): minSeconds overrides MinSecondsAway, readyBefore only picks
+-- flowers that finished before that time so the player gets first go at a
+-- fresh one, and speed multiplies the team's work rate (the Bountiful
+-- Harvest pass).
+function CatHarvestConfig.Harvest(data, lastOnline, now, random, options)
 	now = now or os.time()
 	random = random or math.random
+	options = options or {}
 	local secondsAway = math.max(0, now - (lastOnline or now))
-	if secondsAway < CatHarvestConfig.MinSecondsAway then
+	if secondsAway < (options.minSeconds or CatHarvestConfig.MinSecondsAway) then
 		return nil
 	end
+	local readyBefore = options.readyBefore or now
 
 	local workers = CatHarvestConfig.Workers(data)
 	if #workers == 0 then
@@ -218,7 +225,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 	for slotKey, plot in pairs(data.garden and data.garden.plots or {}) do
 		if plot.flowerId then
 			local finish, flower = CatHarvestConfig.FinishTime(plot, speedMult)
-			if finish and flower and finish <= now then
+			if finish and flower and finish <= readyBefore then
 				table.insert(ready, { key = slotKey, finish = finish, flower = flower })
 			end
 		end
@@ -233,7 +240,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		return tostring(a.key) < tostring(b.key)
 	end)
 
-	local capacity = CatHarvestConfig.Capacity(workers, secondsAway)
+	local capacity = CatHarvestConfig.Capacity(workers, secondsAway * (options.speed or 1))
 	local toPick = math.min(capacity.flowers, #ready)
 	if toPick <= 0 then
 		return nil

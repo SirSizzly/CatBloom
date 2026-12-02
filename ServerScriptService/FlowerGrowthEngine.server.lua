@@ -577,7 +577,10 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		end
 	end
 	local boostMult = _G.ServerBoost and _G.ServerBoost("petals") or 1
-	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus) * streakMult * boostMult)
+	-- Bountiful Harvest pass: a quarter more on every harvest (and the cat
+	-- helpers work twice as fast, which CatHelpers reads for itself)
+	local passMult = (_G.HasGamePass and _G.HasGamePass(player, "BountifulHarvest")) and 1.25 or 1
+	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus) * streakMult * boostMult * passMult)
 
 	-- Add flower to inventory
 	_G.PlayerData.AddItem(player, "flowers", {

@@ -124,6 +124,7 @@ createRemoteFunction("GetWeather")
 
 -- Shop / Monetization
 createRemoteFunction("BuySeed")
+createRemoteFunction("BuyExchange")         -- Dewdrops for seeds or Petals
 createRemoteFunction("BuyDecoration")
 createRemoteFunction("BuyCosmetic")
 createRemoteEvent("PurchaseCompleted")

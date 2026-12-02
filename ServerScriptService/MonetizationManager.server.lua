@@ -31,8 +31,8 @@ end
 
 local GAME_PASSES = {
 	ExpandedGarden    = 0001,  -- More garden plots (12 -> 24)
-	AutoHarvest       = 0002,  -- Flowers auto-harvest when ready
-	ExtraCatSlots     = 0003,  -- Cat team of 7 instead of 5
+	BountifulHarvest  = 0002,  -- Was Auto Harvest: the cats picking is free now, this sells production
+	ExtraCatSlots     = 0003,  -- Retired: slots are sold one at a time below. Old holders keep two.
 	MuseumExpansion   = 0004,  -- Extra display cases in museum
 	VIPBundle         = 0005,  -- All passes combined at a discount
 	DoubleLuck        = 0006,  -- 2x luck for rarer spawns
@@ -55,6 +55,13 @@ local DEV_PRODUCTS = {
 	Dewdrops250    = 0106,
 	Dewdrops1000   = 0107,
 	Dewdrops5000   = 0113,
+	-- Extra cat slots, one at a time, up to five. Each is its own product so
+	-- the price can rise; the shop shows only the next one.
+	CatSlot1       = 0114,
+	CatSlot2       = 0115,
+	CatSlot3       = 0116,
+	CatSlot4       = 0117,
+	CatSlot5       = 0118,
 	-- Server boosts: one buyer, everyone in the server gets it. ServerBoosts
 	-- runs them; these are only the product IDs that light them.
 	GoldenHour     = 0108,
@@ -64,6 +71,19 @@ local DEV_PRODUCTS = {
 	RainbowRain    = 0112,
 }
 local BOOST_PRODUCTS = { "GoldenHour", "Sunshower", "CatParade", "ButterflyBloom", "RainbowRain" }
+local CAT_SLOT_ROBUX = { 49, 79, 99, 149, 199 }
+
+-- Dewdrops buying a little gameplay, on Grow a Garden's model: slower than
+-- playing, faster than waiting, so the big packs have a reason to exist.
+-- Petals only, seeds of the shop's own rarities plus a Rare, never land,
+-- never a cat, never a Mythic. Rates in Needs your call.
+local EXCHANGE = {
+	{ key = "SeedPouch", name = "Seed pouch", dewdrops = 40, description = "Five seeds from the shop shelf, picked at random.", kind = "seeds", count = 5, rarities = { "Common", "Uncommon" } },
+	{ key = "RareSeed", name = "A Rare seed", dewdrops = 150, description = "One Rare seed. The cart's prices without the wait.", kind = "seeds", count = 1, rarities = { "Rare" } },
+	{ key = "PetalPouch", name = "Petal pouch", dewdrops = 50, description = "1,000 Petals.", kind = "petals", petals = 1000 },
+	{ key = "PetalSack", name = "Petal sack", dewdrops = 200, description = "4,500 Petals. A little more per Dewdrop.", kind = "petals", petals = 4500 },
+	{ key = "PetalChest", name = "Petal chest", dewdrops = 750, description = "20,000 Petals. The best rate.", kind = "petals", petals = 20000 },
+}
 
 ------------------------------------------------------------------------
 -- Process developer product receipts
@@ -131,6 +151,16 @@ local function processReceipt(receiptInfo)
 	elseif productId == DEV_PRODUCTS.MuseumTheme then
 		_G.PlayerData.AddItem(player, "cosmetics", "MuseumTheme_Enchanted")
 		handled = true
+	elseif productId == DEV_PRODUCTS.CatSlot1 or productId == DEV_PRODUCTS.CatSlot2 or productId == DEV_PRODUCTS.CatSlot3
+		or productId == DEV_PRODUCTS.CatSlot4 or productId == DEV_PRODUCTS.CatSlot5 then
+		local data = _G.PlayerData.GetData(player)
+		data.catTeam = data.catTeam or {}
+		local max = _G.MaxExtraCatSlots or 5
+		data.catTeam.extraSlots = math.min((data.catTeam.extraSlots or 0) + 1, max)
+		if _G.Notify then
+			_G.Notify(player, { type = "success", title = "Another cat on the team", message = "Your team can hold " .. (5 + data.catTeam.extraSlots) .. " cats now.", priority = "Normal" })
+		end
+		handled = true
 	else
 		for _, key in ipairs(BOOST_PRODUCTS) do
 			if productId == DEV_PRODUCTS[key] and _G.ActivateServerBoost then
@@ -168,8 +198,7 @@ end
 
 local PASS_INFO = {
 	{ key = "ExpandedGarden", name = "Expanded Garden", robux = 299, description = "Grow in 24 plots, up from 12." },
-	{ key = "AutoHarvest", name = "Auto Harvest", robux = 199, description = "Flowers harvest themselves when ready." },
-	{ key = "ExtraCatSlots", name = "Extra Cat Slots", robux = 149, description = "Two more cats on your team: 7 instead of 5." },
+	{ key = "BountifulHarvest", name = "Bountiful Harvest", robux = 199, description = "Every harvest pays 25% more, and your cats pick twice as fast." },
 	{ key = "MuseumExpansion", name = "Museum Expansion", robux = 249, description = "Extra display cases in your museum." },
 	{ key = "DoubleLuck", name = "Double Luck", robux = 399, description = "Better odds for rare cats, butterflies and hybrids." },
 	{ key = "VIPBundle", name = "VIP Bundle", robux = 699, description = "Every pass in one bundle." },
@@ -328,6 +357,26 @@ GetShopInventoryRemote.OnServerInvoke = function(player, tabName)
 			})
 		end
 
+	elseif tabName == "CatSlots" then
+		-- Only the next slot is for sale
+		local data = _G.PlayerData and _G.PlayerData.GetData(player)
+		local owned = data and data.catTeam and data.catTeam.extraSlots or 0
+		local max = _G.MaxExtraCatSlots or 5
+		if owned < max then
+			local n = owned + 1
+			local productId = DEV_PRODUCTS["CatSlot" .. n]
+			table.insert(items, {
+				key = "CatSlot" .. n, name = "Cat slot " .. (5 + n),
+				description = n == 1 and "A sixth cat on your team, and its bonus with it." or ("Slot " .. (5 + n) .. " of 10. One more cat's bonus."),
+				robux = CAT_SLOT_ROBUX[n], productId = isRealId(productId) and productId or nil, owned = false,
+			})
+		else
+			table.insert(items, { key = "CatSlotsFull", name = "Ten cats", description = "Your team is as big as it gets.", robux = 0, owned = true })
+		end
+	elseif tabName == "Exchange" then
+		for _, entry in ipairs(EXCHANGE) do
+			table.insert(items, { key = entry.key, name = entry.name, description = entry.description, costDewdrops = entry.dewdrops, owned = false })
+		end
 	elseif tabName == "Boosts" then
 		for _, boost in ipairs(_G.ServerBoostCatalog and _G.ServerBoostCatalog() or {}) do
 			local productId = DEV_PRODUCTS[boost.key]
@@ -361,6 +410,59 @@ local SEED_PRICES = {}
 local BULK_COUNTS = { [1] = true, [5] = true }
 for _, flower in ipairs(FlowerDatabase.GetShopFlowers()) do
 	SEED_PRICES[FlowerDatabase.GetSeedId(flower.id)] = flower.seedPrice
+end
+
+-- Dewdrops for seeds or Petals
+local BuyExchangeRemote = Remotes:FindFirstChild("BuyExchange") or Instance.new("RemoteFunction")
+BuyExchangeRemote.Name = "BuyExchange"
+BuyExchangeRemote.Parent = Remotes
+BuyExchangeRemote.OnServerInvoke = function(player, key)
+	if _G.RateCheck and not _G.RateCheck(player, "BuyExchange") then
+		return { success = false, message = "One moment." }
+	end
+	local entry
+	for _, e in ipairs(EXCHANGE) do
+		if e.key == key then
+			entry = e
+		end
+	end
+	if not entry then
+		return { success = false, message = "Unknown item." }
+	end
+	local have = _G.PlayerData and _G.PlayerData.GetCurrency(player, "dewdrops") or 0
+	if have < entry.dewdrops then
+		return { success = false, message = "Not enough Dewdrops. You need " .. entry.dewdrops .. " but have " .. have .. "." }
+	end
+	if not _G.PlayerData.RemoveCurrency(player, "dewdrops", entry.dewdrops) then
+		return { success = false, message = "Not enough Dewdrops." }
+	end
+	local got = {}
+	if entry.kind == "petals" then
+		_G.PlayerData.AddCurrency(player, "petals", entry.petals)
+		got.petals = entry.petals
+	else
+		local pool = {}
+		for _, flower in ipairs(FlowerDatabase.Flowers) do
+			if table.find(entry.rarities, flower.rarity) and not flower.isVariant then
+				table.insert(pool, flower)
+			end
+		end
+		got.seeds = {}
+		for _ = 1, entry.count do
+			local flower = pool[math.random(1, #pool)]
+			local seedId = FlowerDatabase.GetSeedId(flower.id)
+			_G.PlayerData.AddItem(player, "seeds", seedId)
+			table.insert(got.seeds, flower.name)
+		end
+	end
+	if _G.Notify then
+		_G.Notify(player, { type = "success", title = entry.name, message = got.petals and (got.petals .. " Petals, in the purse.") or ("Seeds in the bag: " .. table.concat(got.seeds, ", ") .. "."), priority = "Normal" })
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("ExchangeBought", player, { key = key, dewdrops = entry.dewdrops })
+	end
+	_G.PlayerData.SaveData(player)
+	return { success = true, got = got, message = got.petals and (got.petals .. " Petals.") or (table.concat(got.seeds, ", ") .. "."), dewdrops = _G.PlayerData.GetCurrency(player, "dewdrops") }
 end
 
 BuySeedRemote.OnServerInvoke = function(player, seedId, count)
