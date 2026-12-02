@@ -152,9 +152,9 @@ local function useMesh(model, root, species)
 		return false
 	end
 	clone.Parent = model
-	-- Meshes are stored facing +Z with their feet near the bottom of the bounds
+	-- Generated cats face -Z, the same way the root looks. Stand them on the ground.
 	local size = clone:IsA("Model") and clone:GetExtentsSize() or clone.Size
-	clone:PivotTo(root.CFrame * CFrame.new(0, size.Y / 2 - 1.3, 0) * CFrame.Angles(0, math.pi, 0))
+	clone:PivotTo(root.CFrame * CFrame.new(0, size.Y / 2 - 1.3, 0))
 	for _, p in ipairs(parts) do
 		p.Anchored = false
 		p.CanCollide = false
