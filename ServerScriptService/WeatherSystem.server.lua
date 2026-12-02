@@ -252,3 +252,21 @@ task.spawn(function()
 end)
 
 print("[WeatherSystem] Weather system initialized. Current: " .. currentWeather .. ", Season: " .. getCurrentSeason())
+
+------------------------------------------------------------------------
+-- Hooks for AdminSystem (server only)
+------------------------------------------------------------------------
+
+_G.AdminSetWeather = function(name)
+	if table.find(WEATHER_TYPES, name) then
+		currentWeather = name
+		broadcastWeather()
+		return true
+	end
+	return false
+end
+
+_G.AdminSetDayFraction = function(fraction)
+	dayStartTime = os.clock() - math.clamp(fraction, 0, 0.999) * DAY_CYCLE_LENGTH
+	updateTimeOfDay()
+end

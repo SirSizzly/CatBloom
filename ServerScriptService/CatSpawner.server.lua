@@ -345,3 +345,12 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 print("[CatSpawner] Cat system initialized")
+
+-- Hook for AdminSystem (server only)
+_G.AdminSpawnCat = function(player, catId)
+	local catData = CatDatabase.GetById(catId)
+	if catData then
+		return spawnCat(player, catData)
+	end
+	return nil
+end

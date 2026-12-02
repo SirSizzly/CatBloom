@@ -358,3 +358,12 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 print("[ButterflySpawner] Butterfly system initialized")
+
+-- Hook for AdminSystem (server only)
+_G.AdminSpawnButterfly = function(player, butterflyId)
+	local bfData = ButterflyDatabase.GetById(butterflyId)
+	if bfData then
+		return spawnButterfly(player, bfData)
+	end
+	return nil
+end

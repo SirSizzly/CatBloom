@@ -1,0 +1,245 @@
+-- AdminSystem.server.lua (ServerScriptService)
+-- Testing tools for the game's owner. Every command is checked on the server
+-- against the ADMINS list, so nobody else can use them even if they find the
+-- remote. Add a UserId to ADMINS to give someone the panel.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
+local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+local ButterflyDatabase = require(ServerStorage:WaitForChild("ButterflyDatabase"))
+local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
+
+local ADMINS = {
+	[5247373436] = true,   -- SirSizzly21 (James)
+}
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local AdminCommand = Remotes:FindFirstChild("AdminCommand") or Instance.new("RemoteFunction")
+AdminCommand.Name = "AdminCommand"
+AdminCommand.Parent = Remotes
+
+local function isAdmin(player)
+	return ADMINS[player.UserId] == true
+end
+
+local function each(list, callback)
+	for _, item in pairs(list) do
+		if type(item) == "table" and item.id then
+			callback(item)
+		end
+	end
+end
+
+local commands = {}
+
+commands.Petals = function(player)
+	_G.PlayerData.AddCurrency(player, "petals", 1000000)
+	_G.PlayerData.AddCurrency(player, "dewdrops", 5000)
+	return "Added 1,000,000 Petals and 5,000 Dewdrops."
+end
+
+commands.Seeds = function(player)
+	local count = 0
+	each(FlowerDatabase.GetAll(), function(flower)
+		for _ = 1, 3 do
+			_G.PlayerData.AddItem(player, "seeds", FlowerDatabase.GetSeedId(flower.id))
+		end
+		count = count + 1
+	end)
+	return "Added 3 seeds of each of the " .. count .. " flowers."
+end
+
+commands.Flowers = function(player)
+	local count = 0
+	each(FlowerDatabase.GetAll(), function(flower)
+		_G.PlayerData.AddItem(player, "flowers", { id = flower.id, name = flower.name, rarity = flower.rarity, harvestedAt = os.time() })
+		_G.PlayerData.AddDiscovery(player, "Flowers", flower.id)
+		count = count + 1
+	end)
+	return "Added one of each flower (" .. count .. ") and marked them discovered."
+end
+
+commands.Cats = function(player)
+	local count = 0
+	each(CatDatabase.GetAll(), function(cat)
+		_G.PlayerData.AddItem(player, "cats", {
+			id = cat.id, species = cat.id, name = cat.name, rarity = cat.rarity,
+			personalityTrait = cat.personalityTrait, passiveBonus = cat.passiveBonus, friendship = 0, acquiredAt = os.time(),
+		})
+		_G.PlayerData.AddDiscovery(player, "Cats", cat.id)
+		count = count + 1
+	end)
+	return "Added one of each cat (" .. count .. ") to your bag and collection."
+end
+
+commands.Butterflies = function(player)
+	local count = 0
+	each(ButterflyDatabase.GetAll(), function(butterfly)
+		_G.PlayerData.AddItem(player, "butterflies", { id = butterfly.id, name = butterfly.name, rarity = butterfly.rarity, caughtAt = os.time() })
+		_G.PlayerData.AddDiscovery(player, "Butterflies", butterfly.id)
+		count = count + 1
+	end)
+	return "Added one of each butterfly (" .. count .. ")."
+end
+
+commands.Land = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.garden = data.garden or {}
+	data.garden.landRows = #WorldConfig.Lot.LandRowPrices
+	if _G.RefreshPlayerLot then
+		_G.RefreshPlayerLot(player)
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	return "All " .. WorldConfig.Lot.ExpandedPlots .. " plots are unlocked."
+end
+
+commands.Grow = function(player)
+	local data = _G.PlayerData.GetData(player)
+	local count = 0
+	for _, plot in pairs(data.garden and data.garden.plots or {}) do
+		if type(plot) == "table" and plot.flowerId and plot.plantedAt then
+			plot.plantedAt = 0
+			count = count + 1
+		end
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	return count .. " planted flowers are now fully grown."
+end
+
+commands.PlantAll = function(player)
+	-- Fill every empty unlocked plot with a different flower, fully grown, to see them all
+	local data = _G.PlayerData.GetData(player)
+	data.garden.plots = data.garden.plots or {}
+	local maxPlots = _G.GetMaxPlots and _G.GetMaxPlots(player) or WorldConfig.Lot.BasePlots
+	local flowers = {}
+	each(FlowerDatabase.GetAll(), function(flower)
+		table.insert(flowers, flower)
+	end)
+	local planted = 0
+	for slot = 1, maxPlots do
+		local key = tostring(slot)
+		if not data.garden.plots[key] and not data.garden.plots[slot] then
+			local flower = flowers[(planted % #flowers) + 1]
+			data.garden.plots[key] = { flowerId = flower.id, plantedAt = 0, lastWatered = 0 }
+			planted = planted + 1
+		end
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+	return "Planted " .. planted .. " fully grown flowers in your empty plots."
+end
+
+commands.SpawnCats = function(player)
+	if not _G.AdminSpawnCat then
+		return "Cat spawner is not ready."
+	end
+	local all = {}
+	each(CatDatabase.GetAll(), function(cat)
+		table.insert(all, cat.id)
+	end)
+	local spawned = 0
+	for _ = 1, 12 do
+		if spawned >= 5 then
+			break
+		end
+		if _G.AdminSpawnCat(player, all[math.random(1, #all)]) then
+			spawned = spawned + 1
+		end
+	end
+	return spawned .. " cats walked into your garden (5 at most can visit at once)."
+end
+
+commands.SpawnButterfly = function(player)
+	if not _G.AdminSpawnButterfly then
+		return "Butterfly spawner is not ready."
+	end
+	local all = {}
+	each(ButterflyDatabase.GetAll(), function(butterfly)
+		table.insert(all, butterfly.id)
+	end)
+	local id = all[math.random(1, #all)]
+	_G.AdminSpawnButterfly(player, id)
+	return "A " .. id .. " appeared over your garden."
+end
+
+commands.SkipTutorial = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.tutorial = data.tutorial or {}
+	data.tutorial.completed = true
+	data.tutorial.skipped = true
+	local step = Remotes:FindFirstChild("TutorialStep")
+	if step then
+		step:FireClient(player, { action = "complete", skipped = true, totalSteps = 12 })
+	end
+	return "Tutorial marked complete."
+end
+
+commands.Day = function()
+	if _G.AdminSetDayFraction then
+		_G.AdminSetDayFraction(0.2)
+	end
+	return "Set to midday."
+end
+commands.Dusk = function()
+	if _G.AdminSetDayFraction then
+		_G.AdminSetDayFraction(0.46)
+	end
+	return "Set to dusk."
+end
+commands.Night = function()
+	if _G.AdminSetDayFraction then
+		_G.AdminSetDayFraction(0.7)
+	end
+	return "Set to night."
+end
+
+for _, weather in ipairs({ "Sunny", "Rain", "Storm", "Snow", "Fog", "Wind", "Overcast" }) do
+	commands["Weather" .. weather] = function()
+		if _G.AdminSetWeather and _G.AdminSetWeather(weather) then
+			return "Weather set to " .. weather .. "."
+		end
+		return "Could not set the weather."
+	end
+end
+
+commands.Everything = function(player)
+	for _, name in ipairs({ "Petals", "Seeds", "Flowers", "Cats", "Butterflies", "Land", "SkipTutorial" }) do
+		commands[name](player)
+	end
+	return "Done: currency, every seed, flower, cat and butterfly, all land, tutorial skipped."
+end
+
+AdminCommand.OnServerInvoke = function(player, name)
+	if name == "IsAdmin" then
+		return { admin = isAdmin(player) }
+	end
+	if not isAdmin(player) then
+		return { success = false, message = "Not allowed." }
+	end
+	local command = type(name) == "string" and commands[name]
+	if not command then
+		return { success = false, message = "Unknown command." }
+	end
+	if not (_G.PlayerData and _G.PlayerData.GetData(player)) then
+		return { success = false, message = "Your data is still loading." }
+	end
+	local ok, result = pcall(command, player)
+	if not ok then
+		warn("[Admin] " .. tostring(name) .. " failed: " .. tostring(result))
+		return { success = false, message = "That command hit an error. See the output log." }
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("AdminCommand", player, { command = name })
+	end
+	return { success = true, message = result }
+end
+
+print("[AdminSystem] Ready")
