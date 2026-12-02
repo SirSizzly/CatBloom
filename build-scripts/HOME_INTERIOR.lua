@@ -39,13 +39,13 @@ local WALL_T = 1
 
 -- The street is lit bright, so these draw lighter in game than they read here
 local C = {
-	plaster = Color3.fromRGB(150, 138, 118),
+	plaster = Color3.fromRGB(130, 120, 102),
 	sage = Color3.fromRGB(84, 106, 86),
-	wood = Color3.fromRGB(96, 68, 48),
-	woodDark = Color3.fromRGB(62, 43, 32),
-	floor = Color3.fromRGB(118, 88, 62),
+	wood = Color3.fromRGB(76, 54, 40),
+	woodDark = Color3.fromRGB(52, 37, 28),
+	floor = Color3.fromRGB(100, 76, 56),
 	tile = Color3.fromRGB(150, 146, 136),
-	ceiling = Color3.fromRGB(136, 126, 110),
+	ceiling = Color3.fromRGB(120, 112, 98),
 	lavender = Color3.fromRGB(112, 98, 146),
 	rose = Color3.fromRGB(150, 92, 104),
 	cream = Color3.fromRGB(176, 166, 146),

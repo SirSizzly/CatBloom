@@ -37,11 +37,11 @@ local BRASS = Color3.fromRGB(182, 146, 86)
 local WOOD = Color3.fromRGB(62, 43, 32)
 
 local METALS = {
-	BRONZE = Color3.fromRGB(176, 112, 72),
-	SILVER = Color3.fromRGB(176, 180, 196),
-	GOLD = Color3.fromRGB(226, 180, 70),
-	KEEPSAKE = Color3.fromRGB(206, 150, 150),
-	SECRET = Color3.fromRGB(160, 140, 210),
+	BRONZE = Color3.fromRGB(150, 92, 58),
+	SILVER = Color3.fromRGB(150, 154, 170),
+	GOLD = Color3.fromRGB(204, 156, 52),
+	KEEPSAKE = Color3.fromRGB(172, 112, 100),   -- Rose gold, for achievements without a tier
+	SECRET = Color3.fromRGB(132, 112, 186),
 }
 local TIER_NAMES = { BRONZE = "Bronze", SILVER = "Silver", GOLD = "Gold" }
 local ACCENTS = {
@@ -149,15 +149,19 @@ SHAPES.Social = function(h, cf, s, metal, accent)
 	round(h, 0.6 * s, 0.1 * s, cf * CFrame.new(0, 0.88 * s, 0), metal)
 end
 
--- A crown
+-- A crown resting on a cushion
 SHAPES.Mastery = function(h, cf, s, metal, accent)
-	round(h, 0.28 * s, 0.45 * s, cf * CFrame.new(0, 0.58 * s, 0), metal)
-	round(h, 0.95 * s, 0.4 * s, cf * CFrame.new(0, 1.05 * s, 0), metal)
-	for index = 1, 5 do
-		local angle = index / 5 * math.pi * 2
+	piece(h, Vector3.new(1, 0.34, 1) * s, cf * CFrame.new(0, 0.52 * s, 0), accent, Enum.Material.Fabric)
+	round(h, 0.92 * s, 0.42 * s, cf * CFrame.new(0, 0.9 * s, 0), metal)
+	round(h, 0.98 * s, 0.1 * s, cf * CFrame.new(0, 0.74 * s, 0), metal)
+	for index = 1, 8 do
+		local angle = index / 8 * math.pi * 2
 		local spot = cf * CFrame.new(math.sin(angle) * 0.4 * s, 0, math.cos(angle) * 0.4 * s)
-		piece(h, Vector3.new(0.16, 0.5, 0.16) * s, spot * CFrame.new(0, 1.45 * s, 0), metal)
-		sphere(h, 0.2 * s, spot * CFrame.new(0, 1.76 * s, 0), accent, Enum.Material.SmoothPlastic)
+		local tall = index % 2 == 0 and 0.34 or 0.2
+		piece(h, Vector3.new(0.15, tall, 0.15) * s, spot * CFrame.new(0, (1.11 + tall / 2) * s, 0), metal)
+		if index % 2 == 0 then
+			sphere(h, 0.17 * s, spot * CFrame.new(0, 1.52 * s, 0), CREAM, Enum.Material.SmoothPlastic)
+		end
 	end
 end
 
@@ -277,9 +281,6 @@ panel.BackgroundColor3 = CREAM
 panel.Visible = false
 panel.Parent = gui
 corner(panel, 18)
-local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(440, 520)
-limit.Parent = panel
 local panelTitle = Instance.new("TextLabel")
 panelTitle.Name = "Title"
 panelTitle.BackgroundTransparency = 1
@@ -559,7 +560,7 @@ end
 
 local function drawSlot(marker)
 	local slotId = marker:GetAttribute("SlotId")
-	local scale = marker:GetAttribute("Scale") or 1
+	local scale = (marker:GetAttribute("Scale") or 1) * 1.25
 	local trophy = state.trophies[tostring(slotId)]
 	if not trophy and not state.isOwner then
 		return
@@ -666,7 +667,10 @@ end
 -- Coming and going
 ------------------------------------------------------------------------
 
-local fade = Instance.new("Frame")
+-- A label, not a frame, so the theme does not dress it up as a menu
+local fade = Instance.new("TextLabel")
+fade.Text = ""
+fade.BorderSizePixel = 0
 fade.Name = "Fade"
 fade.Size = UDim2.new(1, 0, 1, 100)
 fade.Position = UDim2.new(0, 0, 0, -60)
@@ -693,7 +697,7 @@ local function updateMood()
 	mood.Enabled = inside
 	if inside then
 		local daylight = math.clamp(1 - math.abs(Lighting.ClockTime - 12.5) / 7.5, 0, 1)
-		mood.Brightness = 0.02 - 0.05 * daylight
+		mood.Brightness = -0.02 - 0.06 * daylight
 		mood.Contrast = 0.04
 		mood.Saturation = 0.04
 	end
