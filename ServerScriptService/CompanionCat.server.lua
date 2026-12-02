@@ -16,6 +16,13 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local CatDatabase = require(ServerStorage:WaitForChild("CatDatabase"))
+-- The bed at home is polish, so a missing poses module turns it off rather
+-- than stopping the companion from following at all.
+local posesModule = ServerStorage:WaitForChild("CatPoses", 10)
+local CatPoses = posesModule and require(posesModule)
+if not CatPoses then
+	warn("[CompanionCat] ServerStorage.CatPoses is missing, so the bed at home is off")
+end
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local function remote(name)
@@ -37,6 +44,27 @@ local saveTickets = {}
 local CAT_HEIGHT = 2.6        -- The companion is scaled to this tall
 local BESIDE = 2.6            -- Studs to the player's left
 local BEHIND = 2.2            -- Studs behind them
+local WALK_SPEED = 9          -- Studs a second on the way to the bed
+
+-- The cushion of the bed in the living room at home. One shared piece of
+-- furniture built by HOME_INTERIOR.lua; looked up once it exists.
+local bedCushion = nil
+local function findBedCushion()
+	if bedCushion and bedCushion.Parent then
+		return bedCushion
+	end
+	local world = Workspace:FindFirstChild("CatBloomWorld")
+	local interior = world and world:FindFirstChild("HomeInterior")
+	local furniture = interior and interior:FindFirstChild("Furniture")
+	local bed = furniture and furniture:FindFirstChild("CompanionBed")
+	bedCushion = bed and (bed.PrimaryPart or bed:FindFirstChild("BedCushion")) or nil
+	return bedCushion
+end
+
+-- Whether this player is standing in their own home, where the bed is theirs
+local function isAtHome(player)
+	return (player:GetAttribute("ViewingHomeOf") or 0) == player.UserId
+end
 
 local function clear(userId)
 	local model = companions[userId]
@@ -128,16 +156,64 @@ local function show(player, species)
 	model.Parent = folder
 	companions[player.UserId] = model
 
+	-- How far the root rides above the cat's own feet, read off the body it
+	-- was just given rather than assumed, because every species is a
+	-- different shape. Used to stand it on the cushion at home.
+	local rootAbove = CAT_HEIGHT / 2
+	do
+		local box, size = model:GetBoundingBox()
+		rootAbove = root.Position.Y - (box.Position.Y - size.Y / 2)
+	end
+
 	-- It trots at the player's left heel, bouncing as it goes, and catches up
-	-- in one step if they walk through a door
+	-- in one step if they walk through a door. At home it heads for the bed
+	-- and sleeps there until its owner leaves.
 	task.spawn(function()
 		local clock = math.random() * 10
+		local napCF = nil
+		local lastTween = nil
 		while model.Parent do
 			clock = clock + 0.2
 			local character = player.Character
 			local body = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if body then
+			local cushion = CatPoses and body and isAtHome(player) and findBedCushion() or nil
+			if cushion then
+				if napCF then
+					-- Asleep. A slow breath, nothing more.
+					root.CFrame = napCF + Vector3.new(0, math.sin(clock * 1.2) * 0.03, 0)
+				else
+					-- The cushion is a cylinder on its side, so its thickness is Size.X
+					local top = cushion.Position.Y + cushion.Size.X / 2
+					local there = Vector3.new(cushion.Position.X, top + rootAbove, cushion.Position.Z)
+					-- Lying with its back to the sofa and its nose toward the fire
+					local facingFire = there + Vector3.new(-0.7, 0, -1)
+					local flat = Vector3.new(there.X, root.Position.Y, there.Z)
+					local distance = (flat - root.Position).Magnitude
+					if distance > 1 then
+						if lastTween then
+							lastTween:Cancel()
+							lastTween = nil
+						end
+						root.CFrame = CFrame.lookAt(root.Position, flat)
+						local walk = TweenService:Create(root, TweenInfo.new(math.min(distance / WALK_SPEED, 3), Enum.EasingStyle.Linear),
+							{ CFrame = CFrame.lookAt(flat, Vector3.new(facingFire.X, flat.Y, facingFire.Z)) })
+						walk:Play()
+						walk.Completed:Wait()
+					end
+					if model.Parent and isAtHome(player) then
+						-- Hop up onto the cushion, then settle onto its side
+						local stand = CFrame.lookAt(there, Vector3.new(facingFire.X, there.Y, facingFire.Z))
+						TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = stand }):Play()
+						task.wait(0.4)
+						root.CFrame = stand
+						napCF = CatPoses.Settle(model, root, stand, "sleep")
+						TweenService:Create(root, TweenInfo.new(0.5), { CFrame = napCF }):Play()
+						task.wait(0.5)
+					end
+				end
+			elseif body then
+				napCF = nil
 				-- The root of a character floats above its feet by the hip height
 				-- plus half the root. Sit the cat on the ground from there, so it
 				-- works whatever avatar the player is wearing.
@@ -155,7 +231,8 @@ local function show(player, species)
 					root.CFrame = target
 				elseif distance > 0.05 then
 					local duration = distance > 10 and 0.18 or 0.3
-					TweenService:Create(root, TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = target }):Play()
+					lastTween = TweenService:Create(root, TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = target })
+					lastTween:Play()
 				end
 			end
 			task.wait(0.2)
@@ -199,7 +276,7 @@ SetCompanion.OnServerInvoke = function(player, species)
 		if _G.Notify and catData then
 			_G.Notify(player, {
 				type = "success", title = catData.name .. " is coming with you",
-				message = "Your companion follows you everywhere. Swap it any time in My cats.", priority = "Normal",
+				message = "Your companion follows you everywhere. Swap it any time in My cats, or at its bed at home.", priority = "Normal",
 			})
 		end
 		if _G.LogAnalytics then

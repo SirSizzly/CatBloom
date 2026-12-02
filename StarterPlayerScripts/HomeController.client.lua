@@ -1491,12 +1491,81 @@ local function hookPlans(interior)
 		end)
 	end
 end
+-- The companion's bed beside the sofa. The prompt is made here on the
+-- device rather than in the shared interior, so only the owner ever sees
+-- one, and it opens the same My cats panel the dock does: who follows you
+-- home and who is on the team live on one card.
+local bedPrompt = nil
+local GetCompanion = Remotes:FindFirstChild("GetCompanion")
+
+local function updateBedPrompt()
+	if not bedPrompt then
+		return
+	end
+	local owner = state ~= nil and state.isOwner == true
+	bedPrompt.Enabled = owner
+	if not owner then
+		return
+	end
+	local hasCompanion = false
+	if GetCompanion then
+		local ok, result = pcall(function()
+			return GetCompanion:InvokeServer()
+		end)
+		hasCompanion = ok and type(result) == "table" and result.companion ~= nil
+	end
+	bedPrompt.ActionText = hasCompanion and "Change cat" or "Choose a cat"
+	bedPrompt.ObjectText = hasCompanion and "Your cat's bed" or "An empty cat bed"
+end
+
+local function hookBed(interior)
+	local furniture = interior:WaitForChild("Furniture", 30)
+	local bed = furniture and furniture:WaitForChild("CompanionBed", 30)
+	local cushion = bed and (bed.PrimaryPart or bed:FindFirstChild("BedCushion"))
+	if not cushion then
+		return
+	end
+	local function activate()
+		if state and state.isOwner and _G.CatBloomDock and _G.CatBloomDock.Cats then
+			_G.CatBloomDock.Cats()
+		end
+	end
+	bedPrompt = Instance.new("ProximityPrompt")
+	bedPrompt.Name = "BedPrompt"
+	bedPrompt.ActionText = "Choose a cat"
+	bedPrompt.ObjectText = "Cat bed"
+	bedPrompt.HoldDuration = 0
+	bedPrompt.MaxActivationDistance = 7
+	bedPrompt.RequiresLineOfSight = false
+	bedPrompt.Enabled = false
+	bedPrompt.Parent = cushion
+	bedPrompt.Triggered:Connect(activate)
+	local click = Instance.new("ClickDetector")
+	click.Name = "BedClick"
+	click.MaxActivationDistance = 24
+	click.Parent = cushion
+	click.MouseClick:Connect(function()
+		if bedPrompt.Enabled then
+			activate()
+		end
+	end)
+	updateBedPrompt()
+end
+
 task.spawn(function()
 	local world = Workspace:WaitForChild("CatBloomWorld", 60)
 	local interior = world and world:WaitForChild("HomeInterior", 60)
 	if interior then
 		hookPlans(interior)
+		hookBed(interior)
 	end
 end)
+
+-- The bed's prompt follows the home state: on for the owner, off for a guest
+local baseRefresh = refresh
+refresh = function()
+	baseRefresh()
+	updateBedPrompt()
+end
 
 refresh()

@@ -257,31 +257,11 @@ local function freeComfort(lot)
 	return spot, { settle = pick.plan.settle, pose = pick.plan.pose, release = release }
 end
 
--- How a cat holds itself once it has settled on a comfort. Pitch rocks it back
--- on its haunches or dips its nose, roll lays it over onto its side. `sink`
--- says to work the drop out from the cat's own build instead of a number: a cat
--- on its side is as low as it is wide, so the body has to come down by the
--- difference or it floats above the bed it is asleep in.
-local POSES = {
-	sleep =  { roll = 74, sink = true },
-	sit =    { pitch = 22 },
-	crouch = { pitch = -12, drop = 0.05 },
-	stand =  {},
-}
-
--- How far to lower a cat that is lying on its side: how tall it stands, less
--- how far it reaches below its middle once rolled over. A cat is usually a
--- little wider than it is tall, so rolling it raises it slightly and the drop
--- comes out small. Working it out at the angle it actually lies at keeps its
--- side on the bed instead of a tenth of a stud through the grass.
-local function lieDrop(model, root, roll)
-	local box, size = model:GetBoundingBox()
-	local standing = root.Position.Y - (box.Position.Y - size.Y / 2)
-	local angle = math.rad(roll or 0)
-	local width = math.min(size.X, size.Z) -- the tail stretches the other axis
-	local lying = size.Y / 2 * math.abs(math.cos(angle)) + width / 2 * math.abs(math.sin(angle))
-	return math.clamp(standing - lying, 0, 1.2)
-end
+-- Poses and the lying drop live in ServerStorage.CatPoses, shared with the
+-- companion cat at home so the two never drift apart.
+local CatPoses = require(ServerStorage:WaitForChild("CatPoses"))
+local POSES = CatPoses.POSES
+local lieDrop = CatPoses.LieDrop
 
 -- `nextSpot` gives the place to walk to next and `alive` says whether there is
 -- still anybody to walk for. A garden cat walks for as long as its owner is in

@@ -384,6 +384,36 @@ do
 	ball(furniture, "VaseBloom", 0.7, floorCF * CFrame.new(-10, 2.6, -6.6), C.blossom)
 end
 
+-- The companion's bed, beside the sofa arm and facing the fire. The cat that
+-- walks with the owner curls up here while they are home, and the owner taps
+-- it to choose which cat that is. One shared piece of furniture: it carries
+-- no player state, and CompanionCat on the server works out where to lay a
+-- cat from the cushion's own bounding box, so moving it here is enough.
+do
+	local at = facing(-4.8, -5.5, "north")
+	local bed = Instance.new("Model")
+	bed.Name = "CompanionBed"
+	bed:SetAttribute("CompanionBed", true)
+	bed.Parent = furniture
+	-- A wicker ring of short staves around a padded base
+	disc(bed, "BedBase", 2.9, 0.3, at * CFrame.new(0, 0.15, 0), C.wood, Enum.Material.Wood, SOLID)
+	for i = 1, 16 do
+		local angle = (i / 16) * math.pi * 2
+		local stave = part(bed, "BedRim", Vector3.new(0.62, 0.72, 0.28),
+			at * CFrame.new(math.cos(angle) * 1.35, 0.5, math.sin(angle) * 1.35) * CFrame.Angles(0, -angle + math.pi / 2, 0),
+			C.wood, Enum.Material.Wood)
+		stave.CastShadow = true
+	end
+	local cushion = disc(bed, "BedCushion", 2.4, 0.5, at * CFrame.new(0, 0.5, 0), C.rose, Enum.Material.Fabric, { CanQuery = true })
+	bed.PrimaryPart = cushion
+	part(bed, "BedPillow", Vector3.new(1.3, 0.34, 0.7), at * CFrame.new(0, 0.85, -0.75) * CFrame.Angles(math.rad(-8), 0, 0), C.cream, Enum.Material.Fabric)
+	-- A pawprint stitched into the cushion so the empty bed still reads as a cat's
+	ball(bed, "BedStitch", 0.42, at * CFrame.new(0, 0.74, 0.1), C.cream, Enum.Material.Fabric)
+	for _, toe in ipairs({ { -0.36, -0.3 }, { -0.13, -0.42 }, { 0.13, -0.42 }, { 0.36, -0.3 } }) do
+		ball(bed, "BedStitch", 0.2, at * CFrame.new(toe[1], 0.74, toe[2] + 0.1), C.cream, Enum.Material.Fabric)
+	end
+end
+
 -- Sideboard on the north wall, right of the hall door. Five spots.
 sideboard(facing(10.2, -12.5, "south"), 5, 4)
 plant(15, 11, 1)
