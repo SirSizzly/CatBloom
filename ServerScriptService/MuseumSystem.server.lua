@@ -290,7 +290,8 @@ local function placeInMuseum(player, itemType, speciesId, quiet)
 		return false
 	end
 	-- Kept under "donations" so museums filled the old way still load
-	data.museum.donations[key] = { speciesId = speciesId, itemType = itemType, donatedAt = os.time() }
+	-- kept marks a piece the player did not have to give up
+	data.museum.donations[key] = { speciesId = speciesId, itemType = itemType, donatedAt = os.time(), kept = true }
 
 	local filled, total = getWingProgress(data, wingId)
 	data.museum.wingProgress = data.museum.wingProgress or {}
@@ -332,6 +333,31 @@ _G.MuseumAutoPlace = function(player, category, speciesId)
 	if itemType then
 		placeInMuseum(player, itemType, speciesId, false)
 	end
+end
+
+-- Flowers and butterflies that were handed over under the old donation rule
+-- are given back, once. Cats were never taken, so there is nothing to return.
+local function returnDonatedItems(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local donations = data and data.museum and data.museum.donations
+	if not donations then
+		return 0
+	end
+	local returned = 0
+	for _, donation in pairs(donations) do
+		if type(donation) == "table" and not donation.kept and not donation.returned then
+			local category = INVENTORY_FOR_TYPE[donation.itemType]
+			local species = (category == "flowers" or category == "butterflies") and lookupSpecies(donation.itemType, donation.speciesId)
+			if species and donation.speciesId then
+				local item = { id = donation.speciesId, name = species.name, rarity = species.rarity }
+				item[category == "flowers" and "harvestedAt" or "caughtAt"] = os.time()
+				_G.PlayerData.AddItem(player, category, item)
+				returned = returned + 1
+			end
+			donation.returned = true
+		end
+	end
+	return returned
 end
 
 -- Everything already discovered goes on display. Catches up saves from
@@ -542,6 +568,17 @@ Players.PlayerAdded:Connect(function(player)
 	-- Anything discovered before the museum filled itself goes on display now
 	task.wait(3)
 	if player.Parent then
+		local returned = returnDonatedItems(player)
+		if returned > 0 then
+			if _G.Notify then
+				_G.Notify(player, {
+					type = "Info", title = "Your donations are back",
+					message = "The museum no longer keeps what you find. " .. returned .. " items you donated are back in your bag, and they stay on display.",
+					priority = "Normal",
+				})
+			end
+			_G.PlayerData.SaveData(player)
+		end
 		local added = placeAllDiscovered(player)
 		if added > 0 and _G.Notify then
 			_G.Notify(player, {
