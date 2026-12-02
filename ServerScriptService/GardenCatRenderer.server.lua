@@ -265,16 +265,22 @@ end
 local POSES = {
 	sleep =  { roll = 74, sink = true },
 	sit =    { pitch = 22 },
-	crouch = { pitch = -12, drop = 0.18 },
+	crouch = { pitch = -12, drop = 0.05 },
 	stand =  {},
 }
 
 -- How far to lower a cat that is lying on its side: how tall it stands, less
--- how thick it is lying down.
-local function lieDrop(model, root)
+-- how far it reaches below its middle once rolled over. A cat is usually a
+-- little wider than it is tall, so rolling it raises it slightly and the drop
+-- comes out small. Working it out at the angle it actually lies at keeps its
+-- side on the bed instead of a tenth of a stud through the grass.
+local function lieDrop(model, root, roll)
 	local box, size = model:GetBoundingBox()
 	local standing = root.Position.Y - (box.Position.Y - size.Y / 2)
-	return math.clamp(standing - math.min(size.X, size.Z) / 2, 0, 1.2)
+	local angle = math.rad(roll or 0)
+	local width = math.min(size.X, size.Z) -- the tail stretches the other axis
+	local lying = size.Y / 2 * math.abs(math.cos(angle)) + width / 2 * math.abs(math.sin(angle))
+	return math.clamp(standing - lying, 0, 1.2)
 end
 
 -- `nextSpot` gives the place to walk to next and `alive` says whether there is
@@ -319,7 +325,7 @@ local function wander(model, root, nextSpot, alive)
 						{ CFrame = perch }):Play()
 					task.wait(0.4)
 				end
-				local drop = pose.sink and lieDrop(model, root) or (pose.drop or 0)
+				local drop = pose.sink and lieDrop(model, root, pose.roll) or (pose.drop or 0)
 				local settled = perch * CFrame.new(0, -drop, 0)
 					* CFrame.Angles(math.rad(pose.pitch or 0), 0, math.rad(pose.roll or 0))
 				TweenService:Create(root, TweenInfo.new(0.5), { CFrame = settled }):Play()
