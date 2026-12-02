@@ -688,7 +688,7 @@ SwingResultRemote.OnClientEvent:Connect(function(data)
 			round.tapped = true
 		end
 		task.delay(0.35, function()
-			if active and active.round == round then
+			if active and round and active.round == round then
 				active.round = nil
 				hideRing()
 				afterFlit()
@@ -702,7 +702,7 @@ SwingResultRemote.OnClientEvent:Connect(function(data)
 			round.tapped = true
 		end
 		task.delay(0.45, function()
-			if active and active.round == round then
+			if active and round and active.round == round then
 				active.round = nil
 				hideRing()
 				afterFlit()
