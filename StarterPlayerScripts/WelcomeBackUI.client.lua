@@ -14,9 +14,10 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local ShowWelcomeBack = Remotes:WaitForChild("ShowWelcomeBack", 30)
 local GetWelcomeBack = Remotes:WaitForChild("GetWelcomeBack", 30)
-if not GetWelcomeBack then
-	warn("[WelcomeBack] GetWelcomeBack is missing")
+if not ShowWelcomeBack or not GetWelcomeBack then
+	warn("[WelcomeBack] remotes are missing")
 	return
 end
 
@@ -313,9 +314,19 @@ local function present(report)
 	}):Play()
 end
 
+-- The server pushes the card once the garden has drawn itself in
+ShowWelcomeBack.OnClientEvent:Connect(function(report)
+	if type(report) == "table" then
+		present(report)
+	end
+end)
+
+-- On a slow phone this script can start after that push, so ask once too
 task.spawn(function()
-	-- Let the garden finish loading in so the card is not the very first frame
-	task.wait(2.5)
+	task.wait(4)
+	if gui.Enabled then
+		return
+	end
 	local ok, report = pcall(function()
 		return GetWelcomeBack:InvokeServer()
 	end)
