@@ -1,5 +1,5 @@
 -- DecorationDatabase.lua (ModuleScript in ServerStorage)
--- All garden decorations for CatBloom: 48 items across 9 categories
+-- All garden decorations for CatBloom: 57 items across 10 categories
 
 local DecorationDatabase = {}
 
@@ -194,6 +194,80 @@ DecorationDatabase.Decorations = {
 		costDewdrops = 0,
 		gridSize = { width = 1, depth = 1 },
 		description = "A whimsical red-capped mushroom you can sit on.",
+		seasonal = nil,
+	},
+
+
+	-- ============ CAT COMFORTS (6) ============
+	-- Things for the cats rather than the garden. A cat on the team will go and
+	-- use a bed or a perch if one is placed, which is what separates these from
+	-- ordinary decorations: they change what the cats do, not just how the lot
+	-- looks. Prices sit below the Seating range because the point is that a new
+	-- player with one cat can afford one.
+	{
+		id = "cat_bed",
+		name = "Cat Bed",
+		category = "CatComforts",
+		rarity = "Common",
+		costPetals = 220,
+		costDewdrops = 0,
+		gridSize = { width = 1, depth = 1 },
+		description = "A soft round bed. A cat will curl up in it and sleep.",
+		seasonal = nil,
+	},
+	{
+		id = "cat_bowl",
+		name = "Feeding Bowls",
+		category = "CatComforts",
+		rarity = "Common",
+		costPetals = 150,
+		costDewdrops = 0,
+		gridSize = { width = 1, depth = 1 },
+		description = "Two little bowls on a mat. Cats drift over for a drink.",
+		seasonal = nil,
+	},
+	{
+		id = "yarn_basket",
+		name = "Basket of Yarn",
+		category = "CatComforts",
+		rarity = "Common",
+		costPetals = 280,
+		costDewdrops = 0,
+		gridSize = { width = 1, depth = 1 },
+		description = "A tipped basket with the yarn spilling out. Cats cannot leave it alone.",
+		seasonal = nil,
+	},
+	{
+		id = "scratching_post",
+		name = "Scratching Post",
+		category = "CatComforts",
+		rarity = "Uncommon",
+		costPetals = 640,
+		costDewdrops = 0,
+		gridSize = { width = 1, depth = 1 },
+		description = "Carpeted, with a ball on a string. Cats stop here on their rounds.",
+		seasonal = nil,
+	},
+	{
+		id = "window_perch",
+		name = "Window Perch",
+		category = "CatComforts",
+		rarity = "Uncommon",
+		costPetals = 820,
+		costDewdrops = 0,
+		gridSize = { width = 2, depth = 1 },
+		description = "A cushioned shelf. The best seat in the garden for watching butterflies.",
+		seasonal = nil,
+	},
+	{
+		id = "cat_tower",
+		name = "Cat Tower",
+		category = "CatComforts",
+		rarity = "Rare",
+		costPetals = 2400,
+		costDewdrops = 0,
+		gridSize = { width = 1, depth = 1 },
+		description = "Two levels, a cushion on top and a cubby below. Room for two cats.",
 		seasonal = nil,
 	},
 
@@ -637,7 +711,7 @@ end
 -- All category names
 DecorationDatabase.Categories = {
 	"Fences", "Paths", "Seating", "Lighting", "WaterFeatures",
-	"Statues", "Planters", "Arches", "Signs",
+	"Statues", "Planters", "Arches", "Signs", "CatComforts",
 }
 
 return DecorationDatabase

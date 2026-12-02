@@ -113,7 +113,7 @@ SharedTypes.MuseumWings = {
 -- Decoration categories
 SharedTypes.DecorationCategories = {
 	"Fences", "Paths", "Seating", "Lighting", "WaterFeatures",
-	"Statues", "Planters", "Arches", "Signs",
+	"Statues", "Planters", "Arches", "Signs", "CatComforts",
 }
 
 -- Rebirth tier names

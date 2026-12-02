@@ -27,6 +27,29 @@ local WALK_SPEED = 5            -- Studs per second
 local REST_MIN, REST_MAX = 2, 7 -- Seconds a cat pauses between walks
 local SIT_CHANCE = 0.35
 
+-- Cat comforts are the one kind of decoration the cats notice. A piece placed
+-- in the garden becomes somewhere a cat will walk to and settle for a while,
+-- which is the whole point of buying one: you see your cats use it.
+--   settle: seconds it stays there, so a bed holds a cat far longer than a bowl
+--   pose:   how it sits once it arrives
+--   room:   how many cats the piece takes at once
+--   lift:   how far off the ground the cat ends up, so one on a tower is up
+--           on the top platform and one in a bed is down on the grass
+local COMFORTS = {
+	cat_bed =         { settle = 26, pose = "sleep",  room = 1, lift = 0.2 },
+	window_perch =    { settle = 22, pose = "sleep",  room = 1, lift = 1.5 },
+	cat_tower =       { settle = 20, pose = "sit",    room = 2, lift = 2.2 },
+	yarn_basket =     { settle = 11, pose = "crouch", room = 1, lift = 0.2 },
+	cat_bowl =        { settle = 8,  pose = "crouch", room = 2, lift = 0 },
+	scratching_post = { settle = 7,  pose = "stand",  room = 1, lift = 0 },
+}
+local COMFORT_CHANCE = 0.45 -- How often a cat heads for a comfort over the grass
+local DECOR_FOLDER = "Decorations"
+
+-- Who is sitting on what, so two cats do not end up inside the same bed.
+-- Keyed on the rendered decoration model and cleared when the model goes.
+local comfortTaken = setmetatable({}, { __mode = "k" })
+
 local RARITY_GLOW = {
 	Rare = Color3.fromRGB(110, 160, 240),
 	Epic = Color3.fromRGB(180, 120, 230),
@@ -186,13 +209,70 @@ local function randomSpot(player, lot)
 	return (base * CFrame.new(x, 1.45, z)).Position
 end
 
+-- A free cat comfort on this lot, if there is one and it has room. Returns the
+-- spot to stand, the plan for settling there, and the claim to let go of after.
+local function freeComfort(lot)
+	local folder = lot and lot:FindFirstChild(DECOR_FOLDER)
+	if not folder then
+		return nil
+	end
+	local options = {}
+	for _, model in ipairs(folder:GetChildren()) do
+		local plan = COMFORTS[model:GetAttribute("DecoId")]
+		if plan and (comfortTaken[model] or 0) < plan.room then
+			local pivot = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+			if pivot then
+				table.insert(options, { model = model, plan = plan, pivot = pivot })
+			end
+		end
+	end
+	if #options == 0 then
+		return nil
+	end
+	local pick = options[math.random(#options)]
+	-- Stand on the piece rather than beside it, nudged off centre so two cats
+	-- sharing a tower are not in the same place. Height is measured from the
+	-- piece's own footing, because a decoration model's centre sits halfway up
+	-- it and a tall tower would otherwise leave a cat hovering in the air.
+	local box, size = pick.model:GetBoundingBox()
+	local centre = box.Position
+	local footing = centre.Y - size.Y / 2
+	local nudge = pick.plan.room > 1 and 0.9 or 0.25
+	local spot = Vector3.new(
+		centre.X + (math.random() * 2 - 1) * nudge,
+		footing + 1.45 + (pick.plan.lift or 0),
+		centre.Z + (math.random() * 2 - 1) * nudge
+	)
+	comfortTaken[pick.model] = (comfortTaken[pick.model] or 0) + 1
+	local released = false
+	local function release()
+		if released then
+			return
+		end
+		released = true
+		comfortTaken[pick.model] = math.max((comfortTaken[pick.model] or 1) - 1, 0)
+	end
+	return spot, { settle = pick.plan.settle, pose = pick.plan.pose, release = release }
+end
+
+-- How a cat holds itself once it has settled on a comfort. Sleeping lies it
+-- flat and low, sitting rocks it back, crouching dips its nose to the bowl.
+local POSES = {
+	sleep =  { pitch = 78, drop = 0.55 },
+	sit =    { pitch = 22, drop = 0 },
+	crouch = { pitch = 34, drop = 0.3 },
+	stand =  { pitch = 0,  drop = 0 },
+}
+
 -- `nextSpot` gives the place to walk to next and `alive` says whether there is
 -- still anybody to walk for. A garden cat walks for as long as its owner is in
 -- the server; the cat out on the street belongs to nobody and walks all day.
+-- `nextSpot` may also return a plan, which is a comfort to settle on when it
+-- gets there instead of taking an ordinary short rest.
 local function wander(model, root, nextSpot, alive)
 	task.spawn(function()
 		while model.Parent and alive() do
-			local target = nextSpot()
+			local target, plan = nextSpot()
 			local from = root.Position
 			local flat = Vector3.new(target.X, from.Y, target.Z)
 			local distance = (flat - from).Magnitude
@@ -204,7 +284,37 @@ local function wander(model, root, nextSpot, alive)
 				tween.Completed:Wait()
 			end
 			if not model.Parent then
+				if plan then
+					plan.release()
+				end
 				break
+			end
+			-- On a comfort, settle into the pose that piece asks for and stay
+			-- put. The claim is let go whatever happens, so a cat that leaves
+			-- mid-nap does not keep a bed to itself for the rest of the round.
+			if plan then
+				local pose = POSES[plan.pose] or POSES.stand
+				local ground = root.CFrame
+				local perch = ground
+				-- The walk above runs flat along the grass, so anything the cat
+				-- is meant to be up on is a hop at the end rather than a slide
+				-- up through the air on the way over.
+				local climb = target.Y - ground.Position.Y
+				if math.abs(climb) > 0.15 then
+					perch = ground + Vector3.new(0, climb, 0)
+					TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+						{ CFrame = perch }):Play()
+					task.wait(0.4)
+				end
+				local settled = perch * CFrame.new(0, -pose.drop, 0) * CFrame.Angles(math.rad(pose.pitch), 0, 0)
+				TweenService:Create(root, TweenInfo.new(0.5), { CFrame = settled }):Play()
+				task.wait(plan.settle)
+				if model.Parent then
+					TweenService:Create(root, TweenInfo.new(0.45), { CFrame = ground }):Play()
+					task.wait(0.5)
+				end
+				plan.release()
+				continue
 			end
 			-- Rest. Sometimes sit back on the haunches for a while.
 			local rest = REST_MIN + math.random() * (REST_MAX - REST_MIN)
@@ -338,6 +448,12 @@ local function addCat(player, cat)
 	end
 
 	wander(model, root, function()
+		if math.random() < COMFORT_CHANCE then
+			local spot, plan = freeComfort(lot)
+			if spot then
+				return spot, plan
+			end
+		end
 		return randomSpot(player, lot)
 	end, function()
 		return player.Parent ~= nil
