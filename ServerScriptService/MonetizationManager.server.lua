@@ -71,7 +71,7 @@ local DEV_PRODUCTS = {
 	RainbowRain    = 0112,
 }
 local BOOST_PRODUCTS = { "GoldenHour", "Sunshower", "CatParade", "ButterflyBloom", "RainbowRain" }
-local CAT_SLOT_ROBUX = { 49, 79, 99, 149, 199 }
+local CAT_SLOT_ROBUX = { 99, 149, 199, 299, 399 }
 
 -- Dewdrops buying a little gameplay, on Grow a Garden's model: slower than
 -- playing, faster than waiting, so the big packs have a reason to exist.
