@@ -198,7 +198,7 @@ end
 
 local function addLine(order, icon, text, tint)
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 32)
+	row.Size = UDim2.new(1, 0, 0, 38)
 	row.BackgroundColor3 = ROW
 	row.BorderSizePixel = 0
 	row.LayoutOrder = order
@@ -277,12 +277,12 @@ local function present(report)
 	local streak = report.streak
 	if streak then
 		if streak.state == "claimable" then
-			addLine(slot(), "\u{2605}", "Your " .. streak.count
-				.. " day streak is waiting on today", GOLD)
+			addLine(slot(), "\u{2605}", streak.count
+				.. " day streak, waiting on today", GOLD)
 		elseif streak.state == "safe" then
 			addLine(slot(), "\u{2605}", streak.count .. " days in a row", GOLD)
 		else
-			addLine(slot(), "\u{2605}", "Your streak ran out. Start another today",
+			addLine(slot(), "\u{2605}", "Streak ran out. Start another today",
 				Color3.fromRGB(190, 130, 130))
 		end
 	end
@@ -291,7 +291,7 @@ local function present(report)
 	-- Saying so out loud makes the garden look worse than saying nothing.
 	if (report.petals or 0) >= 5 then
 		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
-		addLine(slot(), "\u{273F}", who .. " brought back " .. report.petals .. " Petals")
+		addLine(slot(), "\u{273F}", who .. " brought " .. report.petals .. " Petals")
 	end
 
 	-- Every species that opened, past the one in the middle
@@ -304,8 +304,8 @@ local function present(report)
 
 	for _, seed in ipairs(report.seeds or {}) do
 		addLine(slot(), "\u{25CF}", seed.count > 1
-			and (seed.count .. " " .. seed.name .. " seeds turned up")
-			or ("A " .. seed.name .. " seed turned up"))
+			and (seed.count .. " " .. seed.name .. " seeds")
+			or ("A " .. seed.name .. " seed"))
 	end
 
 	listLayout:ApplyLayout()
