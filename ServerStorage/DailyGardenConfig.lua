@@ -96,6 +96,49 @@ function DailyGardenConfig.DayNumber(now)
 	return math.floor((now or os.time()) / SECONDS_PER_DAY)
 end
 
+-- Days are dealt out rather than rolled.
+--
+-- Picking a species at random each morning sounded right and was not: over
+-- thirty days it landed on the same species two mornings running twice, and
+-- "the garden changed overnight" reading the same two days in a row is a flat
+-- note. So the pool is shuffled once per cycle of sixteen days and dealt out
+-- in that order. Every species gets its day, exactly once a fortnight, and a
+-- player who missed Mossbell knows it will come round.
+--
+-- The shuffle is seeded from the cycle number, so it is the same on every
+-- server without anybody storing it.
+local orderCache = {}
+local function cycleOrder(cycle, size)
+	local cached = orderCache[cycle]
+	if cached and #cached == size then
+		return cached
+	end
+
+	local order = {}
+	for index = 1, size do
+		order[index] = index
+	end
+	-- Fisher and Yates, drawing from the hash rather than math.random, because
+	-- every server has to land on the same deal
+	local roll = hash(cycle)
+	for index = size, 2, -1 do
+		roll = hash(roll + index)
+		local swap = (roll % index) + 1
+		order[index], order[swap] = order[swap], order[index]
+	end
+
+	-- A cycle must not open on the species the one before it closed on
+	if size > 1 then
+		local previous = orderCache[cycle - 1]
+		if previous and previous[size] == order[1] then
+			order[1], order[2] = order[2], order[1]
+		end
+	end
+
+	orderCache[cycle] = order
+	return order
+end
+
 -- The species of the day, as the flower database entry. Never nil as long as
 -- the database holds at least one Common.
 function DailyGardenConfig.Species(now)
@@ -104,8 +147,14 @@ function DailyGardenConfig.Species(now)
 		return nil
 	end
 	local day = DailyGardenConfig.DayNumber(now)
-	local index = (hash(day) % #flowers) + 1
-	return flowers[index]
+	local size = #flowers
+	local cycle = math.floor(day / size)
+	local position = day % size
+	-- Deal the cycle before this one first, so the no-repeat check at the
+	-- boundary has something to look at
+	cycleOrder(cycle - 1, size)
+	local order = cycleOrder(cycle, size)
+	return flowers[order[position + 1]]
 end
 
 -- How much extra a harvest of `flowerId` pays today, as a fraction. 0 for
