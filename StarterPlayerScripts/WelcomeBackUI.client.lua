@@ -272,25 +272,8 @@ local function present(report)
 		return order
 	end
 
-	-- Every species that opened, past the one in the middle
-	for index = 2, math.min(#(report.blooms or {}), 5) do
-		local bloom = report.blooms[index]
-		addLine(slot(), "\u{2740}", bloom.count > 1
-			and (bloom.count .. " " .. bloom.name .. " blooms opened")
-			or (bloom.name .. " opened"), RARITY_COLOR[bloom.rarity] or PETAL)
-	end
-
-	if (report.petals or 0) > 0 then
-		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
-		addLine(slot(), "\u{273F}", who .. " brought back " .. report.petals .. " Petals")
-	end
-
-	for _, seed in ipairs(report.seeds or {}) do
-		addLine(slot(), "\u{25CF}", seed.count > 1
-			and (seed.count .. " " .. seed.name .. " seeds turned up")
-			or ("A " .. seed.name .. " seed turned up"))
-	end
-
+	-- Order matters. The streak is the line that decides whether they come
+	-- back tomorrow, so it goes first and the detail follows it.
 	local streak = report.streak
 	if streak then
 		if streak.state == "claimable" then
@@ -302,6 +285,25 @@ local function present(report)
 			addLine(slot(), "\u{2605}", "Your streak ran out. Start another today",
 				Color3.fromRGB(190, 130, 130))
 		end
+	end
+
+	if (report.petals or 0) > 0 then
+		local who = report.catsWorking == 1 and "Your cat" or "Your cats"
+		addLine(slot(), "\u{273F}", who .. " brought back " .. report.petals .. " Petals")
+	end
+
+	-- Every species that opened, past the one in the middle
+	for index = 2, math.min(#(report.blooms or {}), 5) do
+		local bloom = report.blooms[index]
+		addLine(slot(), "\u{2740}", bloom.count > 1
+			and (bloom.count .. " " .. bloom.name .. " blooms opened")
+			or (bloom.name .. " opened"), RARITY_COLOR[bloom.rarity] or PETAL)
+	end
+
+	for _, seed in ipairs(report.seeds or {}) do
+		addLine(slot(), "\u{25CF}", seed.count > 1
+			and (seed.count .. " " .. seed.name .. " seeds turned up")
+			or ("A " .. seed.name .. " seed turned up"))
 	end
 
 	listLayout:ApplyLayout()
