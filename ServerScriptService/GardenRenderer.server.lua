@@ -23,7 +23,17 @@ local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local VIEW_NAME = "FlowerView"
 local STEM_COLOR = Color3.fromRGB(96, 160, 90)
 local SOIL_COLOR = Color3.fromRGB(70, 48, 32)
-local GLOW_RARITIES = { Rare = 0.6, Epic = 1, Legendary = 1.6, Mythic = 2.2 }
+-- Rarity presentation lives in one shared module. It is polish, so a missing
+-- copy must not stop a garden from drawing.
+local RarityLook
+do
+	local module = game:GetService("ReplicatedStorage"):WaitForChild("RarityLook", 10)
+	if module then
+		RarityLook = require(module)
+	else
+		warn("[GardenRenderer] RarityLook is missing, so flowers will draw without their tier treatment")
+	end
+end
 
 local lotByUserId = {}  -- remembered so a lot can be cleared after its owner has left
 
@@ -131,16 +141,17 @@ local function placePlaceholderBloom(parent, flower, base, scale)
 		Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 end
 
-local function addGlow(view, flower, anchorPart)
-	local brightness = GLOW_RARITIES[flower.rarity]
-	if not brightness or not anchorPart then
+-- The whole rarity treatment, handed to ReplicatedStorage.RarityLook so a
+-- Legendary flower, a Legendary cat and a Gold trophy all read the same way.
+-- This used to be a PointLight and nothing else, which is why a Legendary in a
+-- bed of Commons looked like a yellow Common.
+--
+-- `soilY` is where the ground is, for the ring of light a Legendary stands in.
+local function addGlow(view, flower, anchorPart, soilY)
+	if not anchorPart or not RarityLook then
 		return
 	end
-	local light = Instance.new("PointLight")
-	light.Color = flower.color or Color3.new(1, 1, 1)
-	light.Brightness = brightness
-	light.Range = 8 + brightness * 3
-	light.Parent = anchorPart
+	RarityLook.Apply(view, flower.rarity, anchorPart, flower.color or Color3.new(1, 1, 1), soilY)
 end
 
 local function addReadySparkle(anchorPart, flower)
@@ -221,7 +232,8 @@ local function buildView(plotPart, entry)
 			placePlaceholderBloom(view, flower, base, scale)
 		end
 		local anchorPart = view:FindFirstChildWhichIsA("BasePart", true)
-		addGlow(view, flower, anchorPart)
+		-- base is the soil the flower stands in, which is where the ring goes
+		addGlow(view, flower, anchorPart, base.Position.Y)
 		if entry.canHarvest and anchorPart then
 			addReadySparkle(anchorPart, flower)
 		end

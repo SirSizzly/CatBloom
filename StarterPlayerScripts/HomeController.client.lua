@@ -10,6 +10,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
+-- The rarity treatment is polish, so it must never be able to take the home
+-- down with it. If ReplicatedStorage was not synced alongside the scripts, a
+-- bare WaitForChild here would block for ever and no trophy would ever draw.
+local RarityLook
+do
+	local module = game:GetService("ReplicatedStorage"):WaitForChild("RarityLook", 10)
+	if module then
+		RarityLook = require(module)
+	else
+		warn("[Home] RarityLook is missing, so trophies will draw without their tier treatment")
+		RarityLook = { Apply = function() end, Bob = function() return function() end end,
+			Clear = function() end }
+	end
+end
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -44,13 +58,15 @@ local METALS = {
 	SECRET = Color3.fromRGB(132, 112, 186),
 }
 local TIER_NAMES = { BRONZE = "Bronze", SILVER = "Silver", GOLD = "Gold" }
+-- The accent is the one bright colour in each trophy: the flower's petals, the
+-- butterfly's wings, the pennant, the heart, the cushion, the sprig.
 local ACCENTS = {
-	Garden = Color3.fromRGB(140, 200, 140),
-	Collection = Color3.fromRGB(190, 170, 235),
-	Museum = Color3.fromRGB(236, 224, 200),
-	Social = Color3.fromRGB(245, 160, 180),
-	Mastery = Color3.fromRGB(240, 120, 110),
-	Dedication = Color3.fromRGB(150, 190, 235),
+	Garden = Color3.fromRGB(242, 170, 196),
+	Collection = Color3.fromRGB(176, 158, 232),
+	Museum = Color3.fromRGB(232, 194, 128),
+	Social = Color3.fromRGB(246, 150, 172),
+	Mastery = Color3.fromRGB(198, 160, 220),
+	Dedication = Color3.fromRGB(148, 192, 224),
 }
 
 local displayFolder = Instance.new("Folder")
@@ -103,86 +119,262 @@ local function sphere(holder, diameter, cframe, color, material)
 	return piece(holder, Vector3.new(diameter, diameter, diameter), cframe, color, material, Enum.PartType.Ball)
 end
 
+-- Colours the trophies share. The old set was a metal plus one accent per
+-- category, which read as six award cups in different paints. These are warmer
+-- and the shapes below are little scenes rather than awards.
+local POT = Color3.fromRGB(198, 118, 86)        -- terracotta
+local LEAF = Color3.fromRGB(126, 176, 112)
+local CAT_FUR = Color3.fromRGB(242, 212, 178)
+local CAT_DARK = Color3.fromRGB(196, 148, 108)
+local GLASS = Color3.fromRGB(226, 240, 240)
+local BOOK_A = Color3.fromRGB(180, 126, 142)
+local BOOK_B = Color3.fromRGB(132, 158, 190)
+local BOOK_C = Color3.fromRGB(214, 180, 120)
+local ROOF = Color3.fromRGB(190, 126, 120)
+
 local SHAPES = {}
 
--- A two handled cup with a sprig in it
-SHAPES.Garden = function(h, cf, s, metal, accent)
-	round(h, 0.28 * s, 0.5 * s, cf * CFrame.new(0, 0.6 * s, 0), metal)
-	round(h, 0.95 * s, 0.8 * s, cf * CFrame.new(0, 1.25 * s, 0), metal)
-	round(h, 1.08 * s, 0.1 * s, cf * CFrame.new(0, 1.68 * s, 0), metal)
-	for _, side in ipairs({ -1, 1 }) do
-		piece(h, Vector3.new(0.12, 0.5, 0.12) * s, cf * CFrame.new(side * 0.62 * s, 1.3 * s, 0), metal)
-		piece(h, Vector3.new(0.2, 0.1, 0.12) * s, cf * CFrame.new(side * 0.54 * s, 1.52 * s, 0), metal)
-	end
-	sphere(h, 0.42 * s, cf * CFrame.new(0, 1.92 * s, 0), accent, Enum.Material.SmoothPlastic)
-end
-
--- A cut gem on a stand
-SHAPES.Collection = function(h, cf, s, metal, accent)
-	round(h, 0.28 * s, 0.55 * s, cf * CFrame.new(0, 0.62 * s, 0), metal)
-	round(h, 0.6 * s, 0.1 * s, cf * CFrame.new(0, 0.92 * s, 0), metal)
-	local gem = piece(h, Vector3.new(0.72, 0.72, 0.72) * s, cf * CFrame.new(0, 1.5 * s, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35.3)), accent,
+-- A little ear, used by both cat trophies
+local function ear(h, cf, s, color)
+	piece(h, Vector3.new(0.17, 0.17, 0.08) * s, cf * CFrame.Angles(0, 0, math.rad(45)), color,
 		Enum.Material.SmoothPlastic)
-	gem.Reflectance = 0.35
 end
 
--- A little temple
+-- A plump pot with a flower leaning out of it. Garden achievements.
+SHAPES.Garden = function(h, cf, s, metal, accent)
+	-- the pot, wider at the lip
+	round(h, 0.78 * s, 0.62 * s, cf * CFrame.new(0, 0.46 * s, 0), POT, Enum.Material.Slate)
+	round(h, 0.92 * s, 0.14 * s, cf * CFrame.new(0, 0.82 * s, 0), POT, Enum.Material.Slate)
+	round(h, 0.84 * s, 0.08 * s, cf * CFrame.new(0, 0.88 * s, 0), Color3.fromRGB(86, 62, 44),
+		Enum.Material.Ground)
+	-- a stem that leans, because a straight one reads as a pipe
+	local lean = cf * CFrame.new(0.06 * s, 1.18 * s, 0) * CFrame.Angles(0, 0, math.rad(-7))
+	round(h, 0.1 * s, 0.56 * s, lean, LEAF, Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.26, 0.1, 0.16) * s,
+			lean * CFrame.new(side * 0.17 * s, -0.06 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 22)),
+			LEAF, Enum.Material.SmoothPlastic)
+	end
+	-- five fat petals and a middle
+	local head = lean * CFrame.new(0, 0.36 * s, 0)
+	for index = 1, 5 do
+		local angle = index / 5 * math.pi * 2
+		sphere(h, 0.3 * s, head * CFrame.new(math.sin(angle) * 0.17 * s, 0, math.cos(angle) * 0.17 * s),
+			accent, Enum.Material.SmoothPlastic)
+	end
+	sphere(h, 0.26 * s, head, Color3.fromRGB(248, 226, 150), Enum.Material.SmoothPlastic)
+	-- a trowel leaning on the pot
+	piece(h, Vector3.new(0.07, 0.5, 0.07) * s,
+		cf * CFrame.new(-0.46 * s, 0.72 * s, 0.2 * s) * CFrame.Angles(math.rad(12), 0, math.rad(16)),
+		Color3.fromRGB(150, 110, 78), Enum.Material.Wood)
+	piece(h, Vector3.new(0.18, 0.22, 0.05) * s,
+		cf * CFrame.new(-0.56 * s, 0.4 * s, 0.24 * s) * CFrame.Angles(math.rad(12), 0, math.rad(16)),
+		metal, Enum.Material.Metal)
+end
+
+-- A butterfly under a bell jar. Collection achievements.
+SHAPES.Collection = function(h, cf, s, metal, accent)
+	round(h, 1.02 * s, 0.1 * s, cf * CFrame.new(0, 0.4 * s, 0), Color3.fromRGB(150, 110, 78),
+		Enum.Material.Wood)
+	-- the butterfly, two wings and a body, tilted as if mid beat
+	local body = cf * CFrame.new(0, 0.92 * s, 0)
+	round(h, 0.09 * s, 0.34 * s, body, Color3.fromRGB(92, 72, 60), Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.34, 0.26, 0.04) * s,
+			body * CFrame.new(side * 0.19 * s, 0.07 * s, 0) * CFrame.Angles(0, 0, math.rad(side * -18)),
+			accent, Enum.Material.SmoothPlastic)
+		piece(h, Vector3.new(0.24, 0.2, 0.04) * s,
+			body * CFrame.new(side * 0.15 * s, -0.12 * s, 0) * CFrame.Angles(0, 0, math.rad(side * -10)),
+			accent, Enum.Material.SmoothPlastic)
+	end
+	-- the jar last, so it sits over everything
+	local jar = round(h, 0.86 * s, 0.9 * s, cf * CFrame.new(0, 0.92 * s, 0), GLASS, Enum.Material.Glass)
+	jar.Transparency = 0.74
+	local dome = sphere(h, 0.86 * s, cf * CFrame.new(0, 1.37 * s, 0), GLASS, Enum.Material.Glass)
+	dome.Transparency = 0.74
+	sphere(h, 0.16 * s, cf * CFrame.new(0, 1.78 * s, 0), metal, Enum.Material.Metal)
+end
+
+-- A little museum with a pennant. Museum achievements.
 SHAPES.Museum = function(h, cf, s, metal, accent)
-	piece(h, Vector3.new(1, 0.14, 0.8) * s, cf * CFrame.new(0, 0.42 * s, 0), metal)
-	for _, x in ipairs({ -0.36, 0.36 }) do
-		for _, z in ipairs({ -0.26, 0.26 }) do
-			round(h, 0.15 * s, 0.85 * s, cf * CFrame.new(x * s, 0.92 * s, z * s), accent, Enum.Material.Marble)
-		end
+	piece(h, Vector3.new(1.06, 0.16, 0.86) * s, cf * CFrame.new(0, 0.43 * s, 0), Color3.fromRGB(228, 216, 196),
+		Enum.Material.Sandstone)
+	-- four rounded columns, shorter and fatter than the old ones
+	for _, x in ipairs({ -0.34, -0.11, 0.11, 0.34 }) do
+		round(h, 0.17 * s, 0.6 * s, cf * CFrame.new(x * s, 0.81 * s, 0.22 * s), Color3.fromRGB(240, 232, 216),
+			Enum.Material.Marble)
+		sphere(h, 0.19 * s, cf * CFrame.new(x * s, 1.12 * s, 0.22 * s), Color3.fromRGB(240, 232, 216),
+			Enum.Material.Marble)
 	end
-	piece(h, Vector3.new(1, 0.14, 0.8) * s, cf * CFrame.new(0, 1.42 * s, 0), metal)
-	piece(h, Vector3.new(0.7, 0.16, 0.8) * s, cf * CFrame.new(0, 1.57 * s, 0), metal)
-	piece(h, Vector3.new(0.36, 0.16, 0.8) * s, cf * CFrame.new(0, 1.73 * s, 0), metal)
+	piece(h, Vector3.new(1.02, 0.12, 0.82) * s, cf * CFrame.new(0, 1.2 * s, 0), Color3.fromRGB(228, 216, 196),
+		Enum.Material.Sandstone)
+	-- a pitched roof rather than a stack of slabs
+	piece(h, Vector3.new(0.78, 0.14, 0.86) * s,
+		cf * CFrame.new(-0.2 * s, 1.36 * s, 0) * CFrame.Angles(0, 0, math.rad(26)), ROOF, Enum.Material.Slate)
+	piece(h, Vector3.new(0.78, 0.14, 0.86) * s,
+		cf * CFrame.new(0.2 * s, 1.36 * s, 0) * CFrame.Angles(0, 0, math.rad(-26)), ROOF, Enum.Material.Slate)
+	-- and a flag on top, which is the bit that makes it read as a place
+	round(h, 0.05 * s, 0.4 * s, cf * CFrame.new(0, 1.72 * s, 0), metal, Enum.Material.Metal)
+	piece(h, Vector3.new(0.3, 0.18, 0.03) * s, cf * CFrame.new(0.16 * s, 1.84 * s, 0), accent,
+		Enum.Material.Fabric)
 end
 
--- A heart
+-- Two cats sitting shoulder to shoulder. Social achievements.
 SHAPES.Social = function(h, cf, s, metal, accent)
-	round(h, 0.28 * s, 0.5 * s, cf * CFrame.new(0, 0.6 * s, 0), metal)
+	round(h, 1.04 * s, 0.1 * s, cf * CFrame.new(0, 0.4 * s, 0), Color3.fromRGB(150, 110, 78),
+		Enum.Material.Wood)
 	for _, side in ipairs({ -1, 1 }) do
-		sphere(h, 0.62 * s, cf * CFrame.new(side * 0.24 * s, 1.62 * s, 0), accent, Enum.Material.SmoothPlastic)
-	end
-	piece(h, Vector3.new(0.6, 0.6, 0.42) * s, cf * CFrame.new(0, 1.34 * s, 0) * CFrame.Angles(0, 0, math.rad(45)), accent, Enum.Material.SmoothPlastic)
-	round(h, 0.6 * s, 0.1 * s, cf * CFrame.new(0, 0.88 * s, 0), metal)
-end
-
--- A crown resting on a cushion
-SHAPES.Mastery = function(h, cf, s, metal, accent)
-	piece(h, Vector3.new(1, 0.34, 1) * s, cf * CFrame.new(0, 0.52 * s, 0), accent, Enum.Material.Fabric)
-	round(h, 0.92 * s, 0.42 * s, cf * CFrame.new(0, 0.9 * s, 0), metal)
-	round(h, 0.98 * s, 0.1 * s, cf * CFrame.new(0, 0.74 * s, 0), metal)
-	for index = 1, 8 do
-		local angle = index / 8 * math.pi * 2
-		local spot = cf * CFrame.new(math.sin(angle) * 0.4 * s, 0, math.cos(angle) * 0.4 * s)
-		local tall = index % 2 == 0 and 0.34 or 0.2
-		piece(h, Vector3.new(0.15, tall, 0.15) * s, spot * CFrame.new(0, (1.11 + tall / 2) * s, 0), metal)
-		if index % 2 == 0 then
-			sphere(h, 0.17 * s, spot * CFrame.new(0, 1.52 * s, 0), CREAM, Enum.Material.SmoothPlastic)
+		local fur = side == -1 and CAT_FUR or CAT_DARK
+		local seat = cf * CFrame.new(side * 0.26 * s, 0, 0) * CFrame.Angles(0, math.rad(side * -16), 0)
+		-- a body that is mostly head, which is the whole trick of cuteness
+		sphere(h, 0.52 * s, seat * CFrame.new(0, 0.7 * s, 0), fur, Enum.Material.SmoothPlastic)
+		sphere(h, 0.46 * s, seat * CFrame.new(0, 1.08 * s, 0), fur, Enum.Material.SmoothPlastic)
+		ear(h, seat * CFrame.new(-0.14 * s, 1.3 * s, 0), s, fur)
+		ear(h, seat * CFrame.new(0.14 * s, 1.3 * s, 0), s, fur)
+		-- eyes, two dots, set wide and low
+		for _, eye in ipairs({ -1, 1 }) do
+			sphere(h, 0.07 * s, seat * CFrame.new(eye * 0.11 * s, 1.08 * s, 0.21 * s),
+				Color3.fromRGB(70, 56, 48), Enum.Material.SmoothPlastic)
+		end
+		-- tails curling towards each other
+		for step = 1, 4 do
+			sphere(h, (0.13 - step * 0.012) * s,
+				seat * CFrame.new(side * (0.2 + step * 0.07) * s, (0.52 + step * 0.09) * s, -0.16 * s),
+				fur, Enum.Material.SmoothPlastic)
 		end
 	end
+	-- a small heart floating between them
+	for _, lobe in ipairs({ -1, 1 }) do
+		sphere(h, 0.17 * s, cf * CFrame.new(lobe * 0.06 * s, 1.52 * s, 0), accent, Enum.Material.Neon)
+	end
+	piece(h, Vector3.new(0.17, 0.17, 0.1) * s, cf * CFrame.new(0, 1.42 * s, 0) * CFrame.Angles(0, 0, math.rad(45)),
+		accent, Enum.Material.Neon)
 end
 
--- A medal on a stand
-SHAPES.Dedication = function(h, cf, s, metal, accent)
-	piece(h, Vector3.new(0.12, 1, 0.12) * s, cf * CFrame.new(0, 0.85 * s, -0.1 * s), metal)
-	piece(h, Vector3.new(0.16, 1.05, 1.05) * s, cf * CFrame.new(0, 1.4 * s, 0) * CFrame.Angles(0, math.rad(90), 0), metal, Enum.Material.Metal, Enum.PartType.Cylinder)
-	piece(h, Vector3.new(0.42, 0.42, 0.06) * s, cf * CFrame.new(0, 1.4 * s, 0.1 * s) * CFrame.Angles(0, 0, math.rad(45)), accent, Enum.Material.SmoothPlastic)
-	for _, side in ipairs({ -1, 1 }) do
-		piece(h, Vector3.new(0.22, 0.55, 0.05) * s, cf * CFrame.new(side * 0.16 * s, 2.05 * s, 0) * CFrame.Angles(0, 0, math.rad(side * 16)), accent,
-			Enum.Material.Fabric)
+-- A cat asleep on a cushion in a crown. Mastery achievements.
+SHAPES.Mastery = function(h, cf, s, metal, accent)
+	-- a cushion with dented corners
+	piece(h, Vector3.new(1.02, 0.3, 1.02) * s, cf * CFrame.new(0, 0.5 * s, 0), accent, Enum.Material.Fabric)
+	for _, x in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -1, 1 }) do
+			sphere(h, 0.26 * s, cf * CFrame.new(x * 0.44 * s, 0.5 * s, z * 0.44 * s), accent,
+				Enum.Material.Fabric)
+		end
+	end
+	-- the cat, curled into a comma
+	local curl = cf * CFrame.new(0, 0.86 * s, 0)
+	sphere(h, 0.72 * s, curl, CAT_FUR, Enum.Material.SmoothPlastic)
+	sphere(h, 0.44 * s, curl * CFrame.new(0.22 * s, 0.1 * s, 0.2 * s), CAT_FUR, Enum.Material.SmoothPlastic)
+	ear(h, curl * CFrame.new(0.12 * s, 0.32 * s, 0.2 * s), s, CAT_FUR)
+	ear(h, curl * CFrame.new(0.34 * s, 0.3 * s, 0.14 * s), s, CAT_FUR)
+	-- shut eyes, which is what makes it read as asleep rather than dead
+	for _, eye in ipairs({ -1, 1 }) do
+		piece(h, Vector3.new(0.09, 0.025, 0.03) * s,
+			curl * CFrame.new(0.3 * s + eye * 0.02 * s, 0.1 * s, 0.38 * s), Color3.fromRGB(70, 56, 48),
+			Enum.Material.SmoothPlastic)
+	end
+	-- tail wrapped round the front
+	for step = 1, 6 do
+		local angle = math.rad(-40 + step * 26)
+		sphere(h, (0.15 - step * 0.008) * s,
+			curl * CFrame.new(math.sin(angle) * 0.38 * s, -0.22 * s, math.cos(angle) * 0.38 * s),
+			CAT_FUR, Enum.Material.SmoothPlastic)
+	end
+	-- and the crown, small and slightly askew
+	local crown = curl * CFrame.new(0.2 * s, 0.44 * s, 0.18 * s) * CFrame.Angles(0, 0, math.rad(-12))
+	round(h, 0.34 * s, 0.1 * s, crown, metal, Enum.Material.Metal)
+	for index = 1, 5 do
+		local angle = index / 5 * math.pi * 2
+		piece(h, Vector3.new(0.07, 0.14, 0.07) * s,
+			crown * CFrame.new(math.sin(angle) * 0.13 * s, 0.11 * s, math.cos(angle) * 0.13 * s), metal,
+			Enum.Material.Metal)
 	end
 end
+
+-- A stack of books with a mug on top. Dedication achievements.
+SHAPES.Dedication = function(h, cf, s, metal, accent)
+	local covers = { BOOK_A, BOOK_B, BOOK_C }
+	local y = 0.46
+	for index, color in ipairs(covers) do
+		local turn = math.rad((index % 2 == 0) and 9 or -6)
+		local w = 0.98 - index * 0.06
+		piece(h, Vector3.new(w, 0.17, w * 0.78) * s,
+			cf * CFrame.new(0, y * s, 0) * CFrame.Angles(0, turn, 0), color, Enum.Material.Fabric)
+		-- pages, a sliver lighter and set in
+		piece(h, Vector3.new(w * 0.94, 0.1, w * 0.72) * s,
+			cf * CFrame.new(0, y * s, 0.01 * s) * CFrame.Angles(0, turn, 0),
+			Color3.fromRGB(246, 240, 226), Enum.Material.SmoothPlastic)
+		y = y + 0.19
+	end
+	-- a mug, body and handle
+	local mug = cf * CFrame.new(-0.12 * s, (y + 0.16) * s, 0)
+	round(h, 0.38 * s, 0.34 * s, mug, Color3.fromRGB(240, 232, 216), Enum.Material.Sandstone)
+	round(h, 0.3 * s, 0.05 * s, mug * CFrame.new(0, 0.16 * s, 0), Color3.fromRGB(150, 104, 72),
+		Enum.Material.SmoothPlastic)
+	piece(h, Vector3.new(0.05, 0.18, 0.05) * s, mug * CFrame.new(0.22 * s, 0, 0),
+		Color3.fromRGB(240, 232, 216), Enum.Material.Sandstone)
+	-- a sprig tucked behind, so it is a reading nook and not just homework
+	round(h, 0.05 * s, 0.3 * s, cf * CFrame.new(0.3 * s, (y + 0.2) * s, -0.06 * s) * CFrame.Angles(0, 0, math.rad(10)),
+		LEAF, Enum.Material.SmoothPlastic)
+	sphere(h, 0.2 * s, cf * CFrame.new(0.33 * s, (y + 0.38) * s, -0.06 * s), accent, Enum.Material.SmoothPlastic)
+end
+
+-- A tier used to be a metal colour and nothing else, so a Gold achievement and
+-- a Bronze one were the same object in different paint. Each tier now gets
+-- something you can see across the room, and Gold borrows the Legendary
+-- treatment from RarityLook so the best trophies and the rarest flowers read as
+-- the same game.
+local TIER_LOOK = {
+	BRONZE = { rarity = "Common" },
+	SILVER = { rarity = "Rare", plate = true },
+	GOLD = { rarity = "Legendary", plate = true, wreath = true },
+	SECRET = { rarity = "Epic", plate = true },
+	KEEPSAKE = { rarity = "Uncommon" },
+}
 
 local function buildTrophy(holder, cframe, scale, trophy)
-	local metal = METALS[trophy.tier] or (trophy.hidden and METALS.SECRET) or METALS.KEEPSAKE
+	local tierKey = trophy.tier or (trophy.hidden and "SECRET") or "KEEPSAKE"
+	local metal = METALS[tierKey] or METALS.KEEPSAKE
 	local accent = ACCENTS[trophy.category] or ACCENTS.Museum
-	piece(holder, Vector3.new(1.3, 0.35, 1.3) * scale, cframe * CFrame.new(0, 0.175 * scale, 0), WOOD, Enum.Material.Wood)
+	local tier = TIER_LOOK[tierKey] or TIER_LOOK.KEEPSAKE
+
+	-- the plinth
+	piece(holder, Vector3.new(1.3, 0.35, 1.3) * scale, cframe * CFrame.new(0, 0.175 * scale, 0), WOOD,
+		Enum.Material.Wood)
 	piece(holder, Vector3.new(0.9, 0.2, 0.04) * scale, cframe * CFrame.new(0, 0.175 * scale, 0.66 * scale), BRASS)
+
+	-- Silver and up get a rim round the plinth, which is most of what separates
+	-- them at a glance
+	if tier.plate then
+		piece(holder, Vector3.new(1.38, 0.05, 1.38) * scale, cframe * CFrame.new(0, 0.37 * scale, 0), metal,
+			Enum.Material.Metal)
+	end
+
+	-- Gold gets a few leaves round the foot, the one bit of ceremony allowed
+	if tier.wreath then
+		for index = 1, 10 do
+			local angle = index / 10 * math.pi * 2
+			piece(holder, Vector3.new(0.17, 0.06, 0.1) * scale,
+				cframe * CFrame.new(math.sin(angle) * 0.56 * scale, 0.42 * scale, math.cos(angle) * 0.56 * scale)
+					* CFrame.Angles(0, -angle, math.rad(18)),
+				metal, Enum.Material.Metal)
+		end
+	end
+
 	local shape = SHAPES[trophy.category] or SHAPES.Garden
 	shape(holder, cframe, scale, metal, accent)
+
+	-- and the shared rarity treatment on top, anchored to the tallest piece so
+	-- the light sits in the trophy rather than under it
+	local tallest, tallestY = nil, -math.huge
+	for _, part in ipairs(holder:GetChildren()) do
+		if part:IsA("BasePart") and part.Position.Y > tallestY then
+			tallest, tallestY = part, part.Position.Y
+		end
+	end
+	if tallest then
+		RarityLook.Apply(holder, tier.rarity, tallest, accent, cframe.Position.Y + 0.36 * scale)
+	end
 end
 
 ------------------------------------------------------------------------
