@@ -51,13 +51,21 @@ local function getFootprint(decoData, rotation)
 	return w, d
 end
 
+local saveQueued = setmetatable({}, { __mode = "k" })
+
 -- Every change is saved and redrawn on the lot
 local function changed(player)
 	if _G.OnDecorationsChanged then
 		_G.OnDecorationsChanged(player)
 	end
-	task.spawn(function()
-		_G.PlayerData.SaveData(player)
+	-- Decorating is a burst of small changes, so save once shortly after the last one
+	saveQueued[player] = (saveQueued[player] or 0) + 1
+	local ticket = saveQueued[player]
+	task.delay(8, function()
+		if saveQueued[player] == ticket and player.Parent then
+			saveQueued[player] = nil
+			_G.PlayerData.SaveData(player)
+		end
 	end)
 end
 

@@ -90,7 +90,7 @@ screenGui.Parent = playerGui
 local decoPanel = Instance.new("Frame")
 decoPanel.Name = "DecoPanel"
 decoPanel.Size = UDim2.new(0, 440, 0, 420)
-decoPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+decoPanel.Position = UDim2.new(0.5, 0, 0.5, -26)
 decoPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 decoPanel.BackgroundColor3 = COLORS.panel
 decoPanel.Visible = false
@@ -160,13 +160,16 @@ hint.TextWrapped = true
 hint.TextTruncate = Enum.TextTruncate.None
 
 local turnBtn = button(toolbar, "Turn", COLORS.lavender)
+turnBtn.Name = "TurnButton"
 turnBtn.Size = UDim2.new(0, 104, 0, 36)
 turnBtn.Position = UDim2.new(0, 14, 1, -46)
 local placeBtn = button(toolbar, "Place", COLORS.green, COLORS.greenDark)
+placeBtn.Name = "PlaceButton"
 placeBtn.Size = UDim2.new(0, 124, 0, 36)
 placeBtn.Position = UDim2.new(0.5, 0, 1, -46)
 placeBtn.AnchorPoint = Vector2.new(0.5, 0)
 local cancelBtn = button(toolbar, "Cancel", COLORS.card)
+cancelBtn.Name = "CancelButton"
 cancelBtn.Size = UDim2.new(0, 104, 0, 36)
 cancelBtn.Position = UDim2.new(1, -14, 1, -46)
 cancelBtn.AnchorPoint = Vector2.new(1, 0)
@@ -317,18 +320,30 @@ local function setHint(text)
 	hint.Text = text
 end
 
+-- The yard tree's leaves hide tiles from above, so thin them out while placing
+local function setYardTreeFaded(faded)
+	local lot = findMyLot()
+	local tree = lot and lot:FindFirstChild("Tree")
+	for _, part in ipairs(tree and tree:GetDescendants() or {}) do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = faded and 0.8 or 0
+		end
+	end
+end
+
 local function liftCamera()
 	local base = lotBase()
 	local camera = Workspace.CurrentCamera
 	if not base or not camera then
 		return
 	end
-	savedCamera = { type = camera.CameraType, subject = camera.CameraSubject }
+	savedCamera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame }
 	local centre = WorldConfig.GetDecorLocalPosition(0, 0, GRID, GRID)
-	local eye = (base * CFrame.new(centre.X, 30, centre.Z - 13)).Position
-	local target = (base * CFrame.new(centre.X, 0, centre.Z + 1)).Position
+	local eye = (base * CFrame.new(centre.X, 27, centre.Z - 9)).Position
+	local target = (base * CFrame.new(centre.X, 0, centre.Z - 2)).Position
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.new(eye, target)
+	setYardTreeFaded(true)
 end
 
 local function restoreCamera()
@@ -337,8 +352,12 @@ local function restoreCamera()
 		camera.CameraType = savedCamera.type or Enum.CameraType.Custom
 		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		camera.CameraSubject = humanoid or savedCamera.subject
+		if savedCamera.cframe then
+			camera.CFrame = savedCamera.cframe
+		end
 	end
 	savedCamera = nil
+	setYardTreeFaded(false)
 end
 
 local refreshPanel
