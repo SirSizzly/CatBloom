@@ -349,7 +349,11 @@ local function buildSign(parent, base)
 	local sign = Instance.new("Model")
 	sign.Name = "Sign"
 	part(sign, "Post", Vector3.new(0.3, 4, 0.3), base * CFrame.new(0, 2, 0), WOOD_DARK, Enum.Material.Wood)
-	local board = part(sign, "Board", Vector3.new(4.4, 1.6, 0.22), base * CFrame.new(0, 4.2, 0.05), WOOD, Enum.Material.WoodPlanks)
+	-- Turned to face the street. Everything else on this pitch is built facing
+	-- +Z, but a SurfaceGui's Front face is the part's own -Z, so a board left
+	-- the same way round as the cart shows its blank back to the pavement.
+	local board = part(sign, "Board", Vector3.new(4.4, 1.6, 0.22),
+		base * CFrame.new(0, 4.2, 0.05) * CFrame.Angles(0, math.pi, 0), WOOD, Enum.Material.WoodPlanks)
 	part(sign, "Base", Vector3.new(1.6, 0.4, 1.6), base * CFrame.new(0, 0.2, 0), Color3.fromRGB(176, 170, 160), Enum.Material.Cobblestone)
 
 	local label = Instance.new("SurfaceGui")
