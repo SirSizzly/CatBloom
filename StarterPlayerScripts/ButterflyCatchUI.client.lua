@@ -40,38 +40,46 @@ local butterflyWorldPosition = nil
 -- Arrow pointing toward butterfly in world when player is not close enough
 local indicator = Instance.new("Frame")
 indicator.Name = "ButterflyIndicator"
-indicator.Size = UDim2.new(0, 44, 0, 44)
+indicator.Size = UDim2.new(0, 150, 0, 36)
 indicator.AnchorPoint = Vector2.new(0.5, 0.5)
-indicator.BackgroundColor3 = COLORS.weeklyAccent
-indicator.BackgroundTransparency = 0.1
+indicator.BackgroundColor3 = Color3.fromRGB(255, 249, 240)
 indicator.Visible = false
 indicator.ZIndex = 50
 indicator.Parent = screenGui
 
 local indicatorCorner = Instance.new("UICorner")
-indicatorCorner.CornerRadius = UDim.new(0, 22)
+indicatorCorner.CornerRadius = UDim.new(1, 0)
 indicatorCorner.Parent = indicator
 
+local indicatorStroke = Instance.new("UIStroke")
+indicatorStroke.Color = Color3.fromRGB(208, 188, 240)
+indicatorStroke.Thickness = 2
+indicatorStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+indicatorStroke.Parent = indicator
+
+-- A little butterfly that rocks from side to side
 local indicatorIcon = Instance.new("TextLabel")
-indicatorIcon.Size = UDim2.new(1, 0, 1, 0)
+indicatorIcon.Size = UDim2.new(0, 34, 1, 0)
+indicatorIcon.Position = UDim2.new(0, 6, 0, 0)
 indicatorIcon.BackgroundTransparency = 1
-indicatorIcon.Text = "B"
-indicatorIcon.TextColor3 = Color3.fromRGB(255, 255, 255)
-indicatorIcon.TextSize = 20
+indicatorIcon.Text = "🦋"
+indicatorIcon.TextSize = 22
 indicatorIcon.Font = Enum.Font.GothamBold
 indicatorIcon.ZIndex = 51
+indicatorIcon.Rotation = -10
 indicatorIcon.Parent = indicator
+TweenService:Create(indicatorIcon, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 10 }):Play()
 
 local indicatorPulse = Instance.new("TextLabel")
 indicatorPulse.Name = "PulseText"
-indicatorPulse.Size = UDim2.new(0, 100, 0, 18)
-indicatorPulse.Position = UDim2.new(0.5, 0, 1, 4)
-indicatorPulse.AnchorPoint = Vector2.new(0.5, 0)
+indicatorPulse.Size = UDim2.new(1, -48, 1, 0)
+indicatorPulse.Position = UDim2.new(0, 42, 0, 0)
 indicatorPulse.BackgroundTransparency = 1
-indicatorPulse.Text = "Butterfly nearby!"
-indicatorPulse.TextColor3 = COLORS.weeklyAccent
-indicatorPulse.TextSize = 11
-indicatorPulse.Font = Enum.Font.GothamBold
+indicatorPulse.Text = "A butterfly!"
+indicatorPulse.TextColor3 = Color3.fromRGB(92, 74, 60)
+indicatorPulse.TextSize = 14
+indicatorPulse.Font = Enum.Font.FredokaOne
+indicatorPulse.TextXAlignment = Enum.TextXAlignment.Left
 indicatorPulse.ZIndex = 51
 indicatorPulse.Parent = indicator
 
@@ -383,7 +391,7 @@ ButterflySpawnedRemote.OnClientEvent:Connect(function(data)
 				-- Update indicator position on screen
 				local screenPos, onScreen = camera:WorldToScreenPoint(butterflyWorldPosition)
 				if onScreen then
-					indicator.Position = UDim2.new(0, math.clamp(screenPos.X, 30, camera.ViewportSize.X - 30), 0, math.clamp(screenPos.Y, 30, camera.ViewportSize.Y - 80))
+					indicator.Position = UDim2.new(0, math.clamp(screenPos.X, 85, camera.ViewportSize.X - 85), 0, math.clamp(screenPos.Y, 30, camera.ViewportSize.Y - 80))
 				else
 					-- Off screen: clamp to edge
 					local viewCenter = camera.ViewportSize / 2
