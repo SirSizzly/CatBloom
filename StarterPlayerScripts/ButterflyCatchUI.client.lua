@@ -601,14 +601,17 @@ SpawnedRemote.OnClientEvent:Connect(function(data)
 		return -- One at a time
 	end
 	local id = data.instanceId or data.butterflyId
+	-- An invisible block around the butterfly on this device only. It carries
+	-- the prompt, and it can be tapped or clicked directly, because a plot or
+	-- a cat standing nearby can otherwise win the one prompt Roblox shows.
 	local anchor = Instance.new("Part")
 	anchor.Name = "ButterflyNetAnchor"
-	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.Size = Vector3.new(2.6, 2.6, 2.6)
 	anchor.Position = data.position
 	anchor.Transparency = 1
 	anchor.Anchored = true
 	anchor.CanCollide = false
-	anchor.CanQuery = false
+	anchor.CanQuery = true
 	anchor.CanTouch = false
 	anchor.Parent = Workspace
 	local prompt = Instance.new("ProximityPrompt")
@@ -618,12 +621,19 @@ SpawnedRemote.OnClientEvent:Connect(function(data)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = data.approach or 7
 	prompt.RequiresLineOfSight = false
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = anchor
-	prompt.Triggered:Connect(function()
-		if active and active.id == id then
+	local function onReady()
+		if active and active.id == id and not active.round then
 			readyNet()
 		end
-	end)
+	end
+	prompt.Triggered:Connect(onReady)
+	local click = Instance.new("ClickDetector")
+	click.Name = "NetClick"
+	click.MaxActivationDistance = (data.approach or 7) + 1
+	click.Parent = anchor
+	click.MouseClick:Connect(onReady)
 
 	active = {
 		id = id,
