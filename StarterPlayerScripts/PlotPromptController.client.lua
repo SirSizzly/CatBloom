@@ -26,8 +26,12 @@ local HarvestFlowerRemote = Remotes:WaitForChild("HarvestFlower")
 local HybridizeFlowersRemote = Remotes:WaitForChild("HybridizeFlowers")
 local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
 local InventoryUpdateRemote = Remotes:WaitForChild("InventoryUpdate")
+local GetReplantOrdersRemote = Remotes:WaitForChild("GetReplantOrders", 30)
+local SetReplantOrderRemote = Remotes:WaitForChild("SetReplantOrder", 30)
+local ReplantOrdersUpdatedRemote = Remotes:WaitForChild("ReplantOrdersUpdated", 30)
 
 local MAIN_PROMPT = "PlotActionPrompt"
+local ORDER_PROMPT = "ReplantOrderPrompt"
 local CROSS_PROMPT = "PlotCrossPrompt"
 
 local COLORS = {
@@ -36,6 +40,8 @@ local COLORS = {
 	rose = Color3.fromRGB(240, 170, 180),
 	row = Color3.fromRGB(240, 232, 214),
 	text = Color3.fromRGB(80, 60, 46),
+	softText = Color3.fromRGB(140, 120, 106),
+	gold = Color3.fromRGB(240, 204, 110),
 }
 
 ------------------------------------------------------------------------
@@ -79,6 +85,43 @@ task.spawn(function()
 		setSeeds(data.inventory.seeds)
 	end
 end)
+
+------------------------------------------------------------------------
+-- Replant orders, one per square
+------------------------------------------------------------------------
+
+-- What the fairy should sow in each square after the cats have picked it.
+-- The server is the authority; this is the copy the prompts read.
+local replantState = { orders = {}, known = {}, stock = {}, hasFairy = false }
+
+-- Filled in once refreshPlot and the lot are in scope, further down. The order
+-- picker calls it so a square's prompt shows its new order straight away.
+local refreshAllPlots = function() end
+
+local function replantSummary(slotIndex, flowerName)
+	if not replantState.hasFairy then
+		return flowerName
+	end
+	local order = slotIndex and replantState.orders[tostring(slotIndex)]
+	if order == "none" then
+		return flowerName .. "  (then bare)"
+	end
+	if type(order) == "string" and order ~= "" and order ~= "same" then
+		local name = string.gsub(order, "Seed$", "")
+		for _, entry in ipairs(replantState.known) do
+			if entry.seedId == order then
+				name = entry.name
+				break
+			end
+		end
+		local have = replantState.stock[order] or 0
+		if have > 0 then
+			return flowerName .. "  (then " .. name .. ")"
+		end
+		return flowerName .. "  (then " .. name .. ", no seed)"
+	end
+	return flowerName .. "  (then the same)"
+end
 
 ------------------------------------------------------------------------
 -- Seed picker
@@ -151,12 +194,127 @@ local function closePicker()
 	pickerSlot = nil
 end
 
+-- Builds one row of the order picker
+local function orderRow(labelText, subText, chosen, onPick, flowerId)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, -8, 0, 46)
+	button.BackgroundColor3 = chosen and COLORS.gold or COLORS.row
+	button.Font = Enum.Font.FredokaOne
+	button.TextScaled = false
+	button.TextSize = 16
+	button.TextXAlignment = Enum.TextXAlignment.Left
+	button.TextColor3 = COLORS.text
+	button.Text = (chosen and "\u{2713}  " or "") .. labelText
+	button.Parent = list
+	round(button, 10)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, flowerId and 46 or 14)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = button
+	if flowerId then
+		local preview = MeshPreview.New("flowers", flowerId)
+		preview.Position = UDim2.new(0, 2, 0.5, -19)
+		preview.Size = UDim2.new(0, 38, 0, 38)
+		preview.ZIndex = 3
+		preview.Parent = button
+	end
+	if subText and subText ~= "" then
+		local sub = Instance.new("TextLabel")
+		sub.BackgroundTransparency = 1
+		sub.AnchorPoint = Vector2.new(1, 0.5)
+		sub.Position = UDim2.new(1, -10, 0.5, 0)
+		sub.Size = UDim2.new(0, 90, 1, 0)
+		sub.Font = Enum.Font.Gotham
+		sub.TextSize = 12
+		sub.TextXAlignment = Enum.TextXAlignment.Right
+		sub.TextColor3 = COLORS.softText or COLORS.text
+		sub.Text = subText
+		sub.ZIndex = 3
+		sub.Parent = button
+	end
+	button.MouseButton1Click:Connect(onPick)
+	return button
+end
+
+-- The order picker for one square. Reached from the Replant order prompt on a
+-- square that is growing something, and from the footer of the seed picker on
+-- an empty one.
+local function openOrderPicker(slotIndex)
+	pickerSlot = slotIndex
+	for _, child in ipairs(list:GetChildren()) do
+		if not child:IsA("UIListLayout") then
+			child:Destroy()
+		end
+	end
+	title.Text = "After the cats pick square " .. tostring(slotIndex)
+
+	local current = replantState.orders[tostring(slotIndex)]
+	local function send(choice)
+		local ok, result = pcall(function()
+			return SetReplantOrderRemote:InvokeServer(slotIndex, choice)
+		end)
+		if ok and type(result) == "table" and result.ok then
+			replantState.orders[tostring(slotIndex)] = (choice == "same") and nil or choice
+			if _G.CatBloomSound then
+				_G.CatBloomSound.Play("plant")
+			end
+		elseif ok and type(result) == "table" and result.reason then
+			-- Say so in the panel the player is looking at, and leave it open
+			title.Text = result.reason
+			return
+		end
+		closePicker()
+		refreshAllPlots()
+	end
+
+	if not replantState.hasFairy then
+		local none = Instance.new("TextLabel")
+		none.BackgroundTransparency = 1
+		none.Size = UDim2.new(1, -8, 0, 70)
+		none.Font = Enum.Font.Gotham
+		none.TextSize = 14
+		none.TextWrapped = true
+		none.TextColor3 = COLORS.text
+		none.Text = "A fairy does the replanting. Choose one at the mushroom house first."
+		none.Parent = list
+		gui.Enabled = true
+		return
+	end
+
+	orderRow("Sow the same again", "", current == nil or current == "same", function()
+		send("same")
+	end)
+	orderRow("Leave it bare", "", current == "none", function()
+		send("none")
+	end)
+
+	for _, entry in ipairs(replantState.known) do
+		if not entry.plantConditions then
+			local have = replantState.stock[entry.seedId] or 0
+			orderRow(entry.name, have > 0 and ("x" .. have) or "no seed",
+				current == entry.seedId, function()
+					send(entry.seedId)
+				end, entry.id)
+		end
+	end
+
+	gui.Enabled = true
+end
+
 local function openPicker(slotIndex)
 	pickerSlot = slotIndex
 	for _, child in ipairs(list:GetChildren()) do
 		if not child:IsA("UIListLayout") then
 			child:Destroy()
 		end
+	end
+	title.Text = "Plant a seed"
+
+	-- Planting is the natural moment to say what should go back here later
+	if replantState.hasFairy then
+		orderRow(replantSummary(slotIndex, "After picking"), "change", false, function()
+			openOrderPicker(slotIndex)
+		end)
 	end
 
 	if #seedOrder == 0 then
@@ -255,16 +413,25 @@ end
 local function refreshPlot(plotPart)
 	local main = plotPart:FindFirstChild(MAIN_PROMPT) or makePrompt(plotPart, MAIN_PROMPT, Enum.KeyCode.E)
 	local cross = plotPart:FindFirstChild(CROSS_PROMPT) or makePrompt(plotPart, CROSS_PROMPT, Enum.KeyCode.F, Vector2.new(0, 70))
+	local order = plotPart:FindFirstChild(ORDER_PROMPT) or makePrompt(plotPart, ORDER_PROMPT, Enum.KeyCode.R, Vector2.new(0, 140))
 
 	if plotPart:GetAttribute("Locked") then
 		main.Enabled = false
 		cross.Enabled = false
+		order.Enabled = false
 		return
 	end
 
 	local flowerId = plotPart:GetAttribute("FlowerId")
 	local flowerName = plotPart:GetAttribute("FlowerName") or "Flower"
 	cross.Enabled = false
+
+	-- The standing order belongs to the square, not to what is in it, so the
+	-- prompt is offered whenever there is something growing there. On an empty
+	-- square the Plant picker carries the same choice in its footer.
+	order.ActionText = "Replant order"
+	order.ObjectText = replantSummary(plotPart:GetAttribute("SlotIndex"), flowerName)
+	order.Enabled = flowerId ~= nil
 
 	if not flowerId then
 		main.ActionText = "Plant"
@@ -297,7 +464,7 @@ local function clearLotPrompts()
 	if myLot then
 		local plots = myLot:FindFirstChild("Plots")
 		for _, plotPart in ipairs(plots and plots:GetChildren() or {}) do
-			for _, name in ipairs({ MAIN_PROMPT, CROSS_PROMPT }) do
+			for _, name in ipairs({ MAIN_PROMPT, CROSS_PROMPT, ORDER_PROMPT }) do
 				local prompt = plotPart:FindFirstChild(name)
 				if prompt then
 					prompt:Destroy()
@@ -306,6 +473,20 @@ local function clearLotPrompts()
 		end
 	end
 	myLot = nil
+end
+
+-- Promised further up, so the order picker can make a square's prompt show
+-- its new standing order without waiting for an attribute to change
+refreshAllPlots = function()
+	if not myLot then
+		return
+	end
+	local plots = myLot:FindFirstChild("Plots")
+	for _, plotPart in ipairs(plots and plots:GetChildren() or {}) do
+		if plotPart:IsA("BasePart") then
+			refreshPlot(plotPart)
+		end
+	end
 end
 
 local function adoptLot(lot)
@@ -379,7 +560,9 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 		return
 	end
 
-	if prompt.Name == CROSS_PROMPT then
+	if prompt.Name == ORDER_PROMPT then
+		openOrderPicker(slotIndex)
+	elseif prompt.Name == CROSS_PROMPT then
 		HybridizeFlowersRemote:FireServer(slotIndex)
 	elseif prompt.Name == MAIN_PROMPT then
 		local action = prompt:GetAttribute("Action")
@@ -398,3 +581,53 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 		end
 	end
 end)
+
+------------------------------------------------------------------------
+-- Keeping the replant orders in step with the server
+------------------------------------------------------------------------
+
+local function applyReplantState(state)
+	if type(state) ~= "table" then
+		return
+	end
+    -- An empty answer means not loaded yet, not "no orders", so keep what we have
+	replantState.orders = state.orders or replantState.orders
+	replantState.known = state.known or replantState.known
+	replantState.stock = state.stock or replantState.stock
+	if state.hasFairy ~= nil then
+		replantState.hasFairy = state.hasFairy
+	end
+	refreshAllPlots()
+end
+
+if ReplantOrdersUpdatedRemote then
+	ReplantOrdersUpdatedRemote.OnClientEvent:Connect(applyReplantState)
+end
+
+if GetReplantOrdersRemote then
+	task.spawn(function()
+		task.wait(3)
+		local ok, state = pcall(function()
+			return GetReplantOrdersRemote:InvokeServer()
+		end)
+		if ok then
+			applyReplantState(state)
+		end
+	end)
+end
+
+-- The bag changes as seeds are spent and found, and the picker shows counts
+if InventoryUpdateRemote then
+	InventoryUpdateRemote.OnClientEvent:Connect(function(category)
+		if category == nil or category == "seeds" then
+			task.spawn(function()
+				local ok, state = pcall(function()
+					return GetReplantOrdersRemote and GetReplantOrdersRemote:InvokeServer()
+				end)
+				if ok then
+					applyReplantState(state)
+				end
+			end)
+		end
+	end)
+end
