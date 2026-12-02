@@ -281,6 +281,65 @@ commands.Trophies = function(player)
 	return "Every trophy is unlocked."
 end
 
+-- Sets the unlocked list to exactly what the player's stats support: anything
+-- the stats have earned is unlocked, anything they have not is locked again.
+--
+-- Trophies unlocks the lot, which is what you want when you are looking at the
+-- hall, and nothing in the game puts it back. This is how you put it back. It
+-- is also the repair for a retuned target: move an achievement from 100 to 250
+-- and the players already past 100 keep it, which is right, but a test account
+-- that was handed it does not.
+commands.RebuildTrophies = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.achievements = data.achievements or { unlocked = {}, stats = {} }
+	local stats = data.achievements.stats or {}
+	local database = require(game:GetService("ServerStorage"):WaitForChild("AchievementDatabase"))
+	local rebuilt, kept, cleared = {}, 0, 0
+	for _, achievement in ipairs(database.Achievements) do
+		local earned = (stats[achievement.trackStat] or 0) >= achievement.target
+		if earned then
+			rebuilt[achievement.id] = true
+			kept = kept + 1
+		elseif data.achievements.unlocked[achievement.id] then
+			cleared = cleared + 1
+		end
+	end
+	data.achievements.unlocked = rebuilt
+	-- Any trophy on display that is no longer earned has to come off the shelf
+	local offShelf = 0
+	local home = data.home
+	if home and type(home.trophies) == "table" then
+		for slotKey, achievementId in pairs(home.trophies) do
+			if not rebuilt[achievementId] then
+				home.trophies[slotKey] = nil
+				offShelf = offShelf + 1
+			end
+		end
+	end
+	if _G.PlayerData.SaveData then
+		_G.PlayerData.SaveData(player)
+	end
+	return ("%d trophies earned, %d locked again, %d taken off the shelf."):format(kept, cleared, offShelf)
+end
+
+-- Takes every trophy off the shelves without touching what is unlocked, for
+-- when you want to lay the hall out again from scratch.
+commands.ClearShelves = function(player)
+	local data = _G.PlayerData.GetData(player)
+	local home = data.home
+	local taken = 0
+	if home and type(home.trophies) == "table" then
+		for slotKey in pairs(home.trophies) do
+			home.trophies[slotKey] = nil
+			taken = taken + 1
+		end
+	end
+	if _G.PlayerData.SaveData then
+		_G.PlayerData.SaveData(player)
+	end
+	return ("%d trophies put away."):format(taken)
+end
+
 commands.Day = function()
 	if _G.AdminSetDayFraction then
 		_G.AdminSetDayFraction(0.2)
