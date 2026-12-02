@@ -302,7 +302,7 @@ local function getMaxPlots(player)
 		return MAX_PLOTS_DEFAULT
 	end
 	local hasPass = data.gamePasses and data.gamePasses.ExpandedGarden
-	return WorldConfig.GetMaxPlots(data.garden and data.garden.landRows, hasPass)
+	return WorldConfig.GetMaxPlots(data.garden, hasPass)
 end
 
 ------------------------------------------------------------------------
@@ -604,16 +604,12 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		})
 		tellPlayer(player, "Bonus bloom!", "Your cats found a second " .. flowerData.name .. ".")
 	end
-	-- Every harvest returns its own seed. That makes planting seed neutral, so
-	-- a garden that is stocked keeps running and seeds are what you buy to make
-	-- it bigger rather than to keep it going. Seasonal variants are the
-	-- exception: they retire with their event and must not seed themselves.
-	if not flowerData.isVariant then
-		_G.PlayerData.AddItem(player, "seeds", FlowerDatabase.GetSeedId(flowerData.id))
-	end
-
-	-- A cat with a seed bonus turns up a second one on top, which is what
-	-- actually grows a player's stock.
+	-- A harvest does not return its seed. It did for a morning on December 2
+	-- and James took it back: a seed neutral garden plus the fairy replanting
+	-- made a garden that ran for ever with nobody in it. Seeds come from the
+	-- shop, the cart, finds in the dirt and the cats' seed bonus below, so
+	-- keeping a garden planted is a thing the player does.
+	-- A cat with a seed bonus turns up a spare, which is what grows a stock.
 	if (catBonuses.seedBonus or 0) > 0 and not flowerData.isVariant and math.random() < catBonuses.seedBonus then
 		_G.PlayerData.AddItem(player, "seeds", FlowerDatabase.GetSeedId(flowerData.id))
 		tellPlayer(player, "An extra seed", "Your cats dug up a spare " .. flowerData.name .. " seed.")

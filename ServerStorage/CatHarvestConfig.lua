@@ -29,11 +29,13 @@
 -- chances are multiplied, so a Mythic on the night shift is better than twice
 -- as likely to turn up a second flower as it is standing in the garden.
 --
--- Plots are left empty, and the fairy fills them again out of the bag. Since
--- every pick returns its own seed, a stocked garden keeps running: seeds are
--- what a player buys to make the garden bigger, not to keep it going. The cap
--- is the number of squares planted, which is why there is no time limit: time
--- stops mattering once everything ready has been picked.
+-- Plots are left empty, and the fairy fills them again out of the bag. A pick
+-- does not return its seed (nor does a harvest by hand; James withdrew that
+-- on December 2 because it made a garden that ran for ever unattended), so
+-- the fairy sows only what the player has bought or found, and a bag runs
+-- down over nights away unless a seed cat is on the team. The cap is the
+-- number of squares planted, which is why there is no time limit: time stops
+-- mattering once everything ready has been picked.
 
 local ServerStorage = game:GetService("ServerStorage")
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
@@ -263,15 +265,9 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 			})
 			bonusBlooms = bonusBlooms + 1
 		end
-		-- Every pick returns its own seed, the same as a harvest by hand, which
-		-- is what lets the fairy keep a stocked garden running. Seasonal
-		-- variants retire with their event and must not seed themselves.
-		if not flower.isVariant then
-			table.insert(data.inventory.seeds, FlowerDatabase.GetSeedId(flower.id))
-			returnedSeeds = returnedSeeds + 1
-		end
-
-		-- And a cat with a seed bonus turns up a spare on top
+		-- A cat with a seed bonus turns up a spare. Seasonal variants retire
+		-- with their event and never seed themselves. (returnedSeeds stays
+		-- in the report at zero so an older card still reads it.)
 		if capacity.seedChance > 0 and not flower.isVariant and random() < capacity.seedChance then
 			table.insert(data.inventory.seeds, FlowerDatabase.GetSeedId(flower.id))
 			savedSeeds = savedSeeds + 1

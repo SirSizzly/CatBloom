@@ -39,7 +39,7 @@ local SAVE_AFTER = 8
 
 local function maxPlots(data)
 	local hasPass = data.gamePasses and data.gamePasses.ExpandedGarden
-	return WorldConfig.GetMaxPlots(data.garden and data.garden.landRows, hasPass)
+	return WorldConfig.GetMaxPlots(data.garden, hasPass)
 end
 
 local function orders(data)

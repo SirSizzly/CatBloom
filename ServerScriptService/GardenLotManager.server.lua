@@ -59,7 +59,11 @@ local function getMaxPlots(player)
 		return WorldConfig.Lot.BasePlots
 	end
 	local hasPass = data.gamePasses and data.gamePasses.ExpandedGarden
-	return WorldConfig.GetMaxPlots(data.garden and data.garden.landRows, hasPass)
+	return WorldConfig.GetMaxPlots(data.garden, hasPass)
+end
+
+local function hasExpandedPass(data)
+	return data and data.gamePasses and data.gamePasses.ExpandedGarden or false
 end
 
 local function setGroupVisible(group, visible)
@@ -83,8 +87,9 @@ local function refreshLandSign(lot, maxPlots, player)
 	local prompt = sign:FindFirstChildOfClass("ProximityPrompt")
 	local label = sign:FindFirstChild("Label", true)
 	local data = player and _G.PlayerData and _G.PlayerData.GetData(player)
-	local landRows = data and data.garden and data.garden.landRows or 0
-	local price = lotCfg.LandRowPrices[landRows + 1]
+	local bought = WorldConfig.PlotsBought(data and data.garden)
+	local cap = WorldConfig.GetPlotCap(hasExpandedPass(data))
+	local price = maxPlots < cap and WorldConfig.PlotPrice(bought + 1) or nil
 	local show = player ~= nil and maxPlots < lotCfg.ExpandedPlots
 
 	for _, piece in ipairs({ sign, lot:FindFirstChild("LandSignPost") }) do
@@ -110,14 +115,16 @@ local function refreshLandSign(lot, maxPlots, player)
 	end
 	if label then
 		if price then
-			label.Text = "Clear this land\n" .. price .. " Petals"
+			label.Text = "Clear a square\n" .. price .. " Petals"
+		elseif maxPlots < lotCfg.ExpandedPlots then
+			label.Text = "More room with the\nExpanded Garden pass"
 		else
 			label.Text = "Your garden is\nfully grown"
 		end
 	end
 	if prompt and price then
 		prompt.ObjectText = "Wild land"
-		prompt.ActionText = "Clear for " .. price .. " Petals"
+		prompt.ActionText = "Clear square " .. (maxPlots + 1) .. " for " .. price .. " Petals"
 	end
 end
 
@@ -313,7 +320,8 @@ local function refreshPlots(lot, maxPlots, player)
 	if decor then
 		local columns = WorldConfig.Lot.GridColumns
 		for row = 1, WorldConfig.Lot.ExpandedPlots / columns do
-			local unlocked = row * columns <= maxPlots
+			-- A row is dug over the moment its first square is bought
+			local unlocked = (row - 1) * columns < maxPlots
 			setGroupVisible(decor:FindFirstChild("BedRow_" .. row), unlocked)
 			setGroupVisible(decor:FindFirstChild("WildRow_" .. row), not unlocked)
 		end
@@ -404,26 +412,38 @@ local function onLandPrompt(lot, player)
 		return
 	end
 	data.garden = data.garden or {}
-	local landRows = data.garden.landRows or 0
-	local price = WorldConfig.Lot.LandRowPrices[landRows + 1]
-	if not price or getMaxPlots(player) >= WorldConfig.Lot.ExpandedPlots then
+	local bought = WorldConfig.PlotsBought(data.garden)
+	local owned = getMaxPlots(player)
+	local cap = WorldConfig.GetPlotCap(hasExpandedPass(data))
+	if owned >= cap then
+		if owned < WorldConfig.Lot.ExpandedPlots then
+			tell(player, "No more room", "The Expanded Garden pass makes room for " .. (WorldConfig.Lot.ExpandedPlots - owned) .. " more squares.")
+		end
+		return
+	end
+	local price = WorldConfig.PlotPrice(bought + 1)
+	if not price then
 		return
 	end
 	local petals = _G.PlayerData.GetCurrency(player, "petals") or 0
 	if petals < price then
-		tell(player, "Not enough Petals", "Clearing this land costs " .. price .. " Petals. You have " .. petals .. ".")
+		tell(player, "Not enough Petals", "Clearing this square costs " .. price .. " Petals. You have " .. petals .. ".")
 		return
 	end
 	_G.PlayerData.RemoveCurrency(player, "petals", price)
-	data.garden.landRows = landRows + 1
+	-- Written as squares from here on; landRows stays as it was so an older
+	-- build reading it is never worse off
+	data.garden.plotsBought = bought + 1
 	refreshPlots(lot, getMaxPlots(player), player)
 	if _G.RefreshGarden then
 		_G.RefreshGarden(player)
 	end
 	if _G.LogAnalytics then
-		_G.LogAnalytics("LandCleared", player, { row = landRows + 1, price = price })
+		_G.LogAnalytics("LandCleared", player, { square = owned + 1, price = price })
 	end
-	tell(player, "Land cleared", "Four new plots are ready for planting.")
+	local nextPrice = WorldConfig.PlotPrice(bought + 2)
+	tell(player, "Square " .. (owned + 1) .. " cleared",
+		nextPrice and (owned + 1 < cap) and ("Ready for planting. The next one is " .. nextPrice .. " Petals.") or "Ready for planting.")
 	_G.PlayerData.SaveData(player)
 end
 

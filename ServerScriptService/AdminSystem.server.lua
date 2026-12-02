@@ -120,6 +120,7 @@ commands.Land = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.garden = data.garden or {}
 	data.garden.landRows = #WorldConfig.Lot.LandRowPrices
+	data.garden.plotsBought = WorldConfig.Lot.ExpandedPlots - WorldConfig.Lot.BasePlots
 	if _G.RefreshPlayerLot then
 		_G.RefreshPlayerLot(player)
 	end

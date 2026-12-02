@@ -35,10 +35,18 @@ WorldConfig.Lot = {
 
 	GridColumns = 4,         -- Plots per row. Slot numbers run left to right, front to back.
 	BasePlots = 8,           -- Two rows to start
-	-- Petals for each extra row of land the player clears. The garden grows one row at a time.
-	LandRowPrices = { 500, 2000, 6000, 15000, 35000, 75000, 150000, 300000 },
-	PassPlots = 8,           -- The Expanded Garden pass gives two rows straight away
-	ExpandedPlots = 40,      -- The most plots a lot can ever hold (10 rows)
+	-- Land is bought one square at a time, in slot order. These are what the
+	-- old rows of four cost; a square costs a quarter of its row, ramped so
+	-- the fourth square of a row is dearer than the first, and a row still
+	-- totals exactly what it did. Saves that bought rows are read as having
+	-- bought four squares per row.
+	LandRowPrices = { 500, 2000, 6000, 15000, 35000, 75000, 150000, 300000,
+		-- Rows nine and ten only open with the pass, and continue the curve
+		450000, 600000 },
+	PlotRamp = { 0.85, 0.95, 1.05, 1.15 },
+	PlotCap = 32,            -- The most squares without the pass (8 rows)
+	ExpandedPlots = 40,      -- The most with the Expanded Garden pass (10 rows). The pass
+	                         -- sells room to keep going, not free squares.
 	PlotSize = 5.5,
 	PlotSpacing = 7,
 	FirstRowOffset = 26,     -- Lot front edge to the center of the first plot row (the cottage sits in front)
@@ -103,13 +111,47 @@ end
 
 -- How many plots a player may use: the starting rows, plus rows bought with
 -- Petals, plus the rows that come with the Expanded Garden pass
-function WorldConfig.GetMaxPlots(landRows, hasExpandedPass)
+-- How many squares a garden has bought. Takes the garden table (reads
+-- `plotsBought`, and the older `landRows` as four squares a row, whichever
+-- is more) or, for old callers, a bare landRows number.
+function WorldConfig.PlotsBought(garden)
 	local lot = WorldConfig.Lot
-	local total = lot.BasePlots + math.max(landRows or 0, 0) * lot.GridColumns
-	if hasExpandedPass then
-		total = total + lot.PassPlots
+	if type(garden) == "number" then
+		return math.max(garden, 0) * lot.GridColumns
 	end
-	return math.min(total, lot.ExpandedPlots)
+	if type(garden) ~= "table" then
+		return 0
+	end
+	local fromRows = math.max(garden.landRows or 0, 0) * lot.GridColumns
+	return math.max(garden.plotsBought or 0, fromRows)
+end
+
+-- The ceiling on squares, with and without the pass
+function WorldConfig.GetPlotCap(hasExpandedPass)
+	local lot = WorldConfig.Lot
+	return hasExpandedPass and lot.ExpandedPlots or lot.PlotCap
+end
+
+function WorldConfig.GetMaxPlots(garden, hasExpandedPass)
+	local lot = WorldConfig.Lot
+	local total = lot.BasePlots + WorldConfig.PlotsBought(garden)
+	return math.min(total, WorldConfig.GetPlotCap(hasExpandedPass))
+end
+
+-- Petals for the n-th bought square (n from 1). Nil past the last row.
+function WorldConfig.PlotPrice(n)
+	local lot = WorldConfig.Lot
+	if type(n) ~= "number" or n < 1 then
+		return nil
+	end
+	local row = math.ceil(n / lot.GridColumns)
+	local rowPrice = lot.LandRowPrices[row]
+	if not rowPrice then
+		return nil
+	end
+	local ramp = lot.PlotRamp[((n - 1) % lot.GridColumns) + 1]
+	-- Rounded to a tidy 5, which keeps a row within a few Petals of its old total
+	return math.floor(rowPrice / lot.GridColumns * ramp / 5 + 0.5) * 5
 end
 
 -- Distance from the lot's front edge to the back of the last row a player owns.
