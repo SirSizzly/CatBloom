@@ -574,7 +574,8 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 			HarvestStreakRemote:FireClient(player, { count = streakCount, multiplier = streakMult, window = HarvestExtras.STREAK_WINDOW })
 		end
 	end
-	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus) * streakMult)
+	local boostMult = _G.ServerBoost and _G.ServerBoost("petals") or 1
+	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus) * streakMult * boostMult)
 
 	-- Add flower to inventory
 	_G.PlayerData.AddItem(player, "flowers", {
@@ -885,7 +886,7 @@ HybridizeRemote.OnServerEvent:Connect(function(player, slotA, slotB, slotC)
 		plot.lastHybridAttempt = now
 	end
 
-	local chance = math.min(1, getHybridChance(player, data, recipe, slots) * (rebirthMult.luck or 1))
+	local chance = math.min(1, getHybridChance(player, data, recipe, slots) * (rebirthMult.luck or 1) * (_G.ServerBoost and _G.ServerBoost("hybridLuck") or 1))
 	if math.random() > chance then
 		-- Hybridization failed. Parents stay planted and can try again after the cooldown.
 		tellPlayer(player, "No luck this time", "The pollen did not take. Try again in a few minutes.")

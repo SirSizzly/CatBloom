@@ -247,6 +247,18 @@ commands.SpawnButterfly = function(player, species)
 	return "A " .. id .. " landed in your garden."
 end
 
+-- Lights a server boost for everyone, by key, without a purchase. Testing only.
+commands.Boost = function(player, key)
+	if not _G.ActivateServerBoost then
+		return "Boosts are not ready."
+	end
+	key = type(key) == "string" and key or "GoldenHour"
+	if not _G.ActivateServerBoost(key, player) then
+		return "No boost called " .. key .. ". Try GoldenHour, Sunshower, CatParade, ButterflyBloom or RainbowRain."
+	end
+	return key .. " is running for everyone in this server."
+end
+
 commands.SkipTutorial = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.tutorial = data.tutorial or {}

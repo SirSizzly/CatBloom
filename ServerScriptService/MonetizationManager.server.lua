@@ -50,7 +50,15 @@ local DEV_PRODUCTS = {
 	Dewdrops50     = 0105,  -- 50 Dewdrops
 	Dewdrops200    = 0106,  -- 200 Dewdrops
 	Dewdrops500    = 0107,  -- 500 Dewdrops
+	-- Server boosts: one buyer, everyone in the server gets it. ServerBoosts
+	-- runs them; these are only the product IDs that light them.
+	GoldenHour     = 0108,
+	Sunshower      = 0109,
+	CatParade      = 0110,
+	ButterflyBloom = 0111,
+	RainbowRain    = 0112,
 }
+local BOOST_PRODUCTS = { "GoldenHour", "Sunshower", "CatParade", "ButterflyBloom", "RainbowRain" }
 
 ------------------------------------------------------------------------
 -- Process developer product receipts
@@ -114,6 +122,13 @@ local function processReceipt(receiptInfo)
 	elseif productId == DEV_PRODUCTS.MuseumTheme then
 		_G.PlayerData.AddItem(player, "cosmetics", "MuseumTheme_Enchanted")
 		handled = true
+	else
+		for _, key in ipairs(BOOST_PRODUCTS) do
+			if productId == DEV_PRODUCTS[key] and _G.ActivateServerBoost then
+				handled = _G.ActivateServerBoost(key, player) == true
+				break
+			end
+		end
 	end
 
 	if handled then
@@ -298,6 +313,19 @@ GetShopInventoryRemote.OnServerInvoke = function(player, tabName)
 				name = pack.name,
 				description = pack.description,
 				robux = pack.robux,
+				productId = isRealId(productId) and productId or nil,
+				owned = false,
+			})
+		end
+
+	elseif tabName == "Boosts" then
+		for _, boost in ipairs(_G.ServerBoostCatalog and _G.ServerBoostCatalog() or {}) do
+			local productId = DEV_PRODUCTS[boost.key]
+			table.insert(items, {
+				key = boost.key,
+				name = boost.name,
+				description = boost.line,
+				robux = boost.robux,
 				productId = isRealId(productId) and productId or nil,
 				owned = false,
 			})

@@ -195,6 +195,26 @@ WorldCues.Cues = {
 			},
 		},
 	},
+	-- A server boost lighting up: heard by everyone, flat, and a tall gold
+	-- burst where the buyer stands so the people nearby see who did it.
+	boostStarted = {
+		sound = "reward",
+		positional = false,
+		layers = {
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 222, 120),
+				size = { 0.8, 0 }, lifetime = { 1.2, 2 }, speed = { 8, 14 },
+				spread = 35, acceleration = Vector3.new(0, -3, 0), count = 40,
+				lightEmission = 0.9,
+			},
+			{
+				texture = SPARKLE, color = Color3.fromRGB(255, 255, 255),
+				size = { 0.4, 0 }, lifetime = { 0.6, 1 }, speed = { 4, 9 },
+				spread = 180, acceleration = Vector3.new(0, 0, 0), count = 24,
+				lightEmission = 0.9,
+			},
+		},
+	},
 	butterflyMiss = {
 		sound = "whiff",
 		positional = false,

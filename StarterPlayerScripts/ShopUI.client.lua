@@ -95,7 +95,7 @@ tabLayout.Padding = UDim.new(0, 4)
 tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Parent = tabBar
 
-local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops" }
+local shopTabs = { "Seeds", "Cosmetics", "Decor", "Passes", "Dewdrops", "Boosts" }
 local activeShopTab = "Seeds"
 
 for tabOrder, tabName in ipairs(shopTabs) do
@@ -325,7 +325,7 @@ local function refreshShop(tabName)
 	end
 
 	-- Adjust grid cell size per tab
-	if tabName == "Passes" or tabName == "Dewdrops" then
+	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" then
 		contentLayout.CellSize = UDim2.new(0, 140, 0, 130)
 	else
 		contentLayout.CellSize = UDim2.new(0, 90, 0, 120)
@@ -358,7 +358,7 @@ local function refreshShop(tabName)
 		elseif tabName == "Passes" then
 			local card = createPassCard(itemData, i)
 			card.Parent = contentFrame
-		elseif tabName == "Dewdrops" then
+		elseif tabName == "Dewdrops" or tabName == "Boosts" then
 			local card = createPassCard(itemData, i)
 			card.Parent = contentFrame
 		end

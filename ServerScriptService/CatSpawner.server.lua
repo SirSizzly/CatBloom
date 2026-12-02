@@ -290,7 +290,7 @@ task.spawn(function()
 					-- Apply luck multiplier to spawn chance
 					local rebirthMult = _G.PlayerData and _G.PlayerData.GetRebirthMultipliers(player) or {}
 					local luckMult = rebirthMult.luck or 1
-					local chance = CAT_SPAWN_BASE_CHANCE * luckMult
+					local chance = CAT_SPAWN_BASE_CHANCE * luckMult * (_G.ServerBoost and _G.ServerBoost("cats") or 1)
 
 					if math.random() <= chance then
 						-- Weighted random by rarity

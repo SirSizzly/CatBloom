@@ -59,6 +59,8 @@ createRemoteFunction("ButterflyReady")       -- Start a swing round: the net com
 createRemoteEvent("ButterflySwing")          -- The client says when it tapped
 createRemoteEvent("ButterflySwingResult")    -- Clean or miss, and where the butterfly went
 createRemoteEvent("HarvestStreak")           -- How long the harvest chain is, for the pill
+createRemoteEvent("ServerBoosts")            -- The boosts running in this server, pushed on change
+createRemoteFunction("GetServerBoosts")      -- The same, asked for on joining
 
 -- Museum system
 createRemoteFunction("DonateToMuseum")

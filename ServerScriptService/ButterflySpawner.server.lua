@@ -590,7 +590,7 @@ task.spawn(function()
 				if #spawnable > 0 then
 					local rebirthMult = _G.PlayerData and _G.PlayerData.GetRebirthMultipliers(player) or {}
 					local luckMult = rebirthMult.luck or 1
-					local chance = SPAWN_BASE_CHANCE * luckMult
+					local chance = SPAWN_BASE_CHANCE * luckMult * (_G.ServerBoost and _G.ServerBoost("butterflies") or 1)
 
 					if math.random() <= chance then
 						-- Weighted random by rarity
