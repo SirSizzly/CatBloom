@@ -90,14 +90,16 @@ local BANNED_ALONE = {
 local RAW_ANYWHERE = { "kkk" }
 
 -- Flatten both lists the same way the input is flattened, once at load rather
--- than on every check. Anything that comes out under three letters is dropped
--- with a warning, because a root that short matches far too much: a screen that
--- refuses every name is as broken as one that refuses none.
-local function flattenList(words, label)
+-- than on every check. Anything too short for how it is matched is dropped with
+-- a warning naming it, because a screen that refuses every name is as broken as
+-- one that refuses none. A root matched anywhere inside a name needs three
+-- letters to be worth anything; one matched as a whole word only needs two,
+-- since "as" there refuses a cat called Ass and nothing else.
+local function flattenList(words, label, shortest)
 	local flat = {}
 	for _, word in ipairs(words) do
 		local f = flatten(word)
-		if #f < 3 then
+		if #f < shortest then
 			warn(("[NameScreen] %s entry %q flattens to %q, too short to match on, so it is being skipped")
 				:format(label, word, f))
 		else
@@ -106,8 +108,8 @@ local function flattenList(words, label)
 	end
 	return flat
 end
-BANNED_ANYWHERE = flattenList(BANNED_ANYWHERE, "BANNED_ANYWHERE")
-BANNED_ALONE = flattenList(BANNED_ALONE, "BANNED_ALONE")
+BANNED_ANYWHERE = flattenList(BANNED_ANYWHERE, "BANNED_ANYWHERE", 3)
+BANNED_ALONE = flattenList(BANNED_ALONE, "BANNED_ALONE", 2)
 
 -- Checks a name. Returns nil when it is fine, or a reason to show the player.
 -- The reason never repeats what they typed and never says which word tripped
