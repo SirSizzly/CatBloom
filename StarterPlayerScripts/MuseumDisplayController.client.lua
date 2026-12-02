@@ -222,7 +222,7 @@ end)
 local function plaque(holder, pedestal, slot)
 	local item = slot.donatedItem
 	local plate = simplePart(holder, Vector3.new(2.5, 1.25, 0.1),
-		CFrame.new(pedestal.Position + Vector3.new(0, 0.3, pedestal.Size.Z / 2 + 0.06)), BRASS)
+		pedestal.CFrame * CFrame.new(0, 0.3, pedestal.Size.Z / 2 + 0.06), BRASS)
 	plate.Name = "Plaque"
 	plate.Material = Enum.Material.Metal
 	local gui = Instance.new("SurfaceGui")
@@ -272,8 +272,8 @@ end
 local function clickToRead(holder, pedestal, slot)
 	local specimen = pedestal:GetAttribute("CaseStyle") == "specimen"
 	local size = specimen and Vector3.new(3.1, 3.1, 1.3) or Vector3.new(3, 3.8, 3)
-	local centre = pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2 + PLINTH_TOP + size.Y / 2, 0)
-	local box = simplePart(holder, size, CFrame.new(centre), CREAM)
+	local centre = pedestal.CFrame * CFrame.new(0, pedestal.Size.Y / 2 + PLINTH_TOP + size.Y / 2, 0)
+	local box = simplePart(holder, size, centre, CREAM)
 	box.Name = "ClickBox"
 	box.Transparency = 1
 	box.CanQuery = true
@@ -321,7 +321,8 @@ local function standInCase(clone, top)
 	local size = clone:GetExtentsSize()
 	local scale = math.clamp(math.min(2.3 / math.max(size.X, size.Z, 0.01), 3.2 / math.max(size.Y, 0.01)), 0.15, 10)
 	clone:ScaleTo(clone:GetScale() * scale)
-	clone:PivotTo(top)
+	-- A case's front is its +Z side, so turn the piece to look out that way
+	clone:PivotTo(top * CFrame.Angles(0, math.pi, 0))
 	local boxCFrame, boxSize = clone:GetBoundingBox()
 	local wanted = top.Position + Vector3.new(0, PLINTH_TOP + boxSize.Y / 2, 0)
 	clone:PivotTo(clone:GetPivot() + (wanted - boxCFrame.Position))
@@ -341,7 +342,7 @@ local function mountOnBoard(clone, top)
 	clone:PivotTo(top * turn)
 	local boxCFrame = clone:GetBoundingBox()
 	-- Held a little proud of the felt so it casts depth, like a pinned specimen
-	local wanted = top.Position + Vector3.new(0, PLINTH_TOP + 1.5, -0.05)
+	local wanted = (top * CFrame.new(0, PLINTH_TOP + 1.5, -0.05)).Position
 	clone:PivotTo(clone:GetPivot() + (wanted - boxCFrame.Position))
 end
 
@@ -350,7 +351,7 @@ local function showItem(pedestal, slot)
 	local holder = Instance.new("Model")
 	holder.Name = "Display_" .. tostring(slot.slotId)
 	holder.Parent = displayFolder
-	local top = CFrame.new(pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2, 0))
+	local top = pedestal.CFrame * CFrame.new(0, pedestal.Size.Y / 2, 0)
 	local rarityColor = RARITY_COLORS[item.rarity] or RARITY_COLORS.Common
 	local color = typeof(item.color) == "Color3" and item.color or rarityColor
 	local specimen = pedestal:GetAttribute("CaseStyle") == "specimen"
@@ -388,7 +389,7 @@ local function showEmpty(pedestal, slot)
 	local holder = Instance.new("Model")
 	holder.Name = "Empty_" .. tostring(slot.slotId)
 	holder.Parent = displayFolder
-	local top = CFrame.new(pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2, 0))
+	local top = pedestal.CFrame * CFrame.new(0, pedestal.Size.Y / 2, 0)
 	-- A dark silhouette waits in the case until the species is found
 	if pedestal:GetAttribute("CaseStyle") == "specimen" then
 		for _, side in ipairs({ -1, 1 }) do
