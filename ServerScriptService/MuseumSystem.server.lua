@@ -354,7 +354,8 @@ GetMuseumStateRemote.OnServerInvoke = function(player, target)
 				end
 				table.insert(slots, {
 					slotId = slot.slotId,
-					label = slot.label,
+					-- Names stay hidden until the species is donated or in hand
+					label = (donatedItem or canDonate) and slot.label or nil,
 					section = section.label,
 					acceptsType = wing.acceptsType,
 					acceptsItemId = slot.acceptsItemId,

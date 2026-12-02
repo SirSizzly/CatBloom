@@ -403,8 +403,18 @@ local function createDisplaySlot(slotInfo, layoutOrder)
 		emptyIcon.Size = UDim2.new(0, 44, 0, 44)
 		emptyIcon.Position = UDim2.new(0.5, 0, 0, 8)
 		emptyIcon.AnchorPoint = Vector2.new(0.5, 0)
-		emptyIcon.BackgroundColor3 = Color3.fromRGB(235, 230, 225)
+		-- Blacked out with a question mark until the species has been found
+		emptyIcon.BackgroundColor3 = Color3.fromRGB(58, 54, 62)
 		emptyIcon.Parent = slot
+
+		local mystery = Instance.new("TextLabel")
+		mystery.Size = UDim2.new(1, 0, 1, 0)
+		mystery.BackgroundTransparency = 1
+		mystery.Text = "?"
+		mystery.TextColor3 = Color3.fromRGB(150, 144, 158)
+		mystery.TextSize = 26
+		mystery.Font = Enum.Font.GothamBold
+		mystery.Parent = emptyIcon
 
 		local eCorner = Instance.new("UICorner")
 		eCorner.CornerRadius = UDim.new(0, 8)
@@ -414,7 +424,8 @@ local function createDisplaySlot(slotInfo, layoutOrder)
 		emptyLabel.Size = UDim2.new(1, 0, 0, 16)
 		emptyLabel.Position = UDim2.new(0, 0, 0, 56)
 		emptyLabel.BackgroundTransparency = 1
-		emptyLabel.Text = slotInfo.label or "Empty"
+		-- The name only shows once you hold one ready to donate
+		emptyLabel.Text = slotInfo.canDonate and slotInfo.label or "???"
 		emptyLabel.TextColor3 = Color3.fromRGB(180, 175, 170)
 		emptyLabel.TextSize = 10
 		emptyLabel.Font = Enum.Font.Gotham

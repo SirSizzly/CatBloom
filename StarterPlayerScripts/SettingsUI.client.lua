@@ -141,8 +141,8 @@ local function createSlider(labelText, initialValue, order, onChange)
 
 	local valueLabel = Instance.new("TextLabel")
 	valueLabel.Name = "Value"
-	valueLabel.Size = UDim2.new(0, 30, 0, 20)
-	valueLabel.Position = UDim2.new(1, -30, 0, 4)
+	valueLabel.Size = UDim2.new(0, 40, 0, 20)
+	valueLabel.Position = UDim2.new(1, -48, 0, 4)   -- Clear of the scroll bar
 	valueLabel.BackgroundTransparency = 1
 	valueLabel.Text = tostring(initialValue)
 	valueLabel.TextColor3 = COLORS.textSecondary
