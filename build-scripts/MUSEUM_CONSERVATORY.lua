@@ -489,6 +489,10 @@ local function gallerySpots(count)
 		for _, z in ipairs({ -9.5, 10, 15.3 }) do
 			add(-innerX, z, 1, 0)
 		end
+		-- Four cases at the corners of the rug, turned to face people walking round
+		for _, corner in ipairs({ { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }) do
+			add(corner[1] * 13.2, corner[2] * 10.4, corner[1] * 0.7, corner[2] * 0.7)
+		end
 		while #spots > count do
 			table.remove(spots)
 		end
@@ -496,8 +500,8 @@ local function gallerySpots(count)
 	-- The last pieces in the list (the rarest) ring the centrepiece, facing out
 	local ringCount = math.max(count - #spots, 0)
 	-- The ring is a little wider than it is deep, to suit the rug
-	local radiusX = ringCount > 9 and 11 or 9
-	local radiusZ = ringCount > 9 and 8.8 or 7.5
+	local radiusX = ringCount > 9 and 11 or 8
+	local radiusZ = ringCount > 9 and 8.8 or 7
 	for index = 1, ringCount do
 		local angle = (index - 0.5) / ringCount * math.pi * 2
 		add(math.sin(angle) * radiusX, math.cos(angle) * radiusZ, math.sin(angle), math.cos(angle))
