@@ -1551,6 +1551,7 @@ local function hookBed(interior)
 	bedPrompt.HoldDuration = 0
 	bedPrompt.MaxActivationDistance = 7
 	bedPrompt.RequiresLineOfSight = false
+	bedPrompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	bedPrompt.Enabled = false
 	bedPrompt.Parent = cushion
 	bedPrompt.Triggered:Connect(activate)
@@ -1605,6 +1606,8 @@ local function hookBook(interior)
 	bookPrompt.HoldDuration = 0
 	bookPrompt.MaxActivationDistance = 7
 	bookPrompt.RequiresLineOfSight = false
+	-- The garden door and the plans board are both within reach of the lectern
+	bookPrompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	bookPrompt.Enabled = false
 	bookPrompt.Parent = page
 	bookPrompt.Triggered:Connect(activate)
