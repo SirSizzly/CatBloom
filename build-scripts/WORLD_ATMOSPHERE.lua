@@ -34,13 +34,14 @@ local LAWN = Color3.fromRGB(162, 216, 148)
 ------------------------------------------------------------------------
 Terrain:Clear()
 local ground = Config.Ground.Size
-Terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(ground.X + 320, 8, ground.Z + 320), Enum.Material.Grass)
+-- Terrain draws its surface 2 studs above the block that was filled, so everything sits 2 lower
+Terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(ground.X + 320, 8, ground.Z + 320), Enum.Material.Grass)
 Terrain.Decoration = true
 Terrain:SetMaterialColor(Enum.Material.Grass, GRASS)
 Terrain:SetMaterialColor(Enum.Material.LeafyGrass, LAWN)
 
 local function lawn(cframe, sizeX, sizeZ)
-	Terrain:FillBlock(cframe * CFrame.new(0, -2, 0), Vector3.new(sizeX, 4, sizeZ), Enum.Material.LeafyGrass)
+	Terrain:FillBlock(cframe * CFrame.new(0, -4, 0), Vector3.new(sizeX, 4, sizeZ), Enum.Material.LeafyGrass)
 end
 
 local street = Config.Street
@@ -79,7 +80,7 @@ for step = 0, 43 do
 	local radius = rng:NextNumber(38, 70)
 	local x = math.cos(angle) * (halfX + 60 + rng:NextNumber(-10, 30))
 	local z = math.sin(angle) * (halfZ + 60 + rng:NextNumber(-10, 30))
-	Terrain:FillBall(Vector3.new(x, -radius * 0.45, z), radius, Enum.Material.Grass)
+	Terrain:FillBall(Vector3.new(x, -radius * 0.45 - 2, z), radius, Enum.Material.Grass)
 end
 
 ------------------------------------------------------------------------
