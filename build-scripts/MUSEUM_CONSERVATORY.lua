@@ -27,11 +27,11 @@ local iw, ih, id = I.Size.X, I.Size.Y, I.Size.Z
 local FLOOR_Y = 1
 
 local C = {
-	mahogany = Color3.fromRGB(86, 40, 30),
-	mahoganyDark = Color3.fromRGB(58, 28, 22),
+	mahogany = Color3.fromRGB(78, 38, 28),
+	mahoganyDark = Color3.fromRGB(52, 26, 20),
 	mahoganyLight = Color3.fromRGB(110, 54, 40),
-	carpet = Color3.fromRGB(96, 14, 22),
-	carpetDeep = Color3.fromRGB(70, 9, 16),
+	carpet = Color3.fromRGB(84, 10, 18),
+	carpetDeep = Color3.fromRGB(60, 7, 13),
 	wall = Color3.fromRGB(70, 72, 80),
 	wallDeep = Color3.fromRGB(54, 56, 64),
 	brass = Color3.fromRGB(182, 146, 86),
@@ -99,7 +99,7 @@ for _, wallName in ipairs({ "WallNorth", "WallSouth", "WallWest", "WallEast" }) 
 	restyle(wallName, C.wall, Enum.Material.Concrete)
 end
 -- The roof becomes glass, so daylight and the evening sky show through
-restyle("Ceiling", C.glass, Enum.Material.Glass, { Transparency = 0.55, CastShadow = false })
+restyle("Ceiling", Color3.fromRGB(150, 176, 186), Enum.Material.Glass, { Transparency = 0.45, CastShadow = true })
 restyle("CuratorDesk", C.mahogany, Enum.Material.Wood)
 restyle("ExitFrameL", C.mahogany, Enum.Material.Wood)
 restyle("ExitFrameR", C.mahogany, Enum.Material.Wood)

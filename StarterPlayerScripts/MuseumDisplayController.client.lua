@@ -370,6 +370,41 @@ local function showEmpty(pedestal, slot)
 	plaque(holder, pedestal, slot)
 end
 
+------------------------------------------------------------------------
+-- Museum mood
+-- The street is lit bright and pastel. Inside the museum a local color grade
+-- deepens the reds and the mahogany so the room stays calm. It eases off at
+-- night, when the room is already dim. Only this player sees it.
+------------------------------------------------------------------------
+
+local Lighting = game:GetService("Lighting")
+local mood = Instance.new("ColorCorrectionEffect")
+mood.Name = "MuseumMood"
+mood.Enabled = false
+mood.TintColor = Color3.fromRGB(255, 228, 210)
+mood.Parent = Lighting
+
+local function updateMood()
+	local inside = (player:GetAttribute("ViewingMuseumOf") or 0) ~= 0
+	mood.Enabled = inside
+	if not inside then
+		return
+	end
+	-- 1 at midday, 0 in the middle of the night
+	local hour = Lighting.ClockTime
+	local daylight = math.clamp(1 - math.abs(hour - 12.5) / 7.5, 0, 1)
+	mood.Brightness = -0.06 - 0.24 * daylight
+	mood.Contrast = 0.1 + 0.22 * daylight
+	mood.Saturation = -0.12
+end
+
+task.spawn(function()
+	while true do
+		updateMood()
+		task.wait(1)
+	end
+end)
+
 local refreshToken = 0
 
 local function refreshDisplays()
