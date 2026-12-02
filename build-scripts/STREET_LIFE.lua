@@ -507,8 +507,10 @@ local function boulder(x, z, scale)
 	ball(country, "Moss", 1.1 * scale, (base * CFrame.new(-0.7 * scale, 1.7 * scale, 0.4 * scale)).Position, C.leafDark, Enum.Material.Grass)
 end
 
-local function pond(x, z, size)
-	local y = groundY(x, z)
+-- lowestY is the ground under the whole pond, so the water never pokes out
+-- of a slope on the downhill side
+local function pond(x, z, size, lowestY)
+	local y = (lowestY or groundY(x, z)) - 0.35
 	local base = CFrame.new(x, y, z)
 	part(country, "PondBank", Vector3.new(0.9, size + 2.4, size + 2.4), base * CFrame.new(0, -0.1, 0) * CFrame.Angles(0, 0, math.rad(90)),
 		Color3.fromRGB(126, 104, 78), Enum.Material.Ground, { Shape = Enum.PartType.Cylinder })
@@ -606,12 +608,31 @@ for _, kind in ipairs(scatter) do
 	task.wait()
 end
 
--- A few ponds in the wider meadow, clear of everything else
-for _, spot in ipairs({ { -210, 120 }, { 190, -126 }, { -70, 178 }, { 96, 186 }, { -150, -150 } }) do
-	local x, z = openSpot(spot[1], spot[2], 18)
-	if x then
-		pond(x, z, rng:NextNumber(14, 22))
+-- A few ponds in the wider meadow. Water needs level ground, so each one
+-- looks around for the flattest clear spot before it settles.
+local function flattestSpot(x, z, radius, reach)
+	local best, bestSlope = nil, math.huge
+	for dx = -reach, reach, 7 do
+		for dz = -reach, reach, 7 do
+			local px, pz = x + dx, z + dz
+			if isOpenLand(px, pz) then
+				local low, high = footing(px, pz, radius)
+				if high - low < bestSlope then
+					best, bestSlope = { x = px, z = pz, y = low }, high - low
+				end
+			end
+		end
 	end
+	return best, bestSlope
+end
+for _, spot in ipairs({ { -210, 120 }, { 190, -126 }, { -70, 178 }, { 96, 186 }, { -150, -150 } }) do
+	local size = rng:NextNumber(14, 20)
+	local found, slope = flattestSpot(spot[1], spot[2], size / 2, 35)
+	-- A pond only looks right on ground that is close to level
+	if found and slope < 2.2 then
+		pond(found.x, found.z, size, found.y)
+	end
+	task.wait()
 end
 
 -- Field walls behind the gardens, suggesting farmland beyond
