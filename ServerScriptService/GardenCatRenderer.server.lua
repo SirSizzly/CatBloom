@@ -223,14 +223,25 @@ local function wander(model, root, nextSpot, alive)
 	end)
 end
 
+-- What to call a cat: the name its owner gave it if there is one, otherwise the
+-- species. A custom name never replaces the species underneath, so a renamed
+-- cat is still a Sakura Bobtail in the collection book and the museum.
+local function catLabel(cat)
+	local custom = cat.customName
+	if type(custom) == "string" and custom ~= "" then
+		return custom
+	end
+	return cat.name or "Cat"
+end
+
 -- Name, and for a visitor a row of hearts showing how close it is to staying
 local function tagText(cat)
 	if cat.adopted then
-		return cat.name or "Cat"
+		return catLabel(cat)
 	end
 	local needed = cat.trustNeeded or 3
 	local trust = math.clamp(cat.trust or 0, 0, needed)
-	return (cat.name or "Cat") .. "\n" .. string.rep("♥", trust) .. string.rep("♡", needed - trust)
+	return catLabel(cat) .. "\n" .. string.rep("♥", trust) .. string.rep("♡", needed - trust)
 end
 
 local function removeCat(userId, instanceId)
@@ -285,7 +296,7 @@ local function addCat(player, cat)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CatPrompt"
 	prompt.ActionText = cat.adopted and "Pet" or "Befriend"
-	prompt.ObjectText = cat.name or "Cat"
+	prompt.ObjectText = catLabel(cat)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 7
 	-- Its own key, so a cat sitting on a plot never hides the plot's prompt

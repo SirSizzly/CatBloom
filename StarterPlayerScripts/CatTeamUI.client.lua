@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local NameCatRemote = Remotes:WaitForChild("NameCat", 30)
 local GetCatTeam = Remotes:WaitForChild("GetCatTeam", 30)
 local SetCatTeam = Remotes:WaitForChild("SetCatTeam", 30)
 local GetCompanion = Remotes:WaitForChild("GetCompanion", 30)
@@ -143,6 +144,7 @@ local function describeTotals(bonuses)
 end
 
 local render   -- Defined below
+local displayName, openRename   -- Defined below, used by the rows
 
 -- Sends a new team to the server. Keeps the panel usable while it waits.
 local function setTeam(wanted)
@@ -272,6 +274,91 @@ end
 -- The companion is the cat that walks with you everywhere. It is separate
 -- from the team: any cat you own can come along, and it changes nothing
 -- about bonuses. It is there to be seen.
+-- What to call a cat in this panel: the name its owner gave it, or the species.
+function displayName(cat)
+	local custom = cat.customName
+	if type(custom) == "string" and custom ~= "" then
+		return custom
+	end
+	return cat.name or "Cat"
+end
+
+-- Swaps the name label for a box, in place. Enter or tapping away commits it,
+-- and an empty box clears the name back to the species.
+function openRename(row, cat)
+	if row:FindFirstChild("RenameBox") then
+		return
+	end
+	local label = row:FindFirstChild("CatName")
+	local detail = row:FindFirstChild("CatDetail")
+	if not label then
+		return
+	end
+	label.Visible = false
+
+	local box = Instance.new("TextBox")
+	box.Name = "RenameBox"
+	box.Position = label.Position
+	box.Size = label.Size
+	box.BackgroundColor3 = CREAM
+	box.BorderSizePixel = 0
+	box.Font = Enum.Font.GothamBold
+	box.TextSize = 15
+	box.TextColor3 = TEXT
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.PlaceholderText = "Name this cat"
+	box.Text = cat.customName or ""
+	box.ClearTextOnFocus = false
+	box.TextEditable = true
+	box.Parent = row
+	corner(box, 8)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = box
+
+	if detail then
+		detail.Text = "Letters only. Roblox checks every name."
+	end
+
+	local done = false
+	local function finish(submitted)
+		if done then
+			return
+		end
+		done = true
+		local wanted = submitted and box.Text or nil
+		box:Destroy()
+		label.Visible = true
+		if not submitted then
+			render()
+			return
+		end
+		if detail then
+			detail.Text = "Checking that name..."
+		end
+		task.spawn(function()
+			local ok, result = pcall(function()
+				return NameCatRemote:InvokeServer(cat.species, wanted)
+			end)
+			if ok and type(result) == "table" and result.ok then
+				if _G.CatBloomSound then
+					_G.CatBloomSound.Play("plant")
+				end
+			elseif ok and type(result) == "table" and result.reason and detail then
+				detail.Text = result.reason
+				task.wait(3)
+			end
+			render()
+		end)
+	end
+
+	box.FocusLost:Connect(function(enterPressed)
+		finish(enterPressed)
+	end)
+	box:CaptureFocus()
+end
+
 local function toggleCompanion(species)
 	if busy then
 		return
@@ -306,29 +393,55 @@ local function buildRow(cat, index)
 	swatch.Size = UDim2.new(0, 38, 0, 38)
 	swatch.Parent = row
 
+	-- Declared before the detail line that reads it. It used to be declared
+	-- after, so it resolved to a nil global and the detail never once said
+	-- "Walking with you".
+	local isCompanion = companion == cat.species
+
 	local name = Instance.new("TextLabel")
+	name.Name = "CatName"
 	name.BackgroundTransparency = 1
 	name.Position = UDim2.new(0, 50, 0, 8)
-	name.Size = UDim2.new(1, -190, 0, 22)
+	name.Size = UDim2.new(1, -236, 0, 22)
 	name.Font = Enum.Font.GothamBold
 	name.TextSize = 16
 	name.TextColor3 = TEXT
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.TextTruncate = Enum.TextTruncate.AtEnd
-	name.Text = cat.name .. (cat.onTeam and "  (on team)" or "")
+	name.Text = displayName(cat) .. (cat.onTeam and "  (on team)" or "")
 	name.Parent = row
 
 	local detail = name:Clone()
+	detail.Name = "CatDetail"
 	detail.Position = UDim2.new(0, 50, 0, 30)
 	detail.Font = Enum.Font.Gotham
 	detail.TextSize = 12
 	detail.TextColor3 = SOFT_TEXT
-	detail.Text = (cat.rarity or "") .. "  " .. (cat.bonus or "")
-		.. (isCompanion and "  Walking with you" or "  Tap for details")
+	-- A renamed cat keeps its species on the second line, so nobody loses track
+	-- of what it actually is
+	detail.Text = (cat.customName and (cat.name .. "  ") or "")
+		.. (cat.rarity or "") .. "  " .. (cat.bonus or "")
+		.. (isCompanion and "  Walking with you" or "")
 	detail.Parent = row
 
-	-- A paw to send this cat walking with you, filled in when it already is
-	local isCompanion = companion == cat.species
+	-- Rename. The box replaces the name in place rather than opening a panel,
+	-- which is one tap on a phone instead of three.
+	local rename = Instance.new("TextButton")
+	rename.Name = "Rename"
+	rename.AnchorPoint = Vector2.new(1, 0.5)
+	rename.Position = UDim2.new(1, -144, 0.5, 0)
+	rename.Size = UDim2.new(0, 36, 0, 36)
+	rename.BackgroundColor3 = ROW_ON
+	rename.Font = Enum.Font.GothamBold
+	rename.TextSize = 15
+	rename.TextColor3 = SOFT_TEXT
+	rename.Text = "\u{270E}"
+	rename.Parent = row
+	corner(rename, 18)
+	rename.Activated:Connect(function()
+		openRename(row, cat)
+	end)
+
 	local walk = Instance.new("TextButton")
 	walk.Name = "Walk"
 	walk.AnchorPoint = Vector2.new(1, 0.5)

@@ -56,6 +56,21 @@ local function getTeamLimit(player)
 end
 
 -- Every species the player has befriended, in the order they were won
+-- The name its owner gave it, if any. PetNaming stores it on the inventory
+-- entry, and the species name underneath never changes.
+local function customNameFor(data, species)
+	for _, cat in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		if (cat.species or cat.id) == species then
+			local custom = cat.customName
+			if type(custom) == "string" and custom ~= "" then
+				return custom
+			end
+			return nil
+		end
+	end
+	return nil
+end
+
 local function getOwnedSpecies(data)
 	local list, seen = {}, {}
 	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
@@ -185,6 +200,7 @@ local function spawnCat(player, catData, comingHome, daily)
 		instanceId = tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999)),
 		species = catData.id,
 		name = catData.name,
+		customName = customNameFor(_G.PlayerData and _G.PlayerData.GetData(player), catData.id),
 		rarity = catData.rarity,
 		personalityTrait = catData.personalityTrait,
 		passiveBonus = catData.passiveBonus,
@@ -225,6 +241,7 @@ local function spawnCat(player, catData, comingHome, daily)
 		CatSpawnedRemote:FireClient(player, {
 			instanceId = catInstance.instanceId,
 			name = catData.name,
+			customName = catInstance.customName,
 			species = catData.id,
 			rarity = catData.rarity,
 			personalityTrait = catData.personalityTrait,
@@ -818,6 +835,7 @@ local function teamState(player)
 			table.insert(cats, {
 				species = species,
 				name = catData.name,
+				customName = customNameFor(data, species),
 				rarity = catData.rarity,
 				bonus = describeBonus(catData.passiveBonus),
 				onTeam = table.find(team, species) ~= nil,
