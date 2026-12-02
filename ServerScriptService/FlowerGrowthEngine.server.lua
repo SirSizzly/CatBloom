@@ -526,8 +526,12 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		return  -- Bloom conditions not met
 	end
 
-	-- Calculate sell price with rebirth multiplier
-	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1))
+	-- Calculate sell price with the rebirth multiplier, and with today's flower
+	-- of the day bonus when this is the species the wildflowers came up as.
+	-- The bonus is deliberately quiet: the pill at the top of the screen says
+	-- which species it is, and a notice on every harvest would nag.
+	local dayBonus = _G.GetDailyHarvestBonus and _G.GetDailyHarvestBonus(flowerData.id) or 0
+	local sellPrice = math.floor(flowerData.sellPrice * (rebirthMult.sellPrice or 1) * (1 + dayBonus))
 
 	-- Add flower to inventory
 	_G.PlayerData.AddItem(player, "flowers", {

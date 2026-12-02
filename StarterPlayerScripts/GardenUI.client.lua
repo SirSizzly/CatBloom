@@ -168,6 +168,66 @@ weatherLabel.TextSize = 12
 weatherLabel.Font = Enum.Font.Gotham
 weatherLabel.Parent = weatherFrame
 
+-- Today's garden, in a pill under the weather. One species a day comes up
+-- wild by the gate and sells for half again, and this is the only place that
+-- says which, because a notice on every harvest would nag. Hidden until the
+-- server says what today is, so it never sits there empty.
+local todayFrame = Instance.new("Frame")
+todayFrame.Name = "TodayPill"
+todayFrame.Size = UDim2.new(0, 140, 0, 26)
+todayFrame.Position = UDim2.new(1, -150, 0, 46)
+todayFrame.BackgroundColor3 = COLORS.background
+todayFrame.BorderSizePixel = 0
+todayFrame.Visible = false
+todayFrame.Parent = topBar
+
+local todayCorner = Instance.new("UICorner")
+todayCorner.CornerRadius = UDim.new(0, 13)
+todayCorner.Parent = todayFrame
+
+local todayLabel = Instance.new("TextLabel")
+todayLabel.Name = "TodayText"
+todayLabel.Size = UDim2.new(1, -14, 1, 0)
+todayLabel.Position = UDim2.new(0, 7, 0, 0)
+todayLabel.BackgroundTransparency = 1
+todayLabel.Text = ""
+todayLabel.TextColor3 = COLORS.textPrimary
+todayLabel.TextSize = 12
+todayLabel.Font = Enum.Font.GothamMedium
+todayLabel.TextXAlignment = Enum.TextXAlignment.Left
+todayLabel.TextTruncate = Enum.TextTruncate.AtEnd
+todayLabel.Parent = todayFrame
+
+local function showToday(state)
+	if type(state) ~= "table" or not state.name then
+		todayFrame.Visible = false
+		return
+	end
+	-- A flower when the patch is still standing, a tick when it has been
+	-- gathered. Either way the species is the point.
+	local mark = state.waiting and "\u{1F33C}" or "\u{2713}"
+	todayLabel.Text = mark .. "  " .. state.name .. " day"
+	-- Left in the usual ink rather than the flower's own colour. Half the
+	-- species are pale, and pale on cream cannot be read.
+	todayFrame.Visible = true
+end
+
+task.spawn(function()
+	local update = Remotes:WaitForChild("DailyGardenUpdate", 30)
+	if update then
+		update.OnClientEvent:Connect(showToday)
+	end
+	local get = Remotes:WaitForChild("GetDailyGarden", 30)
+	if get then
+		local ok, state = pcall(function()
+			return get:InvokeServer()
+		end)
+		if ok then
+			showToday(state)
+		end
+	end
+end)
+
 -- ===== BOTTOM NAV BAR =====
 local bottomBar = Instance.new("Frame")
 bottomBar.Name = "BottomBar"

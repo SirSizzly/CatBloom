@@ -6,6 +6,7 @@
 local ServerStorage = game:GetService("ServerStorage")
 local FlowerDatabase = require(ServerStorage:WaitForChild("FlowerDatabase"))
 local GiftCalendarConfig = require(ServerStorage:WaitForChild("GiftCalendarConfig"))
+local DailyGardenConfig = require(ServerStorage:WaitForChild("DailyGardenConfig"))
 
 local WelcomeBackReport = {}
 
@@ -101,6 +102,24 @@ function WelcomeBackReport.Gift(data, now)
 	return { day = state.waiting, text = state.rewardText }
 end
 
+-- What is different about the garden today. There is always something, so on
+-- its own this is never a reason to open the card. It earns its place when the
+-- player was away over a change of day, which is exactly when the garden
+-- really did change while they were gone.
+function WelcomeBackReport.Today(data, now)
+	local state = DailyGardenConfig.State(data, now)
+	if not state then
+		return nil
+	end
+	return {
+		id = state.id,
+		name = state.name,
+		rarity = state.rarity,
+		waiting = state.waiting,
+		bonus = state.bonus,
+	}
+end
+
 -- The whole card, or nil when nothing happened worth opening one for.
 -- `offline` is the table PlayerDataManager leaves in data._offlineReport.
 function WelcomeBackReport.Build(data, offline, now)
@@ -126,7 +145,14 @@ function WelcomeBackReport.Build(data, offline, now)
 		return a.id < b.id
 	end)
 
+	-- Away over midnight means the garden genuinely changed overnight, which
+	-- is worth a card on a night when nothing else happened
+	local dayChanged = DailyGardenConfig.DayNumber(offline.lastOnline or now)
+		< DailyGardenConfig.DayNumber(now)
+
 	local report = {
+		dayChanged = dayChanged,
+		today = WelcomeBackReport.Today(data, now),
 		secondsAway = offline.secondsAway,
 		petals = offline.catPetalsEarned or 0,
 		catsWorking = offline.catsWorking or 0,
@@ -138,7 +164,9 @@ function WelcomeBackReport.Build(data, offline, now)
 		gift = WelcomeBackReport.Gift(data, now),
 	}
 
-	if total == 0 and report.petals == 0 and #seeds == 0 and not report.streak then
+	if total == 0 and report.petals == 0 and #seeds == 0 and not report.streak
+		and not dayChanged
+	then
 		return nil
 	end
 	return report

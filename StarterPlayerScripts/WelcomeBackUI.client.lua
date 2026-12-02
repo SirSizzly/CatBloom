@@ -294,6 +294,20 @@ local function present(report)
 			.. " gift is waiting: " .. (report.gift.text or "a gift"), GOLD)
 	end
 
+	-- What changed overnight. Only worth a line when they were away over the
+	-- turn of the day, otherwise the garden did not change while they were
+	-- gone and saying so would be filler.
+	local today = report.today
+	if today and report.dayChanged then
+		if today.waiting then
+			addLine(slot(), "\u{1F33C}", "Wild " .. today.name
+				.. " came up by your gate", RARITY_COLOR[today.rarity] or PETAL)
+		else
+			addLine(slot(), "\u{1F33C}", "It is a " .. today.name .. " day",
+				RARITY_COLOR[today.rarity] or PETAL)
+		end
+	end
+
 	-- Until offline income is retuned a night away can pay single digits.
 	-- Saying so out loud makes the garden look worse than saying nothing.
 	if (report.petals or 0) >= 5 then
