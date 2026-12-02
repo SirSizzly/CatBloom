@@ -463,7 +463,7 @@ local function openCard(slotId)
 	end
 	openPanel(trophy.title)
 	add(text(body, trophyLine(trophy), 14, SOFT_TEXT, Enum.Font.GothamBold))
-	add(text(body, trophy.description or "", 16))
+	add(text(body, trophy.description or "", 18))
 	add(text(body, "Won by " .. (state.ownerName or "the owner") .. ".", 13, SOFT_TEXT))
 	if state.isOwner then
 		add(button(body, "Swap for another trophy", LAVENDER, function()
@@ -697,7 +697,8 @@ local function updateMood()
 	mood.Enabled = inside
 	if inside then
 		local daylight = math.clamp(1 - math.abs(Lighting.ClockTime - 12.5) / 7.5, 0, 1)
-		mood.Brightness = -0.02 - 0.06 * daylight
+		-- Darker by day, lifted at night when only the lamps light the rooms
+		mood.Brightness = 0.07 - 0.15 * daylight
 		mood.Contrast = 0.04
 		mood.Saturation = 0.04
 	end

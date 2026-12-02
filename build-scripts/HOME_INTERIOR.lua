@@ -244,8 +244,8 @@ local function pendant(x, z, drop, range)
 	local globe = ball(furniture, "PendantGlobe", 1.8, position, C.lamp, Enum.Material.Neon)
 	local light = Instance.new("PointLight")
 	light.Color = C.lamp
-	light.Brightness = 0.9
-	light.Range = range or 32
+	light.Brightness = 1.3
+	light.Range = range or 36
 	light.Parent = globe
 	part(furniture, "PendantRod", Vector3.new(0.18, drop - 0.9, 0.18), position * CFrame.new(0, (drop - 0.9) / 2 + 0.9, 0), C.brass, Enum.Material.Metal)
 	part(furniture, "PendantCap", Vector3.new(1.2, 0.3, 1.2), position * CFrame.new(0, 1, 0), C.brass, Enum.Material.Metal)
