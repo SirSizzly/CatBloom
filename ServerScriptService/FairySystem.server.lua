@@ -1,0 +1,213 @@
+-- FairySystem.server.lua (ServerScriptService)
+-- Every garden has a fairy that lives in the mushroom house. The owner picks
+-- one of the default fairies (two girls, two boys) at the mushroom and can
+-- swap at any time. The fairy drifts around the garden near its home.
+-- Meshes are Fairy_<Type> in ReplicatedStorage.Assets.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local FAIRY_TYPES = {
+	{ id = "PetalFemale", name = "Petal", gender = "Girl", color = Color3.fromRGB(250, 190, 214) },
+	{ id = "DewFemale", name = "Dew", gender = "Girl", color = Color3.fromRGB(160, 208, 240) },
+	{ id = "MossMale", name = "Moss", gender = "Boy", color = Color3.fromRGB(150, 208, 150) },
+	{ id = "SunMale", name = "Sunny", gender = "Boy", color = Color3.fromRGB(250, 214, 120) },
+}
+local TYPE_BY_ID = {}
+for _, entry in ipairs(FAIRY_TYPES) do
+	TYPE_BY_ID[entry.id] = entry
+end
+
+local function remote(name)
+	local r = Remotes:FindFirstChild(name)
+	if not r then
+		r = Instance.new("RemoteFunction")
+		r.Name = name
+		r.Parent = Remotes
+	end
+	return r
+end
+local GetFairy = remote("GetFairy")
+local SetFairy = remote("SetFairy")
+
+local fairyFolder = Workspace:FindFirstChild("GardenFairies") or Instance.new("Folder")
+fairyFolder.Name = "GardenFairies"
+fairyFolder.Parent = Workspace
+
+local fairies = {}   -- userId -> model
+
+local function homePosition(lot)
+	local home = lot:FindFirstChild("FairyHome")
+	local cap = home and home:FindFirstChild("Cap")
+	return cap and cap.Position or lot:GetPivot().Position
+end
+
+local function clearFairy(userId)
+	if fairies[userId] then
+		fairies[userId]:Destroy()
+		fairies[userId] = nil
+	end
+end
+
+local function showFairy(player, typeId)
+	clearFairy(player.UserId)
+	local info = TYPE_BY_ID[typeId]
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	if not info or not lot then
+		return
+	end
+	local home = homePosition(lot)
+
+	local model = Instance.new("Model")
+	model.Name = "Fairy_" .. typeId
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1, 1, 1)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CFrame = CFrame.new(home + Vector3.new(0, 3.5, 0))
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local template = assets and assets:FindFirstChild("Fairy_" .. typeId)
+	if template then
+		local body = template:Clone()
+		body.Name = "Body"
+		body.Parent = model
+		body:ScaleTo(0.7)
+		body:PivotTo(root.CFrame)
+		for _, item in ipairs(body:GetDescendants()) do
+			if item:IsA("BasePart") then
+				item.Anchored = false
+				item.CanCollide = false
+				item.CanQuery = false
+				item.Massless = true
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = item
+				weld.Parent = item
+			end
+		end
+	else
+		root.Shape = Enum.PartType.Ball
+		root.Transparency = 0
+		root.Color = info.color
+		root.Material = Enum.Material.Neon
+	end
+
+	local light = Instance.new("PointLight")
+	light.Color = info.color
+	light.Range = 8
+	light.Brightness = 1
+	light.Parent = root
+	local dust = Instance.new("ParticleEmitter")
+	dust.Rate = 8
+	dust.Lifetime = NumberRange.new(0.8, 1.6)
+	dust.Speed = NumberRange.new(0.2, 0.8)
+	dust.Size = NumberSequence.new(0.22, 0)
+	dust.Color = ColorSequence.new(info.color)
+	dust.LightEmission = 0.9
+	dust.Parent = root
+
+	local tag = Instance.new("BillboardGui")
+	tag.Size = UDim2.fromOffset(150, 24)
+	tag.StudsOffset = Vector3.new(0, 1.8, 0)
+	tag.MaxDistance = 36
+	tag.Parent = root
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = info.name .. " the fairy"
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextStrokeTransparency = 0.4
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.Parent = tag
+
+	model.Parent = fairyFolder
+	fairies[player.UserId] = model
+
+	-- Drift between spots near the mushroom, always facing the way it flies
+	task.spawn(function()
+		while model.Parent do
+			local target = home + Vector3.new(math.random(-9, 12), 2.6 + math.random() * 2.2, math.random(-3, 14))
+			local from = root.Position
+			local distance = (target - from).Magnitude
+			local facing = CFrame.lookAt(target, target + Vector3.new(target.X - from.X, 0, target.Z - from.Z + 0.001))
+			local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 4, 0.6), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+				{ CFrame = facing })
+			tween:Play()
+			tween.Completed:Wait()
+			task.wait(1 + math.random() * 2.5)
+		end
+	end)
+end
+
+GetFairy.OnServerInvoke = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	return { types = FAIRY_TYPES, current = data and data.fairy and data.fairy.type or nil }
+end
+
+SetFairy.OnServerInvoke = function(player, typeId)
+	if type(typeId) ~= "string" or not TYPE_BY_ID[typeId] then
+		return { success = false, message = "Unknown fairy." }
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return { success = false, message = "Your garden is still loading." }
+	end
+	data.fairy = data.fairy or {}
+	data.fairy.type = typeId
+	showFairy(player, typeId)
+	return { success = true, current = typeId }
+end
+
+-- A prompt on every mushroom house. The client opens the picker for the owner.
+local function addPrompts()
+	local world = Workspace:FindFirstChild("CatBloomWorld")
+	local lots = world and world:FindFirstChild("GardenLots")
+	for _, lot in ipairs(lots and lots:GetChildren() or {}) do
+		local home = lot:FindFirstChild("FairyHome")
+		local stem = home and home:FindFirstChild("Stem")
+		if stem and not stem:FindFirstChild("FairyPrompt") then
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "FairyPrompt"
+			prompt.ActionText = "Choose fairy"
+			prompt.ObjectText = "Fairy house"
+			prompt.HoldDuration = 0
+			prompt.MaxActivationDistance = 9
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = stem
+		end
+	end
+end
+addPrompts()
+
+local function onPlayer(player)
+	for _ = 1, 60 do
+		if (_G.PlayerData and _G.PlayerData.GetData(player) and _G.GetPlayerLot and _G.GetPlayerLot(player)) or not player.Parent then
+			break
+		end
+		task.wait(0.5)
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if player.Parent and data and data.fairy and data.fairy.type then
+		showFairy(player, data.fairy.type)
+	end
+end
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(onPlayer, player)
+end
+Players.PlayerRemoving:Connect(function(player)
+	clearFairy(player.UserId)
+end)
+
+print("[FairySystem] Ready")
