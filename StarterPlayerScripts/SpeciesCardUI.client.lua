@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GetSpeciesInfo = Remotes:WaitForChild("GetSpeciesInfo", 30)
 if not GetSpeciesInfo then
@@ -67,13 +68,13 @@ card.Visible = false
 card.Parent = gui
 corner(card, 18)
 
-local swatch = Instance.new("Frame")
-swatch.Name = "Swatch"
-swatch.Position = UDim2.new(0, 16, 0, 14)
-swatch.Size = UDim2.new(0, 44, 0, 44)
-swatch.BorderSizePixel = 0
-swatch.Parent = card
-corner(swatch, 22)
+-- The species itself, turning slowly, swapped in whenever the card opens
+local portrait = Instance.new("Frame")
+portrait.Name = "Portrait"
+portrait.Position = UDim2.new(0, 12, 0, 8)
+portrait.Size = UDim2.new(0, 56, 0, 56)
+portrait.BackgroundTransparency = 1
+portrait.Parent = card
 
 local nameLabel = Instance.new("TextLabel")
 nameLabel.Name = "Name"
@@ -212,7 +213,12 @@ local function show(category, speciesId)
 	end
 	order = 0
 	local rarityColor = RARITY_COLORS[info.rarity] or RARITY_COLORS.Common
-	swatch.BackgroundColor3 = info.discovered and (info.color or rarityColor) or Color3.fromRGB(200, 194, 188)
+	portrait:ClearAllChildren()
+	local preview = info.discovered
+		and MeshPreview.New(category, speciesId, { color = info.color or rarityColor })
+		or MeshPreview.Silhouette(category, speciesId)
+	preview.Size = UDim2.new(1, 0, 1, 0)
+	preview.Parent = portrait
 	nameLabel.Text = info.name or speciesId
 	subLabel.Text = (info.rarity or "") .. "  " .. (KIND_WORD[category] or "")
 

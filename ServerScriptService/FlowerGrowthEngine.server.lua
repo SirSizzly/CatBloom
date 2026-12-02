@@ -569,6 +569,11 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	if data.garden.exp >= expForLevel then
 		data.garden.level = data.garden.level + 1
 		data.garden.exp = data.garden.exp - expForLevel
+		-- Levelling is a moment, not a silent number. LevelUpShowcase runs it.
+		if _G.OnGardenLevelUp then
+			local reached = data.garden.level
+			task.defer(_G.OnGardenLevelUp, player, reached)
+		end
 	end
 
 	-- Clear the plot and remember that it has been harvested (Phoenixfire needs this)

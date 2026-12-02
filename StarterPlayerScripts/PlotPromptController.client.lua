@@ -17,6 +17,7 @@ local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local PlantSeedRemote = Remotes:WaitForChild("PlantSeed")
@@ -184,11 +185,19 @@ local function openPicker(slotIndex)
 		padding.PaddingTop = UDim.new(0, 8)
 		padding.PaddingBottom = UDim.new(0, 8)
 		padding.PaddingRight = UDim.new(0, 46)
+		padding.PaddingLeft = UDim.new(0, 44)
 		padding.Parent = button
 
 		-- A question mark opens the flower's card, so nobody has to plant a
 		-- seed to find out what it grows into
 		local flowerId = string.gsub(seedId, "Seed$", "")
+
+		-- The flower this seed grows into, turning beside its name
+		local preview = MeshPreview.New("flowers", flowerId)
+		preview.Position = UDim2.new(0, 2, 0.5, -19)
+		preview.Size = UDim2.new(0, 38, 0, 38)
+		preview.ZIndex = 3
+		preview.Parent = button
 		local info = Instance.new("TextButton")
 		info.Name = "Info"
 		info.AnchorPoint = Vector2.new(1, 0.5)

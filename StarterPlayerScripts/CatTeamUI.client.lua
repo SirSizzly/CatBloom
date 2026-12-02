@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GetCatTeam = Remotes:WaitForChild("GetCatTeam", 30)
 local SetCatTeam = Remotes:WaitForChild("SetCatTeam", 30)
@@ -219,14 +220,11 @@ local function buildTeamStrip()
 		box.Parent = strip
 		corner(box, 10)
 		if cat then
-			local dot = Instance.new("Frame")
+			local dot = MeshPreview.New("cats", cat.species, { color = RARITY_COLORS[cat.rarity] })
 			dot.AnchorPoint = Vector2.new(0.5, 0)
-			dot.Position = UDim2.new(0.5, 0, 0, 7)
-			dot.Size = UDim2.new(0, 26, 0, 26)
-			dot.BackgroundColor3 = RARITY_COLORS[cat.rarity] or RARITY_COLORS.Common
-			dot.BorderSizePixel = 0
+			dot.Position = UDim2.new(0.5, 0, 0, 4)
+			dot.Size = UDim2.new(0, 32, 0, 32)
 			dot.Parent = box
-			corner(dot, 13)
 
 			local name = Instance.new("TextLabel")
 			name.BackgroundTransparency = 1
@@ -278,13 +276,10 @@ local function buildRow(cat, index)
 	row.Parent = list
 	corner(row, 10)
 
-	local swatch = Instance.new("Frame")
-	swatch.Position = UDim2.new(0, 10, 0.5, -15)
-	swatch.Size = UDim2.new(0, 30, 0, 30)
-	swatch.BackgroundColor3 = RARITY_COLORS[cat.rarity] or RARITY_COLORS.Common
-	swatch.BorderSizePixel = 0
+	local swatch = MeshPreview.New("cats", cat.species, { color = RARITY_COLORS[cat.rarity] })
+	swatch.Position = UDim2.new(0, 8, 0.5, -19)
+	swatch.Size = UDim2.new(0, 38, 0, 38)
 	swatch.Parent = row
-	corner(swatch, 15)
 
 	local name = Instance.new("TextLabel")
 	name.BackgroundTransparency = 1

@@ -10,6 +10,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local BuySeedRemote = Remotes:WaitForChild("BuySeed")
 local BuyCosmeticRemote = Remotes:WaitForChild("BuyCosmetic")
@@ -134,7 +135,7 @@ contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 contentLayout.Parent = contentFrame
 
 -- Helper: create a shop item card
-local function createShopCard(itemData, layoutOrder, onBuy)
+local function createShopCard(itemData, layoutOrder, onBuy, previewCategory)
 	local card = Instance.new("Frame")
 	card.Name = "Shop_" .. (itemData.id or tostring(layoutOrder))
 	card.BackgroundColor3 = COLORS.panel
@@ -151,18 +152,18 @@ local function createShopCard(itemData, layoutOrder, onBuy)
 	cStroke.Thickness = 1.5
 	cStroke.Parent = card
 
-	-- Icon
-	local icon = Instance.new("Frame")
-	icon.Size = UDim2.new(0, 40, 0, 40)
-	icon.Position = UDim2.new(0.5, 0, 0, 6)
+	-- The thing itself, turning slowly, so nobody buys a mystery. A seed shows
+	-- the flower it grows into.
+	local previewId = itemData.id or ""
+	if previewCategory == "flowers" then
+		previewId = string.gsub(previewId, "Seed$", "")
+	end
+	local icon = MeshPreview.New(previewCategory, previewId, { color = itemData.color or rarityColor })
+	icon.Size = UDim2.new(0, 48, 0, 48)
+	icon.Position = UDim2.new(0.5, 0, 0, 3)
 	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.BackgroundColor3 = itemData.color or rarityColor
 	icon.ZIndex = 13
 	icon.Parent = card
-
-	local iCorner = Instance.new("UICorner")
-	iCorner.CornerRadius = UDim.new(0, 8)
-	iCorner.Parent = icon
 
 	-- Name
 	local nameLabel = Instance.new("TextLabel")
@@ -340,7 +341,7 @@ local function refreshShop(tabName)
 			local card = createShopCard(itemData, i, function(item)
 				local result = BuySeedRemote:InvokeServer(item.id)
 				return result and result.success
-			end)
+			end, "flowers")
 			card.Parent = contentFrame
 		elseif tabName == "Cosmetics" then
 			local card = createShopCard(itemData, i, function(item)
@@ -352,7 +353,7 @@ local function refreshShop(tabName)
 			local card = createShopCard(itemData, i, function(item)
 				local result = BuyDecorationRemote:InvokeServer(item.id)
 				return result and result.success
-			end)
+			end, "decorations")
 			card.Parent = contentFrame
 		elseif tabName == "Passes" then
 			local card = createPassCard(itemData, i)

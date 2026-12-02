@@ -52,14 +52,14 @@ local function makePart(parent, name, size, cframe, color, material, shape)
 	return part
 end
 
-local function makeStem(parent, base, height)
+local function makeStem(parent, base, height, color)
 	return makePart(parent, "Stem", Vector3.new(height, 0.35, 0.35),
-		base * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), STEM_COLOR, Enum.Material.Grass, Enum.PartType.Cylinder)
+		base * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), color or STEM_COLOR, Enum.Material.Grass, Enum.PartType.Cylinder)
 end
 
-local function makeLeaf(parent, base, height, side)
+local function makeLeaf(parent, base, height, side, color)
 	return makePart(parent, "Leaf", Vector3.new(0.9, 0.15, 0.45),
-		base * CFrame.new(side * 0.45, height, 0) * CFrame.Angles(0, 0, math.rad(side * 25)), STEM_COLOR, Enum.Material.Grass)
+		base * CFrame.new(side * 0.45, height, 0) * CFrame.Angles(0, 0, math.rad(side * 25)), color or STEM_COLOR, Enum.Material.Grass)
 end
 
 -- Clone of the generated mesh, anchored and non-solid, standing on the plot
@@ -185,18 +185,35 @@ local function buildView(plotPart, entry)
 	local base = plotPart.CFrame * CFrame.new(0, plotPart.Size.Y / 2, 0)
 	local stage = entry.stage
 
+	-- Every stage carries a hint of the flower to come: the seed is its colour,
+	-- the sprout's leaves pick up its second colour, and the bud is the bloom
+	-- closed up. A player can tell what is growing without checking the plot.
+	local bloomColor = flower.color or STEM_COLOR
+	local leafColor = flower.secondaryColor and STEM_COLOR:Lerp(flower.secondaryColor, 0.3) or STEM_COLOR
+
 	if stage == "Seed" then
 		makePart(view, "Mound", Vector3.new(1.4, 0.7, 1.4), base * CFrame.new(0, 0.1, 0), SOIL_COLOR, Enum.Material.Ground, Enum.PartType.Ball)
+		-- A seed resting in the mound, the colour of the flower it holds
+		makePart(view, "Seed", Vector3.new(0.42, 0.5, 0.42), base * CFrame.new(0, 0.42, 0) * CFrame.Angles(0, 0, math.rad(14)),
+			bloomColor, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	elseif stage == "Sprout" then
-		makeStem(view, base, 0.9)
-		makeLeaf(view, base, 0.8, -1)
-		makeLeaf(view, base, 0.8, 1)
-	elseif stage == "Budding" then
-		makeStem(view, base, 1.7)
-		makeLeaf(view, base, 0.8, -1)
-		makeLeaf(view, base, 1.1, 1)
-		makePart(view, "Bud", Vector3.new(0.8, 1, 0.8), base * CFrame.new(0, 1.9, 0), flower.color or STEM_COLOR,
+		makeStem(view, base, 0.9, leafColor)
+		makeLeaf(view, base, 0.8, -1, leafColor)
+		makeLeaf(view, base, 0.8, 1, leafColor)
+		-- The first speck of colour showing between the leaves
+		makePart(view, "Tip", Vector3.new(0.3, 0.3, 0.3), base * CFrame.new(0, 1.02, 0), bloomColor,
 			Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	elseif stage == "Budding" then
+		makeStem(view, base, 1.7, leafColor)
+		makeLeaf(view, base, 0.8, -1, leafColor)
+		makeLeaf(view, base, 1.1, 1, leafColor)
+		makePart(view, "Bud", Vector3.new(0.8, 1, 0.8), base * CFrame.new(0, 1.9, 0), bloomColor,
+			Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		-- A sliver of the second colour peeking out of the top of the bud
+		if flower.secondaryColor then
+			makePart(view, "BudTip", Vector3.new(0.46, 0.4, 0.46), base * CFrame.new(0, 2.28, 0), flower.secondaryColor,
+				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		end
 	else
 		-- Blooming or Harvestable
 		local scale = stage == "Harvestable" and 1 or 0.8

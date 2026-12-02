@@ -11,6 +11,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local SharedTypes = require(ReplicatedStorage:WaitForChild("SharedTypes"))
 local CollectionBook = require(ReplicatedStorage:WaitForChild("CollectionBook"))
+local MeshPreview = require(ReplicatedStorage:WaitForChild("MeshPreview"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GetPlayerDataRemote = Remotes:WaitForChild("GetPlayerData")
@@ -666,17 +667,13 @@ local function createCollectionCard(itemData, isDiscovered, layoutOrder)
 		cardStroke.Thickness = 2
 		cardStroke.Parent = card
 
-		local iconFrame = Instance.new("Frame")
-		iconFrame.Size = UDim2.new(0, 40, 0, 40)
-		iconFrame.Position = UDim2.new(0.5, 0, 0, 8)
+		-- The real model, so the book reads as a shelf of things rather than squares
+		local iconFrame = MeshPreview.New(activeCollectionPage, itemData.id, { color = itemData.color or rarityColor })
+		iconFrame.Size = UDim2.new(0, 46, 0, 46)
+		iconFrame.Position = UDim2.new(0.5, 0, 0, 5)
 		iconFrame.AnchorPoint = Vector2.new(0.5, 0)
-		iconFrame.BackgroundColor3 = itemData.color or rarityColor
 		iconFrame.ZIndex = 13
 		iconFrame.Parent = card
-
-		local iCorner = Instance.new("UICorner")
-		iCorner.CornerRadius = UDim.new(0, 8)
-		iCorner.Parent = iconFrame
 
 		local nameLabel = Instance.new("TextLabel")
 		nameLabel.Size = UDim2.new(1, -4, 0, 20)
@@ -702,27 +699,13 @@ local function createCollectionCard(itemData, isDiscovered, layoutOrder)
 		rarityLabel.Parent = card
 	else
 		-- Undiscovered silhouette
-		local silhouette = Instance.new("Frame")
-		silhouette.Size = UDim2.new(0, 40, 0, 40)
-		silhouette.Position = UDim2.new(0.5, 0, 0, 8)
+		-- Its true shape, blacked out, so the shape itself is a clue
+		local silhouette = MeshPreview.Silhouette(activeCollectionPage, itemData.id)
+		silhouette.Size = UDim2.new(0, 46, 0, 46)
+		silhouette.Position = UDim2.new(0.5, 0, 0, 5)
 		silhouette.AnchorPoint = Vector2.new(0.5, 0)
-		silhouette.BackgroundColor3 = Color3.fromRGB(180, 175, 170)
 		silhouette.ZIndex = 13
 		silhouette.Parent = card
-
-		local sCorner = Instance.new("UICorner")
-		sCorner.CornerRadius = UDim.new(0, 8)
-		sCorner.Parent = silhouette
-
-		local questionMark = Instance.new("TextLabel")
-		questionMark.Size = UDim2.new(1, 0, 1, 0)
-		questionMark.BackgroundTransparency = 1
-		questionMark.Text = "?"
-		questionMark.TextColor3 = Color3.fromRGB(150, 145, 140)
-		questionMark.TextSize = 24
-		questionMark.Font = Enum.Font.GothamBold
-		questionMark.ZIndex = 14
-		questionMark.Parent = silhouette
 
 		local unknownLabel = Instance.new("TextLabel")
 		unknownLabel.Size = UDim2.new(1, 0, 0, 20)
