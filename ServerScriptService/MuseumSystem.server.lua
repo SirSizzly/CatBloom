@@ -97,20 +97,30 @@ local function getWingProgress(data, wingId)
 end
 
 -- Get a curator dialogue line for a donation
+local DEFAULT_CURATOR_LINES = {
+	"What a lovely addition to our collection!",
+	"This will look wonderful on display.",
+	"Our visitors will love seeing this.",
+}
+
+-- MuseumConfig groups the lines by item type and then by rarity. Any level may
+-- be missing, so fall back step by step rather than picking from an empty list.
 local function getCuratorDialogue(itemType, rarity)
 	local dialogues = MuseumConfig.CuratorDialogue or {}
-	local pool = dialogues[itemType] or dialogues["default"] or {
-		"What a lovely addition to our collection!",
-		"This will look wonderful on display.",
-		"Our visitors will love seeing this.",
-	}
-
-	-- Rarer items get more excited dialogue
-	local rarityPool = dialogues[rarity]
-	if rarityPool and #rarityPool > 0 then
-		return rarityPool[math.random(1, #rarityPool)]
+	local byType = dialogues[itemType]
+	local pool = nil
+	if type(byType) == "table" then
+		if #byType > 0 then
+			pool = byType
+		elseif type(byType[rarity]) == "table" and #byType[rarity] > 0 then
+			pool = byType[rarity]
+		elseif type(byType.Common) == "table" and #byType.Common > 0 then
+			pool = byType.Common
+		end
 	end
-
+	if not pool or #pool == 0 then
+		pool = DEFAULT_CURATOR_LINES
+	end
 	return pool[math.random(1, #pool)]
 end
 

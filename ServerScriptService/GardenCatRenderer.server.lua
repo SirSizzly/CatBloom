@@ -211,6 +211,16 @@ local function wander(player, lot, model, root)
 	end)
 end
 
+-- Name, and for a visitor a row of hearts showing how close it is to staying
+local function tagText(cat)
+	if cat.adopted then
+		return cat.name or "Cat"
+	end
+	local needed = cat.trustNeeded or 3
+	local trust = math.clamp(cat.trust or 0, 0, needed)
+	return (cat.name or "Cat") .. "\n" .. string.rep("♥", trust) .. string.rep("♡", needed - trust)
+end
+
 local function removeCat(userId, instanceId)
 	local cats = catsByUser[userId]
 	local model = cats and cats[instanceId]
@@ -262,7 +272,7 @@ local function addCat(player, cat)
 	root:SetAttribute("OwnerUserId", player.UserId)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CatPrompt"
-	prompt.ActionText = "Pet"
+	prompt.ActionText = cat.adopted and "Pet" or "Befriend"
 	prompt.ObjectText = cat.name or "Cat"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 8
@@ -271,14 +281,15 @@ local function addCat(player, cat)
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
-	tag.Size = UDim2.fromOffset(140, 26)
-	tag.StudsOffset = Vector3.new(0, 2.4, 0)
+	tag.Size = UDim2.fromOffset(150, 44)
+	tag.StudsOffset = Vector3.new(0, 2.8, 0)
 	tag.MaxDistance = 40
 	tag.Parent = root
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Text = cat.name or "Cat"
+	text.Name = "Label"
+	text.Text = tagText(cat)
 	text.TextColor3 = glowColor or Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.4
 	text.TextScaled = true
@@ -295,6 +306,39 @@ end
 ------------------------------------------------------------------------
 
 _G.OnCatSpawned = addCat
+
+-- Called after every pet while befriending, and when the cat decides to stay
+_G.OnCatUpdated = function(player, cat)
+	local cats = catsByUser[player.UserId]
+	local model = cats and cats[cat.instanceId]
+	local root = model and model.PrimaryPart
+	if not root then
+		return
+	end
+	local label = root:FindFirstChild("Label", true)
+	if label then
+		label.Text = tagText(cat)
+	end
+	local prompt = root:FindFirstChild("CatPrompt")
+	if prompt then
+		prompt.ActionText = cat.adopted and "Pet" or "Befriend"
+	end
+	-- A puff of hearts for every pet, a bigger one when it moves in
+	local hearts = Instance.new("ParticleEmitter")
+	hearts.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	hearts.Color = ColorSequence.new(Color3.fromRGB(255, 150, 190))
+	hearts.Size = NumberSequence.new(0.5, 0)
+	hearts.Lifetime = NumberRange.new(0.8, 1.3)
+	hearts.Speed = NumberRange.new(2, 4)
+	hearts.SpreadAngle = Vector2.new(40, 40)
+	hearts.LightEmission = 0.6
+	hearts.Rate = 0
+	hearts.Parent = root
+	hearts:Emit(cat.adopted and 30 or 8)
+	task.delay(2, function()
+		hearts:Destroy()
+	end)
+end
 _G.OnCatLeft = function(player, instanceId)
 	removeCat(player.UserId, instanceId)
 end

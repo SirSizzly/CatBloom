@@ -27,6 +27,10 @@ local MAX_GARDEN_CATS = 5            -- Max cats in garden at once
 local FRIENDSHIP_PER_INTERACT = 5    -- Friendship points per pet/interact
 local INTERACT_COOLDOWN = 30         -- Seconds between interactions with same cat
 local MAX_FRIENDSHIP = 100           -- Max friendship level
+local VISIT_TIME = 180               -- Seconds a visiting cat stays before wandering off
+local PET_COOLDOWN = 1.5             -- Seconds between pets while befriending
+-- Pets needed to win a visiting cat over. Rarer cats take more convincing.
+local TRUST_NEEDED = { Common = 3, Uncommon = 4, Rare = 5, Epic = 6, Legendary = 8, Mythic = 10 }
 
 ------------------------------------------------------------------------
 -- Per-player cat state
@@ -111,34 +115,26 @@ local function spawnCat(player, catData)
 
 	table.insert(playerGardenCats[userId], catInstance)
 
+	-- A visiting cat is not yours yet. Befriend it before it wanders off.
+	-- A species you already own just comes home.
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local owned = false
+	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		if invCat.species == catData.id or invCat.id == catData.id then
+			owned = true
+			catInstance.friendship = invCat.friendship or 0
+			break
+		end
+	end
+	catInstance.adopted = owned
+	catInstance.trust = 0
+	catInstance.trustNeeded = TRUST_NEEDED[catData.rarity] or 3
+	catInstance.leaveAt = os.time() + VISIT_TIME
+	local isNewDiscovery = false
+
 	-- Give the cat a body in the garden (GardenCatRenderer)
 	if _G.OnCatSpawned then
 		task.spawn(_G.OnCatSpawned, player, catInstance)
-	end
-
-	-- Add to player's permanent collection
-	local data = _G.PlayerData and _G.PlayerData.GetData(player)
-	if data then
-		_G.PlayerData.AddItem(player, "cats", {
-			id = catData.id,
-			species = catData.id,
-			name = catData.name,
-			rarity = catData.rarity,
-			personalityTrait = catData.personalityTrait,
-			passiveBonus = catData.passiveBonus,
-			variant = variant,
-			friendship = 0,
-			acquiredAt = os.time(),
-		})
-	end
-
-	-- Check if new discovery
-	local isNewDiscovery = _G.PlayerData and _G.PlayerData.AddDiscovery(player, "Cats", catData.id)
-
-	-- Notify systems
-	if isNewDiscovery and _G.AchievementCheck then
-		_G.AchievementCheck.Snapshot(player, "uniqueCatsDiscovered",
-			_G.PlayerData.GetDiscoveryCount(player, "Cats"))
 	end
 
 	-- Notify client
@@ -225,6 +221,51 @@ end)
 -- Cat interaction (petting / friendship)
 ------------------------------------------------------------------------
 
+local BONUS_WORDS = {
+	growthSpeed = "faster growth", luck = "hybrid luck", sellBonus = "Petals from harvests",
+	seedBonus = "seeds while you are away", harvestBonus = "harvest bonus", allStats = "to everything",
+	friendshipSpeed = "cat friendship speed", rebirthXp = "rebirth experience",
+}
+
+local function describeBonus(bonus)
+	if type(bonus) ~= "table" or not bonus.value then
+		return "good company"
+	end
+	local value = bonus.value
+	local amount = value < 1 and ("+" .. math.floor(value * 100 + 0.5) .. "%") or ("+" .. tostring(value))
+	return amount .. " " .. (BONUS_WORDS[bonus.type] or tostring(bonus.type))
+end
+
+-- The visitor has been won over: it joins the collection and its bonus switches on
+local function adoptCat(player, cat)
+	cat.adopted = true
+	local catData = CatDatabase.GetById(cat.species)
+	_G.PlayerData.AddItem(player, "cats", {
+		id = cat.species, species = cat.species, name = cat.name, rarity = cat.rarity,
+		personalityTrait = cat.personalityTrait, passiveBonus = cat.passiveBonus,
+		variant = cat.variant, friendship = 0, acquiredAt = os.time(),
+	})
+	local isNew = _G.PlayerData.AddDiscovery(player, "Cats", cat.species)
+	if isNew and _G.AchievementCheck then
+		_G.AchievementCheck.Snapshot(player, "uniqueCatsDiscovered", _G.PlayerData.GetDiscoveryCount(player, "Cats"))
+	end
+	if _G.QuestProgress then
+		_G.QuestProgress(player, "BefriendCat", 1, {})
+	end
+	if _G.Notify then
+		_G.Notify(player, {
+			type = "success", title = cat.name .. " moved in!",
+			message = "Bonus: " .. describeBonus(catData and catData.passiveBonus or cat.passiveBonus), priority = 2,
+		})
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("CatAdopted", player, { species = cat.species, rarity = cat.rarity })
+	end
+	if _G.RefreshGarden then
+		_G.RefreshGarden(player)
+	end
+end
+
 InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 	if type(catInstanceId) ~= "string" then
 		return
@@ -246,6 +287,26 @@ InteractWithCatRemote.OnServerEvent:Connect(function(player, catInstanceId)
 	end
 
 	if not catInstance then
+		return
+	end
+
+	-- Still a visitor: each pet builds trust until it decides to stay
+	if not catInstance.adopted then
+		lastInteractTimes[userId] = lastInteractTimes[userId] or {}
+		local last = lastInteractTimes[userId][catInstanceId] or 0
+		if os.clock() - last < PET_COOLDOWN then
+			return
+		end
+		lastInteractTimes[userId][catInstanceId] = os.clock()
+		catInstance.trust = catInstance.trust + 1
+		catInstance.leaveAt = math.max(catInstance.leaveAt, os.time() + 30)
+		if catInstance.trust >= catInstance.trustNeeded then
+			adoptCat(player, catInstance)
+			lastInteractTimes[userId][catInstanceId] = 0
+		end
+		if _G.OnCatUpdated then
+			_G.OnCatUpdated(player, catInstance)
+		end
 		return
 	end
 
@@ -353,4 +414,60 @@ _G.AdminSpawnCat = function(player, catId)
 		return spawnCat(player, catData)
 	end
 	return nil
+end
+
+------------------------------------------------------------------------
+-- Visitors that were never befriended wander off
+------------------------------------------------------------------------
+
+task.spawn(function()
+	while true do
+		task.wait(10)
+		local now = os.time()
+		for userId, cats in pairs(playerGardenCats) do
+			for index = #cats, 1, -1 do
+				local cat = cats[index]
+				if not cat.adopted and cat.leaveAt and now >= cat.leaveAt then
+					table.remove(cats, index)
+					local owner = Players:GetPlayerByUserId(userId)
+					if owner and _G.OnCatLeft then
+						_G.OnCatLeft(owner, cat.instanceId)
+					end
+				end
+			end
+		end
+	end
+end)
+
+------------------------------------------------------------------------
+-- Bonuses from every cat species the player has befriended
+------------------------------------------------------------------------
+
+local BONUS_CAPS = { growthSpeed = 0.6, luck = 0.6, sellBonus = 1 }
+
+_G.GetCatBonuses = function(player)
+	local totals = { growthSpeed = 0, luck = 0, sellBonus = 0 }
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local counted = {}
+	for _, invCat in ipairs(data and data.inventory and data.inventory.cats or {}) do
+		local species = invCat.species or invCat.id
+		if species and not counted[species] then
+			counted[species] = true
+			local catData = CatDatabase.GetById(species)
+			local bonus = catData and catData.passiveBonus
+			if bonus and type(bonus.value) == "number" then
+				if bonus.type == "allStats" then
+					for key in pairs(totals) do
+						totals[key] = totals[key] + bonus.value
+					end
+				elseif totals[bonus.type] ~= nil then
+					totals[bonus.type] = totals[bonus.type] + bonus.value
+				end
+			end
+		end
+	end
+	for key, cap in pairs(BONUS_CAPS) do
+		totals[key] = math.min(totals[key], cap)
+	end
+	return totals
 end

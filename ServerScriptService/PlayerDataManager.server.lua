@@ -400,10 +400,20 @@ end
 
 function PlayerDataAPI.GetRebirthMultipliers(player)
 	local data = playerDataCache[player.UserId]
-	if not data or not data.rebirth then
-		return { growthSpeed = 1, luck = 1, sellPrice = 1 }
+	local base = data and data.rebirth and data.rebirth.multipliers or {}
+	-- Always a fresh table: the cats' bonuses are added on top of the rebirth ones
+	local result = {
+		growthSpeed = base.growthSpeed or 1,
+		luck = base.luck or 1,
+		sellPrice = base.sellPrice or 1,
+	}
+	if _G.GetCatBonuses then
+		local cats = _G.GetCatBonuses(player)
+		result.growthSpeed = result.growthSpeed * (1 + (cats.growthSpeed or 0))
+		result.luck = result.luck * (1 + (cats.luck or 0))
+		result.sellPrice = result.sellPrice * (1 + (cats.sellBonus or 0))
 	end
-	return data.rebirth.multipliers or { growthSpeed = 1, luck = 1, sellPrice = 1 }
+	return result
 end
 
 function PlayerDataAPI.AddDiscovery(player, category, speciesId)
