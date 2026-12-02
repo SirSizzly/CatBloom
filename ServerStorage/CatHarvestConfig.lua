@@ -92,9 +92,11 @@ function CatHarvestConfig.Workers(data)
 	end
 
 	local workers = {}
+	local counted = {}
 	for _, cat in ipairs(data.inventory and data.inventory.cats or {}) do
 		local species = cat.species or cat.id
-		if species and onTeam[species] then
+		if species and onTeam[species] and not counted[species] then
+			counted[species] = true
 			local rarity = rarityOf(cat)
 			table.insert(workers, {
 				species = species,
@@ -122,11 +124,18 @@ function CatHarvestConfig.Capacity(workers, secondsAway)
 		local picked = minutes / worker.minutesPerFlower
 		total = total + picked
 		luckSum = luckSum + worker.luck * picked
+		-- allStats counts towards everything, which is how _G.GetCatBonuses
+		-- treats it. Without this the Legendary and Mythic cats, which is
+		-- where allStats lives, would work faster and bring no extra luck.
 		local bonus = worker.passiveBonus
-		if bonus and bonus.type == "harvestBonus" then
-			harvestSum = harvestSum + (bonus.value or 0)
-		elseif bonus and bonus.type == "seedBonus" then
-			seedSum = seedSum + (bonus.value or 0)
+		if bonus then
+			local value = bonus.value or 0
+			if bonus.type == "harvestBonus" or bonus.type == "allStats" then
+				harvestSum = harvestSum + value
+			end
+			if bonus.type == "seedBonus" or bonus.type == "allStats" then
+				seedSum = seedSum + value
+			end
 		end
 	end
 
