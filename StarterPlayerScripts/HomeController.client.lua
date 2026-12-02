@@ -1502,7 +1502,11 @@ local function updateBedPrompt()
 	if not bedPrompt then
 		return
 	end
-	local owner = state ~= nil and state.isOwner == true
+	-- The attribute is the real test. The home state can be stale for a moment
+	-- after walking into somebody else's house, and it must never leave the
+	-- owner's prompt lit in a guest's hands.
+	local owner = (player:GetAttribute("ViewingHomeOf") or 0) == player.UserId
+		and state ~= nil and state.isOwner == true
 	bedPrompt.Enabled = owner
 	if not owner then
 		return
@@ -1526,7 +1530,8 @@ local function hookBed(interior)
 		return
 	end
 	local function activate()
-		if state and state.isOwner and _G.CatBloomDock and _G.CatBloomDock.Cats then
+		if (player:GetAttribute("ViewingHomeOf") or 0) == player.UserId
+			and state and state.isOwner and _G.CatBloomDock and _G.CatBloomDock.Cats then
 			_G.CatBloomDock.Cats()
 		end
 	end

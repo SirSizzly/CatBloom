@@ -188,6 +188,13 @@ local function show(player, species)
 					local there = Vector3.new(cushion.Position.X, top + rootAbove, cushion.Position.Z)
 					-- Lying with its back to the sofa and its nose toward the fire
 					local facingFire = there + Vector3.new(-0.7, 0, -1)
+					-- Through a door the owner moves a long way in one step. The cat
+					-- appears at their heel first, the way it does outside, and walks
+					-- to the bed from there rather than streaking in across the map.
+					if (body.Position - root.Position).Magnitude > 60 then
+						local toFeet = -((humanoid and humanoid.HipHeight or 2) + body.Size.Y / 2)
+						root.CFrame = body.CFrame * CFrame.new(-BESIDE, toFeet + CAT_HEIGHT / 2, BEHIND)
+					end
 					local flat = Vector3.new(there.X, root.Position.Y, there.Z)
 					local distance = (flat - root.Position).Magnitude
 					if distance > 1 then
