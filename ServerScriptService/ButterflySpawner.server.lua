@@ -127,10 +127,13 @@ local function spawnButterfly(player, bfData)
 	-- The butterfly hovers somewhere over the player's own garden lot
 	local position = nil
 	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
-	if lot and lot.PrimaryPart then
-		local pad = lot.PrimaryPart
-		position = (pad.CFrame * CFrame.new(
-			(math.random() - 0.5) * pad.Size.X * 0.7, 6, (math.random() - 0.5) * pad.Size.Z * 0.7)).Position
+	if lot and lot:GetAttribute("LotIndex") then
+		-- Somewhere over the land the player owns, never out in the wild meadow
+		local WorldConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("WorldConfig"))
+		local maxPlots = _G.GetMaxPlots and _G.GetMaxPlots(player) or WorldConfig.Lot.BasePlots
+		local backZ = WorldConfig.GetGardenBackZ(maxPlots)
+		position = (WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex")) * CFrame.new(
+			(math.random() - 0.5) * 30, 5.5, 22 + math.random() * math.max(backZ - 24, 2))).Position
 	elseif player.Character then
 		position = player.Character:GetPivot().Position + Vector3.new(0, 5, 0)
 	end
