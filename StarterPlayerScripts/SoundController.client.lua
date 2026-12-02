@@ -16,15 +16,40 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
--- Calm tracks from the free APM Music library on the Creator Store.
--- Chosen by title and description. Listen to each and swap any that do not fit.
+-- Dreamy lo-fi from the free music on the Creator Store, one short playlist
+-- per area. The music fades from one playlist to the next as the player
+-- moves around. Tracks were chosen by title and length, so listen to each
+-- and swap any that do not fit. An area with no tracks stays quiet.
 local MUSIC = {
-	"rbxassetid://1840970401",   -- Tranquil Time (a)
-	"rbxassetid://1841817323",   -- Misty Moment (b)
-	"rbxassetid://1842361805",   -- Twilight Blue, solo acoustic guitar
+	street = {
+		"rbxassetid://89402602954424",    -- Pastel Corner Life
+		"rbxassetid://9046863579",        -- City Lights
+	},
+	plaza = {
+		"rbxassetid://140722099430139",   -- Morning
+		"rbxassetid://9046863253",        -- Poolside
+	},
+	garden = {
+		"rbxassetid://103242337793681",   -- The Morning Feels Like Magic
+		"rbxassetid://127192096430283",   -- Dreamy Synthesizer Loop
+	},
+	shop = {
+		"rbxassetid://104785908097156",   -- Cute Cat Walk
+	},
+	museum = {
+		"rbxassetid://9046864489",        -- Violet Clouds
+		"rbxassetid://9046862941",        -- Sunset Chill (Bed Version)
+	},
+	home = {
+		"rbxassetid://140453344966932",   -- Silent mornings
+	},
+	night = {
+		"rbxassetid://139953457093910",   -- Zzz
+	},
 }
 local MUSIC_VOLUME = 0.28
-local GAP_BETWEEN_TRACKS = 6
+local FADE_TIME = 2.5                -- Seconds to fade between areas
+local SETTLE_TIME = 2                -- Stay this long in a new area before the music follows
 
 -- Built in Roblox sounds are used where possible because they always load
 local SOUNDS = {
@@ -140,34 +165,133 @@ onRemote("CuratorDialogue", "reward")
 
 ------------------------------------------------------------------------
 -- Music
+-- Each area has its own Sound, so its playlist picks up where it left off
+-- when the player comes back.
 ------------------------------------------------------------------------
 
-task.spawn(function()
-	if #MUSIC == 0 then
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
+
+-- Which area the player is in right now
+local function currentZone()
+	if (player:GetAttribute("ViewingMuseumOf") or 0) ~= 0 then
+		return "museum"
+	end
+	if (player:GetAttribute("ViewingHomeOf") or 0) ~= 0 then
+		return "home"
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return "street"
+	end
+	local x, z = root.Position.X, root.Position.Z
+	local lot = WorldConfig.Lot
+	local zone = "street"
+	if math.abs(z) > lot.FrontSetback then
+		for _, centerX in ipairs(lot.CentersX) do
+			if math.abs(x - centerX) <= lot.Width / 2 then
+				return "garden"
+			end
+		end
+		local shop, park = WorldConfig.Shop.Position, WorldConfig.Park.Position
+		if math.abs(x - shop.X) < 24 and math.abs(z - shop.Z) < 26 then
+			return "shop"
+		end
+		if math.abs(x - park.X) < 24 and math.abs(z - park.Z) < 24 then
+			zone = "plaza"
+		end
+	end
+	if x < WorldConfig.Street.StartX then
+		zone = "plaza"
+	end
+	-- After dark the street and plaza share one sleepy playlist
+	local hour = Lighting.ClockTime
+	if hour >= 19.5 or hour < 5.5 then
+		zone = "night"
+	end
+	return zone
+end
+
+local players = {}   -- zone -> { sound, index }
+local function getZonePlayer(zone)
+	local list = MUSIC[zone]
+	if not list or #list == 0 then
+		return nil
+	end
+	local entry = players[zone]
+	if entry then
+		return entry
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = "Music_" .. zone
+	sound.Volume = 0
+	sound.SoundGroup = musicGroup
+	sound.Parent = SoundService
+	entry = { sound = sound, index = math.random(1, #list), list = list }
+	sound.SoundId = list[entry.index]
+	sound.Looped = #list == 1
+	-- When a track ends the playlist moves on
+	sound.Ended:Connect(function()
+		entry.index = entry.index % #list + 1
+		sound.SoundId = list[entry.index]
+		if entry.active then
+			sound:Play()
+		end
+	end)
+	players[zone] = entry
+	return entry
+end
+
+local function fade(sound, volume, onDone)
+	local tween = TweenService:Create(sound, TweenInfo.new(FADE_TIME, Enum.EasingStyle.Sine), { Volume = volume })
+	if onDone then
+		tween.Completed:Connect(onDone)
+	end
+	tween:Play()
+end
+
+local playing = nil
+local function switchTo(zone)
+	if zone == playing then
 		return
 	end
-	local track = Instance.new("Sound")
-	track.Name = "BackgroundMusic"
-	track.Volume = MUSIC_VOLUME
-	track.SoundGroup = musicGroup
-	track.Parent = SoundService
-	local index = math.random(1, #MUSIC)
-	task.wait(3)
-	while true do
-		track.SoundId = MUSIC[index]
-		index = index % #MUSIC + 1
-		-- Give the track a moment to load. A track that will not load is skipped.
-		local waited = 0
-		while not track.IsLoaded and waited < 12 do
-			task.wait(0.5)
-			waited = waited + 0.5
-		end
-		if track.IsLoaded and track.TimeLength > 0 then
-			track:Play()
-			task.wait(track.TimeLength + GAP_BETWEEN_TRACKS)
-			track:Stop()
+	local old = playing and players[playing]
+	if old then
+		old.active = false
+		local sound = old.sound
+		fade(sound, 0, function()
+			if not old.active then
+				sound:Pause()
+			end
+		end)
+	end
+	playing = zone
+	local new = getZonePlayer(zone)
+	if new then
+		new.active = true
+		if new.sound.IsPaused and new.sound.TimePosition > 0 then
+			new.sound:Resume()
 		else
-			task.wait(5)
+			new.sound:Play()
 		end
+		fade(new.sound, MUSIC_VOLUME)
+	end
+end
+
+task.spawn(function()
+	task.wait(3)
+	local candidate, since = nil, 0
+	while true do
+		local zone = currentZone()
+		if zone ~= candidate then
+			candidate, since = zone, os.clock()
+		end
+		-- The first track starts at once. After that, wait until the player has settled.
+		if candidate ~= playing and (playing == nil or os.clock() - since >= SETTLE_TIME) then
+			switchTo(candidate)
+		end
+		task.wait(0.5)
 	end
 end)

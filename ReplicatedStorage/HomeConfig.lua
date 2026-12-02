@@ -9,7 +9,7 @@ local HomeConfig = {}
 -- The home interior is a separate building far from the street, reached
 -- through the cottage door. Everyone inside shares the rooms. Each player's
 -- device draws the trophies of the home they are visiting.
-HomeConfig.Origin = Vector3.new(0, 0, 1500)
+HomeConfig.Origin = Vector3.new(0, -260, 1500)   -- Below the horizon, like the museum interior
 
 -- Each level opens one more room. slots is the total number of display
 -- spots the home has at that level. Expansions cost Petals only.

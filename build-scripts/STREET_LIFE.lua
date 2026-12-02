@@ -383,9 +383,64 @@ for index, oak in ipairs(oaks) do
 		task.wait()
 	end
 end
+-- Windmills stand on the hilltops. A hill is rarely level, so each one looks
+-- for the highest, flattest spot near where it was asked to go, sits on the
+-- lowest ground under its tower so no side floats, and gets a stone base that
+-- fills the gap on the downhill side. The result is checked and reported.
+local TOWER_RADIUS = 8     -- Half the width of the tower at the ground, before scaling notes below
+local landmarkReport = {}
+
+local function footing(x, z, radius)
+	local low, high = math.huge, -math.huge
+	for _, offset in ipairs({ { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7, 0.7 }, { -0.7, 0.7 }, { 0.7, -0.7 }, { -0.7, -0.7 } }) do
+		local y = groundY(x + offset[1] * radius, z + offset[2] * radius)
+		low, high = math.min(low, y), math.max(high, y)
+	end
+	return low, high
+end
+
+local function bestHilltop(x, z, radius, reach)
+	local best, bestScore = { x = x, z = z }, -math.huge
+	for dx = -reach, reach, 6 do
+		for dz = -reach, reach, 6 do
+			local px, pz = x + dx, z + dz
+			-- Stay well away from the street and the gardens
+			if math.abs(pz) > 130 or math.abs(px) > 200 then
+				local low, high = footing(px, pz, radius)
+				-- High ground is good, a steep footing is bad, wandering far is slightly bad
+				local score = low - (high - low) * 3 - (math.abs(dx) + math.abs(dz)) * 0.05
+				if score > bestScore then
+					best, bestScore = { x = px, z = pz }, score
+				end
+			end
+		end
+	end
+	return best
+end
+
 local windmills = { { -150, 168, 52, 30 }, { 156, -172, 48, 200 }, { -30, -196, 44, 120 } }
-for _, mill in ipairs(windmills) do
-	place(nature, "Scene_windmill", Vector3.new(mill[1], groundY(mill[1], mill[2]) - 0.5, mill[2]), { height = mill[3], yaw = mill[4], shadow = true })
+for index, mill in ipairs(windmills) do
+	local spot = bestHilltop(mill[1], mill[2], TOWER_RADIUS, 42)
+	local low, high = footing(spot.x, spot.z, TOWER_RADIUS)
+	local model = place(nature, "Scene_windmill", Vector3.new(spot.x, low - 0.4, spot.z), { height = mill[3], yaw = mill[4], shadow = true })
+	if model then
+		-- A round stone base from below the lowest ground up to the tower's foot
+		local baseTop = low + 0.6
+		local baseBottom = low - 3
+		part(nature, "WindmillBase", Vector3.new(baseTop - baseBottom, TOWER_RADIUS * 2.5, TOWER_RADIUS * 2.5),
+			CFrame.new(spot.x, (baseTop + baseBottom) / 2, spot.z) * CFrame.Angles(0, 0, math.rad(90)), C.stone, Enum.Material.Cobblestone,
+			{ Shape = Enum.PartType.Cylinder })
+		local boxCFrame, boxSize = model:GetBoundingBox()
+		local foot = boxCFrame.Position.Y - boxSize.Y / 2
+		local upright = model:GetPivot().UpVector.Y
+		local seated = foot <= low + 0.01 and upright > 0.999
+		model:SetAttribute("GroundLow", low)
+		model:SetAttribute("GroundHigh", high)
+		model:SetAttribute("Seated", seated)
+		table.insert(landmarkReport, string.format("windmill %d at (%d, %d): slope under tower %.1f studs, foot %.1f below lowest ground, %s",
+			index, spot.x, spot.z, high - low, low - foot, seated and "seated" or "NOT SEATED"))
+	end
+	task.wait()
 end
 -- AmbientLife on each player's device drifts anything in this folder slowly across the sky
 local sky = folder("Balloons")
@@ -397,9 +452,96 @@ for index, balloon in ipairs(balloons) do
 	end
 end
 
+------------------------------------------------------------------------
+-- 9. Blossom trees shed petals
+------------------------------------------------------------------------
+local petalTrees = 0
+local function isBlossom(color)
+	-- Pink or lilac canopies: more red and blue than green
+	return color.R > color.G + 0.06 and color.B > color.G
+end
+for _, folderName in ipairs({ "SpawnPlaza", "StreetDetails", "Park", "GardenLots", "Scenery" }) do
+	local container = World:FindFirstChild(folderName)
+	for _, tree in ipairs(container and container:GetDescendants() or {}) do
+		if tree:IsA("Model") and string.find(tree.Name, "Tree") then
+			-- The widest puff of the canopy sheds the petals
+			local canopy = nil
+			for _, puff in ipairs(tree:GetChildren()) do
+				if puff:IsA("BasePart") and isBlossom(puff.Color) and (not canopy or puff.Size.X > canopy.Size.X) then
+					canopy = puff
+				end
+			end
+			local old = canopy and canopy:FindFirstChild("FallingPetals")
+			if old then
+				old:Destroy()
+			end
+			-- Only trees near where people walk, to keep the particle count sensible
+			if canopy and math.abs(canopy.Position.Z) < 150 and math.abs(canopy.Position.X) < 235 then
+				local petals = Instance.new("ParticleEmitter")
+				petals.Name = "FallingPetals"
+				petals.Texture = "rbxasset://textures/particles/smoke_main.dds"
+				petals.Color = ColorSequence.new(canopy.Color:Lerp(Color3.new(1, 1, 1), 0.35))
+				petals.Size = NumberSequence.new(0.38)
+				petals.Squash = NumberSequence.new(-0.45)
+				petals.Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.1),
+					NumberSequenceKeypoint.new(0.85, 0.1), NumberSequenceKeypoint.new(1, 1),
+				})
+				petals.Lifetime = NumberRange.new(5, 8)
+				petals.Speed = NumberRange.new(0.6, 1.4)
+				petals.SpreadAngle = Vector2.new(60, 60)
+				petals.Acceleration = Vector3.new(0.9, -1.1, 0.5)
+				petals.Rotation = NumberRange.new(0, 360)
+				petals.RotSpeed = NumberRange.new(-80, 80)
+				petals.Rate = 1.6
+				petals.LightEmission = 0
+				petals.EmissionDirection = Enum.NormalId.Bottom
+				petals.Shape = Enum.ParticleEmitterShape.Sphere
+				petals.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+				petals.Parent = canopy
+				petalTrees = petalTrees + 1
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------
+-- 10. Keep the indoor rooms out of sight
+-- The museum and home interiors are separate buildings far from the street.
+-- They sit below the horizon so they never show as a box in the distance.
+------------------------------------------------------------------------
+local moved = {}
+local function sink(modelName, anchorPath, wantedPosition, destinationName)
+	local model = World:FindFirstChild(modelName)
+	local anchor = model
+	for _, name in ipairs(anchorPath) do
+		anchor = anchor and anchor:FindFirstChild(name)
+	end
+	if not (model and anchor and anchor:IsA("BasePart")) then
+		return
+	end
+	local delta = wantedPosition - anchor.Position
+	if delta.Magnitude < 0.05 then
+		return
+	end
+	model:PivotTo(model:GetPivot() + delta)
+	local destinations = World:FindFirstChild("PortalDestinations")
+	local arrive = destinations and destinations:FindFirstChild(destinationName)
+	if arrive then
+		arrive.CFrame = arrive.CFrame + delta
+	end
+	table.insert(moved, modelName)
+end
+local HomeConfig = require(ReplicatedStorage:WaitForChild("HomeConfig"):Clone())
+sink("MuseumInterior", { "Floor" }, Config.MuseumInterior.Origin + Vector3.new(0, 0.5, 0), "MuseumInteriorEntrance")
+sink("HomeInterior", { "Shell", "LivingFloor" }, HomeConfig.Origin + Vector3.new(0, 0.5, 0), "HomeInteriorEntrance")
+
 local skipped = {}
 for name in pairs(missing) do
 	table.insert(skipped, name)
 end
-return "Street dressed: " .. placed .. " meshes placed, " .. made .. " parts added, " .. hedges .. " hedges recoloured."
-	.. (#skipped > 0 and (" Missing meshes: " .. table.concat(skipped, ", ")) or "")
+return "Street dressed: " .. placed .. " meshes placed, " .. made .. " parts added, " .. hedges .. " hedges recoloured, "
+	.. petalTrees .. " blossom trees shedding petals."
+	.. (#moved > 0 and (" Moved below the horizon: " .. table.concat(moved, ", ") .. ".") or "")
+	.. (#skipped > 0 and (" Missing meshes: " .. table.concat(skipped, ", ") .. ".") or "")
+	.. "\n" .. table.concat(landmarkReport, "\n")

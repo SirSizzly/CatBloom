@@ -468,6 +468,12 @@ WaterPlantRemote.OnServerEvent:Connect(function(player, slotIndex)
 		return
 	end
 
+	-- Watering takes water from the can. The can is filled at a well (WateringWell).
+	if _G.UseWater and not _G.UseWater(player) then
+		tellPlayer(player, "Your watering can is empty", "Fill it at the well in your garden, then come back.")
+		return
+	end
+
 	plot.lastWatered = os.time()
 
 	-- Notify other systems

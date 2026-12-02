@@ -67,7 +67,7 @@ WorldConfig.Museum = {
 -- The museum interior is a separate room far from the street. Players reach
 -- it through portal doors, never by walking.
 WorldConfig.MuseumInterior = {
-	Origin = Vector3.new(0, 0, 1200),
+	Origin = Vector3.new(0, -260, 1200),   -- Far away and below the horizon, so it never shows from the street
 	Size = Vector3.new(130, 26, 100),
 }
 
