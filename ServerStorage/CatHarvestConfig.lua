@@ -8,10 +8,15 @@
 -- growing offline.
 --
 -- The new rule is the obvious one: a flower that finished growing while you
--- were out gets picked, by a cat, and you are paid what it sells for. Nothing
--- is invented. Offline income is exactly the garden you planted before you
--- left, which means it scales by itself as a player progresses and will never
--- need rebalancing.
+-- were out gets picked, by a cat, and it goes in your bag. Nothing is invented
+-- and nothing is sold. What a night away produces is exactly the garden you
+-- planted before you left, which means it scales by itself as a player
+-- progresses and will never need rebalancing.
+--
+-- The cats do not sell. James was explicit about this: the automation runs the
+-- task, it does not trade on your behalf. Picked flowers sit in the bag and
+-- what they are worth is still the player's decision when they get back, which
+-- is also the only thing a returning player still has to do.
 --
 -- Two things make the team matter.
 --
@@ -200,10 +205,9 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		return nil
 	end
 
-	local speedMult, sellMult = 1, 1
+	local speedMult = 1
 	if data.rebirth and data.rebirth.multipliers then
 		speedMult = data.rebirth.multipliers.growthSpeed or 1
-		sellMult = data.rebirth.multipliers.sellPrice or 1
 	end
 
 	-- Everything that finished growing, oldest first, so a flower that has been
@@ -236,9 +240,7 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 	data.inventory = data.inventory or {}
 	data.inventory.flowers = data.inventory.flowers or {}
 	data.inventory.seeds = data.inventory.seeds or {}
-	data.currency = data.currency or {}
 
-	local petals = 0
 	local counts, order = {}, {}
 	local bonusBlooms, savedSeeds = 0, 0
 	local emptied = {}
@@ -251,7 +253,6 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 			id = flower.id, name = flower.name, rarity = flower.rarity,
 			harvestedAt = now, pickedByCat = true,
 		})
-		petals = petals + math.floor((flower.sellPrice or 0) * sellMult)
 
 		-- A second bloom, and the seed dug back up, both more likely from a
 		-- rarer cat. Same two rolls the live harvest makes.
@@ -260,7 +261,6 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 				id = flower.id, name = flower.name, rarity = flower.rarity,
 				harvestedAt = now, pickedByCat = true,
 			})
-			petals = petals + math.floor((flower.sellPrice or 0) * sellMult)
 			bonusBlooms = bonusBlooms + 1
 		end
 		if capacity.seedChance > 0 and not flower.isVariant and random() < capacity.seedChance then
@@ -283,8 +283,6 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		table.insert(emptied, { key = pick.key, flowerId = flower.id, name = flower.name })
 	end
 
-	data.currency.petals = (data.currency.petals or 0) + petals
-
 	table.sort(order, function(a, b)
 		local ra, rb = RARITY_RANK[a.rarity] or 0, RARITY_RANK[b.rarity] or 0
 		if ra ~= rb then
@@ -303,7 +301,6 @@ function CatHarvestConfig.Harvest(data, lastOnline, now, random)
 		capacity = capacity.flowers,
 		picked = toPick,
 		leftStanding = #ready - toPick,
-		petals = petals,
 		bonusBlooms = bonusBlooms,
 		savedSeeds = savedSeeds,
 		species = order,

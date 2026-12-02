@@ -77,9 +77,9 @@ local function bloomLine(report)
 	end
 	local who = report.catsWorking == 1 and "your cat" or "your cats"
 	if total == 1 then
-		return "One flower picked by " .. who
+		return "One flower in the bag, picked by " .. who
 	end
-	return total .. " flowers picked by " .. who
+	return total .. " flowers in the bag, picked by " .. who
 end
 
 ------------------------------------------------------------------------
@@ -355,9 +355,34 @@ local function present(report)
 		end
 	end
 
-	-- What the night's picking paid
-	if (report.petals or 0) > 0 then
-		addLine(slot(), "\u{273F}", report.petals .. " Petals from the picking", PETAL)
+	-- What the fairy put back. The cats pick and nothing is sold, so this and
+	-- the flowers in the bag are the whole of a night's production.
+	if (report.sown or 0) > 0 then
+		local what = report.sownSpecies and report.sownSpecies[1]
+		local many = report.sownSpecies and #report.sownSpecies > 1
+		addLine(slot(), "\u{1F331}", report.sown == 1
+			and ("Your fairy sowed one " .. ((what and what.name) or "seed") .. " again")
+			or ("Your fairy sowed " .. report.sown .. " again"
+				.. ((not many and what) and (", all " .. what.name) or "")),
+			Color3.fromRGB(150, 200, 150))
+	end
+
+	-- Ran out of seed. This is the line that sends somebody to the shop.
+	if report.shortOf and #report.shortOf > 0 then
+		local short = report.shortOf[1]
+		local total = 0
+		for _, entry in ipairs(report.shortOf) do
+			total = total + entry.count
+		end
+		addLine(slot(), "\u{25CB}", total == 1
+			and ("No " .. short.name .. " seed left, so one square is bare")
+			or (total .. " squares left bare, out of seed"),
+			Color3.fromRGB(190, 160, 120))
+	elseif (report.seedsLeft or 0) > 0 and (report.seedsLeft or 0) <= 5 then
+		addLine(slot(), "\u{25CB}", report.seedsLeft == 1
+			and "One seed left in the bag"
+			or (report.seedsLeft .. " seeds left in the bag"),
+			Color3.fromRGB(190, 160, 120))
 	end
 
 	-- What they ran out of time for. This is the line that sells a better team.

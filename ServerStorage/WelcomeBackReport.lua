@@ -131,7 +131,6 @@ function WelcomeBackReport.Build(data, offline, now)
 		dayChanged = dayChanged,
 		today = WelcomeBackReport.Today(data, now),
 		secondsAway = offline.secondsAway,
-		petals = harvest and harvest.petals or 0,
 		catsWorking = harvest and harvest.workers or 0,
 		picked = harvest and harvest.picked or 0,
 		bonusBlooms = harvest and harvest.bonusBlooms or 0,
@@ -194,7 +193,6 @@ function WelcomeBackReport.Earn(data, lastOnline, now, random)
 		secondsAway = elapsed,
 		harvest = harvest,
 		replant = replant,
-		petals = harvest and harvest.petals or 0,
 		catsWorking = harvest and harvest.workers or 0,
 	}
 end
