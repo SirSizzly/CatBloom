@@ -43,11 +43,19 @@ local Assets = ReplicatedStorage:WaitForChild("Assets", 20)
 local ACTIONS = {
 	water = {
 		prop = "Tool_watering_can",
-		-- Where the prop sits in the hand before anything moves
-		hold = CFrame.new(0.1, -0.9, -0.5) * CFrame.Angles(math.rad(-20), 0, 0),
+		-- How big the prop is, measured across its longest side. A can is
+		-- about the size of a forearm; the generated mesh comes in at whatever
+		-- size it likes, so everything is scaled to this.
+		scale = 1.3,
+		-- Where the prop sits in the hand before anything moves. These are
+		-- small on purpose: the hand is the grip, so anything more than about
+		-- half a stud away stops reading as held and starts reading as
+		-- floating alongside the player. The first pass had it 1.5 studs out
+		-- and a screenshot showed it hanging by the shoulder.
+		hold = CFrame.new(0.05, -0.4, -0.15) * CFrame.Angles(math.rad(-20), 0, 0),
 		-- Where it ends up at the top of the motion. A can pours by rolling
 		-- forward over its spout, so this is mostly a pitch.
-		reach = CFrame.new(0.3, -0.5, -1.4) * CFrame.Angles(math.rad(-78), 0, math.rad(-12)),
+		reach = CFrame.new(0.1, -0.3, -0.5) * CFrame.Angles(math.rad(-78), 0, math.rad(-12)),
 		hold_time = 1.1,
 		rise = 0.45,
 		fall = 0.4,
@@ -65,10 +73,12 @@ local ACTIONS = {
 	},
 	plant = {
 		prop = "Tool_seed_packet",
-		hold = CFrame.new(0.1, -0.8, -0.5) * CFrame.Angles(math.rad(-30), 0, 0),
+		-- A packet fits in a palm, so it is half the can
+		scale = 0.65,
+		hold = CFrame.new(0.05, -0.35, -0.15) * CFrame.Angles(math.rad(-30), 0, 0),
 		-- Planting is a dip and a press rather than a lift, so the prop goes
-		-- down and the lean is deeper
-		reach = CFrame.new(0.15, -1.5, -1.1) * CFrame.Angles(math.rad(-62), 0, math.rad(8)),
+		-- down rather than out
+		reach = CFrame.new(0.08, -0.7, -0.35) * CFrame.Angles(math.rad(-62), 0, math.rad(8)),
 		hold_time = 0.85,
 		rise = 0.35,
 		fall = 0.3,
@@ -125,7 +135,7 @@ local function buildProp(action)
 		local extents = model:GetExtentsSize()
 		local biggest = math.max(extents.X, extents.Y, extents.Z)
 		if biggest > 0 then
-			model:ScaleTo(model:GetScale() * (1.5 / biggest))
+			model:ScaleTo(model:GetScale() * ((action.scale or 1.3) / biggest))
 		end
 		return model
 	end
@@ -165,7 +175,7 @@ end
 local function makeStream(parent, stream)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "Pour"
-	attachment.Position = Vector3.new(0, -0.3, -0.3)
+	attachment.Position = Vector3.new(0, -0.15, -0.2)
 	attachment.Parent = parent
 
 	local emitter = Instance.new("ParticleEmitter")
