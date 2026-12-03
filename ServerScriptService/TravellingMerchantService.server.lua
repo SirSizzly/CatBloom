@@ -241,16 +241,16 @@ local function buildCart(parent, base)
 	-- Striped awning over the top
 	for stripe = -3, 3 do
 		local color = (stripe % 2 == 0) and CLOTH or CLOTH_PALE
-		part(cart, "Awning", Vector3.new(1.04, 0.18, 4.2), base * CFrame.new(stripe * 1.04, 6.85, 0), color, Enum.Material.Fabric)
+		part(cart, "Awning", Vector3.new(1.04, 0.18, 4.2), base * CFrame.new(stripe * 1.04, 6.85, 0), color, Enum.Material.SmoothPlastic)
 	end
-	part(cart, "AwningEdge", Vector3.new(7.6, 0.4, 0.2), base * CFrame.new(0, 6.68, 2.1), CLOTH, Enum.Material.Fabric)
-	part(cart, "AwningEdge", Vector3.new(7.6, 0.4, 0.2), base * CFrame.new(0, 6.68, -2.1), CLOTH, Enum.Material.Fabric)
+	part(cart, "AwningEdge", Vector3.new(7.6, 0.4, 0.2), base * CFrame.new(0, 6.68, 2.1), CLOTH, Enum.Material.SmoothPlastic)
+	part(cart, "AwningEdge", Vector3.new(7.6, 0.4, 0.2), base * CFrame.new(0, 6.68, -2.1), CLOTH, Enum.Material.SmoothPlastic)
 
 	-- Crates, sacks and a lantern on the bed, so it looks loaded
 	part(cart, "Crate", Vector3.new(1.4, 1.2, 1.3), base * CFrame.new(-2.4, 3.05, -0.2), WOOD, Enum.Material.WoodPlanks)
 	part(cart, "Crate", Vector3.new(1.2, 1, 1.2), base * CFrame.new(2.5, 2.95, -0.4), WOOD_DARK, Enum.Material.WoodPlanks)
-	egg(cart, "Sack", Vector3.new(1.5, 1.3, 1.4), base * CFrame.new(-0.2, 3.1, -0.6), CREAM, Enum.Material.Fabric)
-	egg(cart, "Sack", Vector3.new(1.2, 1.1, 1.1), base * CFrame.new(1.1, 3, 0.4), Color3.fromRGB(232, 216, 190), Enum.Material.Fabric)
+	egg(cart, "Sack", Vector3.new(1.5, 1.3, 1.4), base * CFrame.new(-0.2, 3.1, -0.6), CREAM, Enum.Material.SmoothPlastic)
+	egg(cart, "Sack", Vector3.new(1.2, 1.1, 1.1), base * CFrame.new(1.1, 3, 0.4), Color3.fromRGB(232, 216, 190), Enum.Material.SmoothPlastic)
 	part(cart, "LanternPost", Vector3.new(0.14, 1.5, 0.14), base * CFrame.new(3.1, 3.2, 1.4), WOOD_DARK, Enum.Material.Wood)
 	local lamp = part(cart, "Lantern", Vector3.new(0.7, 0.9, 0.7), base * CFrame.new(3.1, 4.1, 1.4), Color3.fromRGB(255, 240, 196), Enum.Material.Neon)
 	local light = Instance.new("PointLight")
@@ -285,9 +285,9 @@ local function buildMerchant(parent, base)
 			base * CFrame.new(spine[1], spine[2], -1.2) * CFrame.Angles(math.rad(-30), 0, 0), FUR_DARK)
 	end
 	-- Travelling cloak, pinned at the throat
-	part(m, "Cloak", Vector3.new(2.9, 2.6, 0.3), base * CFrame.new(0, 1.9, -1.25), LEAF, Enum.Material.Fabric)
-	part(m, "CloakFront", Vector3.new(0.9, 2.2, 0.26), base * CFrame.new(-1.15, 1.9, 1.15), LEAF, Enum.Material.Fabric)
-	part(m, "CloakFront", Vector3.new(0.9, 2.2, 0.26), base * CFrame.new(1.15, 1.9, 1.15), LEAF, Enum.Material.Fabric)
+	part(m, "Cloak", Vector3.new(2.9, 2.6, 0.3), base * CFrame.new(0, 1.9, -1.25), LEAF, Enum.Material.SmoothPlastic)
+	part(m, "CloakFront", Vector3.new(0.9, 2.2, 0.26), base * CFrame.new(-1.15, 1.9, 1.15), LEAF, Enum.Material.SmoothPlastic)
+	part(m, "CloakFront", Vector3.new(0.9, 2.2, 0.26), base * CFrame.new(1.15, 1.9, 1.15), LEAF, Enum.Material.SmoothPlastic)
 	egg(m, "Clasp", Vector3.new(0.4, 0.4, 0.3), base * CFrame.new(0, 3.2, 1.2), BRASS, Enum.Material.Metal)
 	egg(m, "Belly", Vector3.new(1.7, 1.9, 0.8), base * CFrame.new(0, 2, 1.1), CREAM)
 
@@ -314,7 +314,7 @@ local function buildMerchant(parent, base)
 	local straw = Color3.fromRGB(230, 200, 140)
 	local function disc(discName, diameter, thickness, at, color)
 		return part(m, discName, Vector3.new(thickness, diameter, diameter), at * upright,
-			color, Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
+			color, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
 	end
 	local tilt = CFrame.Angles(math.rad(10), 0, 0)
 	disc("HatBrim", 4.6, 0.22, base * CFrame.new(0, 5.55, 0.1) * tilt, straw)

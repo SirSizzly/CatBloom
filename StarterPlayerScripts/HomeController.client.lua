@@ -216,7 +216,7 @@ SHAPES.Museum = function(h, cf, s, metal, accent)
 	-- and a flag on top, which is the bit that makes it read as a place
 	round(h, 0.05 * s, 0.4 * s, cf * CFrame.new(0, 1.72 * s, 0), metal, Enum.Material.Metal)
 	piece(h, Vector3.new(0.3, 0.18, 0.03) * s, cf * CFrame.new(0.16 * s, 1.84 * s, 0), accent,
-		Enum.Material.Fabric)
+		Enum.Material.SmoothPlastic)
 end
 
 -- Two cats sitting shoulder to shoulder. Social achievements.
@@ -254,11 +254,11 @@ end
 -- A cat asleep on a cushion in a crown. Mastery achievements.
 SHAPES.Mastery = function(h, cf, s, metal, accent)
 	-- a cushion with dented corners
-	piece(h, Vector3.new(1.02, 0.3, 1.02) * s, cf * CFrame.new(0, 0.5 * s, 0), accent, Enum.Material.Fabric)
+	piece(h, Vector3.new(1.02, 0.3, 1.02) * s, cf * CFrame.new(0, 0.5 * s, 0), accent, Enum.Material.SmoothPlastic)
 	for _, x in ipairs({ -1, 1 }) do
 		for _, z in ipairs({ -1, 1 }) do
 			sphere(h, 0.26 * s, cf * CFrame.new(x * 0.44 * s, 0.5 * s, z * 0.44 * s), accent,
-				Enum.Material.Fabric)
+				Enum.Material.SmoothPlastic)
 		end
 	end
 	-- the cat, curled into a comma
@@ -299,7 +299,7 @@ SHAPES.Dedication = function(h, cf, s, metal, accent)
 		local turn = math.rad((index % 2 == 0) and 9 or -6)
 		local w = 0.98 - index * 0.06
 		piece(h, Vector3.new(w, 0.17, w * 0.78) * s,
-			cf * CFrame.new(0, y * s, 0) * CFrame.Angles(0, turn, 0), color, Enum.Material.Fabric)
+			cf * CFrame.new(0, y * s, 0) * CFrame.Angles(0, turn, 0), color, Enum.Material.SmoothPlastic)
 		-- pages, a sliver lighter and set in
 		piece(h, Vector3.new(w * 0.94, 0.1, w * 0.72) * s,
 			cf * CFrame.new(0, y * s, 0.01 * s) * CFrame.Angles(0, turn, 0),
@@ -408,11 +408,11 @@ end
 -- A trug with the morning's flowers in it. Harvesting.
 SHAPES.basket = function(h, cf, s, metal, accent)
 	round(h, 0.92 * s, 0.4 * s, cf * CFrame.new(0, 0.58 * s, 0), Color3.fromRGB(190, 150, 100),
-		Enum.Material.Fabric)
+		Enum.Material.SmoothPlastic)
 	round(h, 0.98 * s, 0.08 * s, cf * CFrame.new(0, 0.8 * s, 0), Color3.fromRGB(168, 128, 82),
-		Enum.Material.Fabric)
+		Enum.Material.SmoothPlastic)
 	piece(h, Vector3.new(0.06, 0.34, 0.06) * s, cf * CFrame.new(0, 0.86 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(168, 128, 82), Enum.Material.Fabric)
+		Color3.fromRGB(168, 128, 82), Enum.Material.SmoothPlastic)
 	-- three stems leaning out of it at different angles
 	for index, lean in ipairs({ -18, 4, 20 }) do
 		local stem = cf * CFrame.new((index - 2) * 0.2 * s, 1.0 * s, 0.06 * s)
@@ -466,7 +466,7 @@ SHAPES.catbust = function(h, cf, s, metal, accent)
 		Enum.Material.Marble)
 	catHead(h, cf * CFrame.new(0, 1.12 * s, 0), s, 1)
 	-- a collar in the wing's colour
-	round(h, 0.4 * s, 0.07 * s, cf * CFrame.new(0, 0.9 * s, 0), accent, Enum.Material.Fabric)
+	round(h, 0.4 * s, 0.07 * s, cf * CFrame.new(0, 0.9 * s, 0), accent, Enum.Material.SmoothPlastic)
 end
 
 -- A butterfly pinned in a glass fronted case. Butterfly discovery.
@@ -505,10 +505,10 @@ end
 
 -- A cut stone on a cushion. First Legendary, first Mythic.
 SHAPES.gem = function(h, cf, s, metal, accent)
-	piece(h, Vector3.new(0.84, 0.22, 0.84) * s, cf * CFrame.new(0, 0.48 * s, 0), RIBBON, Enum.Material.Fabric)
+	piece(h, Vector3.new(0.84, 0.22, 0.84) * s, cf * CFrame.new(0, 0.48 * s, 0), RIBBON, Enum.Material.SmoothPlastic)
 	for _, corner in ipairs({ { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } }) do
 		sphere(h, 0.16 * s, cf * CFrame.new(corner[1] * 0.36 * s, 0.5 * s, corner[2] * 0.36 * s), RIBBON,
-			Enum.Material.Fabric)
+			Enum.Material.SmoothPlastic)
 	end
 	-- the stone, a wide bottom half and a point on top
 	local stone = piece(h, Vector3.new(0.46, 0.3, 0.46) * s, cf * CFrame.new(0, 0.74 * s, 0) * CFrame.Angles(0, math.rad(45), 0),
@@ -535,7 +535,7 @@ SHAPES.column = function(h, cf, s, metal, accent)
 	round(h, 0.8 * s, 0.1 * s, cf * CFrame.new(0, 1.49 * s, 0), marble, Enum.Material.Marble)
 	piece(h, Vector3.new(0.9, 0.12, 0.9) * s, cf * CFrame.new(0, 1.6 * s, 0), marble, Enum.Material.Marble)
 	-- a swag of the wing's colour over the capital
-	round(h, 0.84 * s, 0.06 * s, cf * CFrame.new(0, 1.42 * s, 0), accent, Enum.Material.Fabric)
+	round(h, 0.84 * s, 0.06 * s, cf * CFrame.new(0, 1.42 * s, 0), accent, Enum.Material.SmoothPlastic)
 end
 
 -- A glass case with one thing in it, waiting for the next. Donations.
@@ -566,7 +566,7 @@ SHAPES.rosette = function(h, cf, s, metal, accent)
 	for _, side in ipairs({ -1, 1 }) do
 		piece(h, Vector3.new(0.18, 0.56, 0.05) * s,
 			cf * CFrame.new(side * 0.14 * s, 0.68 * s, 0.02 * s) * CFrame.Angles(0, 0, math.rad(side * 10)),
-			RIBBON, Enum.Material.Fabric)
+			RIBBON, Enum.Material.SmoothPlastic)
 	end
 	-- a round of pleats
 	local middle = cf * CFrame.new(0, 1.12 * s, 0)
@@ -575,7 +575,7 @@ SHAPES.rosette = function(h, cf, s, metal, accent)
 		piece(h, Vector3.new(0.2, 0.3, 0.04) * s,
 			middle * CFrame.new(math.sin(angle) * 0.26 * s, math.cos(angle) * 0.26 * s, 0)
 				* CFrame.Angles(0, 0, -angle),
-			accent, Enum.Material.Fabric)
+			accent, Enum.Material.SmoothPlastic)
 	end
 	round(h, 0.44 * s, 0.08 * s, middle * CFrame.Angles(math.rad(90), 0, 0), PAPER, Enum.Material.SmoothPlastic)
 	round(h, 0.3 * s, 0.1 * s, middle * CFrame.new(0, 0, -0.04 * s) * CFrame.Angles(math.rad(90), 0, 0),
@@ -585,11 +585,11 @@ end
 -- Two paws meeting over a parcel. Trading.
 SHAPES.handshake = function(h, cf, s, metal, accent)
 	-- the parcel being handed over
-	piece(h, Vector3.new(0.5, 0.42, 0.5) * s, cf * CFrame.new(0, 0.6 * s, 0), BOOK_C, Enum.Material.Fabric)
+	piece(h, Vector3.new(0.5, 0.42, 0.5) * s, cf * CFrame.new(0, 0.6 * s, 0), BOOK_C, Enum.Material.SmoothPlastic)
 	round(h, 0.52 * s, 0.07 * s, cf * CFrame.new(0, 0.82 * s, 0) * CFrame.Angles(math.rad(90), 0, 0),
-		accent, Enum.Material.Fabric)
+		accent, Enum.Material.SmoothPlastic)
 	round(h, 0.07 * s, 0.52 * s, cf * CFrame.new(0, 0.82 * s, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		accent, Enum.Material.Fabric)
+		accent, Enum.Material.SmoothPlastic)
 	-- a paw reaching in from each side
 	for _, side in ipairs({ -1, 1 }) do
 		local arm = cf * CFrame.new(side * 0.52 * s, 0.68 * s, 0) * CFrame.Angles(0, 0, math.rad(side * -16))
@@ -621,7 +621,7 @@ SHAPES.door = function(h, cf, s, metal, accent)
 	sphere(h, 0.1 * s, leaf * CFrame.new(0.52 * s, 0, -0.07 * s), BRASS, Enum.Material.Metal)
 	-- a welcome mat in the wing's colour
 	piece(h, Vector3.new(0.6, 0.04, 0.3) * s, cf * CFrame.new(0, 0.42 * s, -0.3 * s), accent,
-		Enum.Material.Fabric)
+		Enum.Material.SmoothPlastic)
 end
 
 -- A pot of tea poured for two. Hosting visitors.
@@ -707,8 +707,8 @@ SHAPES.heart = function(h, cf, s, metal, accent)
 	piece(h, Vector3.new(0.5, 0.5, 0.34) * s, middle * CFrame.new(0, -0.1 * s, 0) * CFrame.Angles(0, 0, math.rad(45)),
 		accent, Enum.Material.SmoothPlastic)
 	-- the collar it hangs from
-	round(h, 0.66 * s, 0.07 * s, cf * CFrame.new(0, 0.5 * s, 0), CAT_DARK, Enum.Material.Fabric)
-	round(h, 0.16 * s, 0.4 * s, cf * CFrame.new(0, 0.66 * s, 0), CAT_DARK, Enum.Material.Fabric)
+	round(h, 0.66 * s, 0.07 * s, cf * CFrame.new(0, 0.5 * s, 0), CAT_DARK, Enum.Material.SmoothPlastic)
+	round(h, 0.16 * s, 0.4 * s, cf * CFrame.new(0, 0.66 * s, 0), CAT_DARK, Enum.Material.SmoothPlastic)
 	sphere(h, 0.2 * s, cf * CFrame.new(0, 0.46 * s, 0.2 * s), BRASS, Enum.Material.Metal)
 end
 
@@ -847,7 +847,7 @@ SHAPES.catparty = function(h, cf, s, metal, accent)
 		piece(h, Vector3.new(0.12, 0.14, 0.03) * s,
 			cf * CFrame.new((index - 3) * 0.2 * s, (1.5 - math.abs(index - 3) * 0.04) * s, -0.2 * s)
 				* CFrame.Angles(0, 0, math.rad(180)),
-			index % 2 == 0 and accent or BOOK_C, Enum.Material.Fabric)
+			index % 2 == 0 and accent or BOOK_C, Enum.Material.SmoothPlastic)
 	end
 end
 

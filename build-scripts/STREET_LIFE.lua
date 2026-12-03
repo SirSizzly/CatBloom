@@ -556,7 +556,7 @@ local function hayBale(x, z)
 		Color3.fromRGB(222, 192, 118), Enum.Material.Grass, { Shape = Enum.PartType.Cylinder, CanCollide = true })
 	for _, offset in ipairs({ -0.7, 0, 0.7 }) do
 		part(country, "HayBand", Vector3.new(0.2, 2.75, 2.75), base * CFrame.new(offset, 1.3, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			Color3.fromRGB(176, 146, 90), Enum.Material.Fabric, { Shape = Enum.PartType.Cylinder })
+			Color3.fromRGB(176, 146, 90), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
 	end
 end
 

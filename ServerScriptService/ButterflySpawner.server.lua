@@ -233,9 +233,9 @@ local function giveNet(player)
 	handle.Size = Vector3.new(2.6, 0.22, 0.22)
 	local hoop = piece("Hoop", Vector3.new(0.08, 1.9, 1.9), Color3.fromRGB(222, 196, 150), Enum.Material.Wood)
 	hoop.Shape = Enum.PartType.Cylinder
-	local mesh = piece("Mesh", Vector3.new(0.06, 1.7, 1.7), Color3.fromRGB(240, 244, 236), Enum.Material.Fabric, 0.45)
+	local mesh = piece("Mesh", Vector3.new(0.06, 1.7, 1.7), Color3.fromRGB(240, 244, 236), Enum.Material.SmoothPlastic, 0.45)
 	mesh.Shape = Enum.PartType.Cylinder
-	local bag = piece("Bag", Vector3.new(1.2, 1.2, 1.2), Color3.fromRGB(240, 244, 236), Enum.Material.Fabric, 0.55)
+	local bag = piece("Bag", Vector3.new(1.2, 1.2, 1.2), Color3.fromRGB(240, 244, 236), Enum.Material.SmoothPlastic, 0.55)
 	bag.Shape = Enum.PartType.Ball
 	net.PrimaryPart = handle
 	-- The handle runs out of the hand along the fingers, hoop at the far end

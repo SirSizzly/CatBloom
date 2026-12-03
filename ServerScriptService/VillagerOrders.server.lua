@@ -228,7 +228,7 @@ local function buildVillager(parent, villager, base)
 			base * CFrame.new(0, headY + w * 0.56, 0), CREAM, Enum.Material.SmoothPlastic)
 		-- Netting pushed back off the face, so you can see who it is
 		part(model, "Netting", Vector3.new(w * 1.2, w * 0.7, 0.08),
-			base * CFrame.new(0, headY + w * 0.1, -w * 0.5), CREAM, Enum.Material.Fabric,
+			base * CFrame.new(0, headY + w * 0.1, -w * 0.5), CREAM, Enum.Material.SmoothPlastic,
 			{ Transparency = 0.55 })
 	end
 

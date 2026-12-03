@@ -123,7 +123,7 @@ end
 
 STAND_INS.Seating = function(model, base, fw, fd, deco)
 	if deco.id == "picnic_blanket" then
-		makePart(model, Vector3.new(fw - 0.3, 0.1, fd - 0.3), base * CFrame.new(0, 0.1, 0), PALETTE.blossom, Enum.Material.Fabric)
+		makePart(model, Vector3.new(fw - 0.3, 0.1, fd - 0.3), base * CFrame.new(0, 0.1, 0), PALETTE.blossom, Enum.Material.SmoothPlastic)
 		makePart(model, Vector3.new(0.8, 0.6, 0.6), base * CFrame.new(0.5, 0.4, 0.3), PALETTE.wood, Enum.Material.WoodPlanks)
 		return
 	end

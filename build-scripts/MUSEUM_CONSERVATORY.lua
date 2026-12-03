@@ -147,12 +147,12 @@ for _, aisle in ipairs(interior:GetChildren()) do
 		aisle.Size = Vector3.new(CARPET * 2, 0.1, id - 6)
 		aisle.CFrame = floorCF * CFrame.new(0, 0.05, 0)
 		aisle.Color = C.maroon
-		aisle.Material = Enum.Material.Fabric
+		aisle.Material = Enum.Material.SmoothPlastic
 	elseif aisle:IsA("BasePart") and aisle.Name == "CrossAisle" then
 		aisle.Size = Vector3.new(iw - 6, 0.1, CARPET * 2)
 		aisle.CFrame = floorCF * CFrame.new(0, 0.05, 0)
 		aisle.Color = C.maroon
-		aisle.Material = Enum.Material.Fabric
+		aisle.Material = Enum.Material.SmoothPlastic
 		-- The two carpets cross under the rotunda carpet, so hide the overlap there
 		aisle.Size = Vector3.new(iw - 6, 0.09, CARPET * 2)
 	end
@@ -341,7 +341,7 @@ local rotunda = folder("Rotunda")
 -- A round carpet with a brass ring, on a border of darker wood
 disc(rotunda, "RotundaBorder", 30, 0.16, floorCF * CFrame.new(0, 0.08, 0), C.mahoganyDark, Enum.Material.Wood)
 disc(rotunda, "RotundaBrass", 27.4, 0.2, floorCF * CFrame.new(0, 0.1, 0), C.brass, Enum.Material.Metal)
-disc(rotunda, "RotundaCarpet", 26.6, 0.24, floorCF * CFrame.new(0, 0.12, 0), C.maroon, Enum.Material.Fabric)
+disc(rotunda, "RotundaCarpet", 26.6, 0.24, floorCF * CFrame.new(0, 0.12, 0), C.maroon, Enum.Material.SmoothPlastic)
 -- Eight columns just inside the corners of the octagon
 for _, sx in ipairs({ -1, 1 }) do
 	for _, sz in ipairs({ -1, 1 }) do
@@ -415,7 +415,7 @@ end
 -- A dark wood bench with a red cushion
 local function bench(cframe)
 	part(galleries, "BenchSeat", Vector3.new(6, 0.5, 2), cframe * CFrame.new(0, 1.5, 0), C.standWood, Enum.Material.Wood, SOLID)
-	part(galleries, "BenchCushion", Vector3.new(5.6, 0.3, 1.7), cframe * CFrame.new(0, 1.9, 0), C.maroon, Enum.Material.Fabric)
+	part(galleries, "BenchCushion", Vector3.new(5.6, 0.3, 1.7), cframe * CFrame.new(0, 1.9, 0), C.maroon, Enum.Material.SmoothPlastic)
 	for _, side in ipairs({ -2.5, 2.5 }) do
 		part(galleries, "BenchLeg", Vector3.new(0.5, 1.3, 1.8), cframe * CFrame.new(side, 0.65, 0), C.mahoganyDark, Enum.Material.Wood)
 	end
@@ -443,7 +443,7 @@ local function dressPedestal(pedestal, wingId)
 		-- A framed specimen case: dark felt lining, dark wood frame, glass front
 		pedestal:SetAttribute("CaseStyle", "specimen")
 		local centre = top * CFrame.new(0, 0.3 + 1.5, 0)
-		part(cases, "CaseBoard", Vector3.new(2.7, 2.7, 0.14), centre * CFrame.new(0, 0, -0.45), C.felt, Enum.Material.Fabric)
+		part(cases, "CaseBoard", Vector3.new(2.7, 2.7, 0.14), centre * CFrame.new(0, 0, -0.45), C.felt, Enum.Material.SmoothPlastic)
 		part(cases, "CaseBack", Vector3.new(3, 3, 0.16), centre * CFrame.new(0, 0, -0.58), C.standWood, Enum.Material.Wood)
 		for _, side in ipairs({ -1, 1 }) do
 			part(cases, "CaseFrame", Vector3.new(0.18, 3, 1.1), centre * CFrame.new(side * 1.41, 0, 0), C.standWood, Enum.Material.Wood)
@@ -516,11 +516,11 @@ for _, wing in ipairs(wingLayout) do
 
 	-- Carpet: a large rug with a brass border, and a strip through each arch to the hall carpet
 	part(galleries, "RugBorder", Vector3.new(31.6, 0.1, 25.6), centre * CFrame.new(0, 0.05, 0), C.brass, Enum.Material.Metal)
-	part(galleries, "Rug", Vector3.new(31, 0.12, 25), centre * CFrame.new(0, 0.06, 0), C.maroon, Enum.Material.Fabric)
+	part(galleries, "Rug", Vector3.new(31, 0.12, 25), centre * CFrame.new(0, 0.06, 0), C.maroon, Enum.Material.SmoothPlastic)
 	local stripX = (GX - CARPET) - 15.8
-	part(galleries, "RugStrip", Vector3.new(stripX, 0.1, 6), centre * CFrame.new(-sx * (15.8 + stripX / 2), 0.05, 0), C.maroon, Enum.Material.Fabric)
+	part(galleries, "RugStrip", Vector3.new(stripX, 0.1, 6), centre * CFrame.new(-sx * (15.8 + stripX / 2), 0.05, 0), C.maroon, Enum.Material.SmoothPlastic)
 	local stripZ = (GZ - CARPET) - 12.8
-	part(galleries, "RugStrip", Vector3.new(6, 0.1, stripZ), centre * CFrame.new(0, 0.05, -sz * (12.8 + stripZ / 2)), C.maroon, Enum.Material.Fabric)
+	part(galleries, "RugStrip", Vector3.new(6, 0.1, stripZ), centre * CFrame.new(0, 0.05, -sz * (12.8 + stripZ / 2)), C.maroon, Enum.Material.SmoothPlastic)
 
 	-- Centrepiece on a round stone plinth
 	disc(galleries, "CentreStep", 6.4, 0.5, centre * CFrame.new(0, 0.37, 0), C.mahoganyDark, Enum.Material.Wood, SOLID)

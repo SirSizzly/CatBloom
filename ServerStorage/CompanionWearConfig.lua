@@ -200,7 +200,7 @@ builders.RedCollar = function(parent, frame)
 	local cf = neckCF(frame)
 	local r = neckRadius(frame)
 	local band = part(parent, "Collar", Enum.PartType.Cylinder, Vector3.new(0.14, r * 2.1, r * 2.1),
-		Color3.fromRGB(214, 62, 70), Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
+		Color3.fromRGB(214, 62, 70), Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
 	band.Transparency = 0
 	part(parent, "Bell", Enum.PartType.Ball, Vector3.new(0.3, 0.3, 0.3),
 		Color3.fromRGB(246, 206, 110), Enum.Material.Metal, cf * CFrame.new(0, -r * 0.5, -r * 0.85))
@@ -211,13 +211,13 @@ builders.SkyBandana = function(parent, frame)
 	local r = neckRadius(frame)
 	local blue = Color3.fromRGB(140, 190, 236)
 	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.12, r * 2.1, r * 2.1),
-		blue, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
+		blue, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
 	-- The knotted triangle hanging at the right side of the chest
 	local tri = part(parent, "Tail", Enum.PartType.Block, Vector3.new(r * 0.9, r * 1.0, 0.1),
-		blue, Enum.Material.Fabric, cf * CFrame.new(r * 0.55, -r * 0.55, -r * 0.6) * CFrame.Angles(math.rad(10), math.rad(-20), math.rad(35)))
+		blue, Enum.Material.SmoothPlastic, cf * CFrame.new(r * 0.55, -r * 0.55, -r * 0.6) * CFrame.Angles(math.rad(10), math.rad(-20), math.rad(35)))
 	tri.Name = "Tail"
 	part(parent, "Knot", Enum.PartType.Ball, Vector3.new(0.22, 0.22, 0.22),
-		blue, Enum.Material.Fabric, cf * CFrame.new(r * 0.75, 0, -r * 0.5))
+		blue, Enum.Material.SmoothPlastic, cf * CFrame.new(r * 0.75, 0, -r * 0.5))
 end
 
 builders.LeafGarland = function(parent, frame)
@@ -238,28 +238,28 @@ end
 builders.PinkBow = function(parent, frame)
 	local cf = headCF(frame) * CFrame.new(frame.size.X * 0.22, 0.05, 0)
 	local pink = Color3.fromRGB(246, 160, 190)
-	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.Fabric, cf * CFrame.new(-0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(20)))
-	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.Fabric, cf * CFrame.new(0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(-20)))
-	part(parent, "Knot", Enum.PartType.Ball, Vector3.new(0.18, 0.18, 0.18), Color3.fromRGB(226, 120, 160), Enum.Material.Fabric, cf)
+	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.SmoothPlastic, cf * CFrame.new(-0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(20)))
+	part(parent, "Loop", Enum.PartType.Cylinder, Vector3.new(0.42, 0.3, 0.3), pink, Enum.Material.SmoothPlastic, cf * CFrame.new(0.22, 0, 0) * CFrame.Angles(0, 0, math.rad(-20)))
+	part(parent, "Knot", Enum.PartType.Ball, Vector3.new(0.18, 0.18, 0.18), Color3.fromRGB(226, 120, 160), Enum.Material.SmoothPlastic, cf)
 end
 
 builders.SunHat = function(parent, frame)
 	local cf = headCF(frame) * CFrame.new(0, 0.1, 0)
 	local straw = Color3.fromRGB(236, 206, 140)
 	local w = math.max(frame.size.X, 0.8)
-	part(parent, "Brim", Enum.PartType.Cylinder, Vector3.new(0.08, w * 1.5, w * 1.5), straw, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
-	part(parent, "Crown", Enum.PartType.Cylinder, Vector3.new(0.38, w * 0.8, w * 0.8), straw, Enum.Material.Fabric, cf * CFrame.new(0, 0.22, 0) * CFrame.Angles(0, 0, math.rad(90)))
-	part(parent, "Ribbon", Enum.PartType.Cylinder, Vector3.new(0.12, w * 0.84, w * 0.84), Color3.fromRGB(200, 170, 226), Enum.Material.Fabric, cf * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	part(parent, "Brim", Enum.PartType.Cylinder, Vector3.new(0.08, w * 1.5, w * 1.5), straw, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
+	part(parent, "Crown", Enum.PartType.Cylinder, Vector3.new(0.38, w * 0.8, w * 0.8), straw, Enum.Material.SmoothPlastic, cf * CFrame.new(0, 0.22, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	part(parent, "Ribbon", Enum.PartType.Cylinder, Vector3.new(0.12, w * 0.84, w * 0.84), Color3.fromRGB(200, 170, 226), Enum.Material.SmoothPlastic, cf * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)))
 end
 
 builders.Beanie = function(parent, frame)
 	local cf = headCF(frame) * CFrame.new(0, 0.12, 0)
 	local wool = Color3.fromRGB(178, 160, 220)
 	local w = math.max(frame.size.X, 0.8)
-	local dome = part(parent, "Dome", Enum.PartType.Ball, Vector3.new(w * 0.95, w * 0.7, w * 0.95), wool, Enum.Material.Fabric, cf * CFrame.new(0, 0.1, 0))
+	local dome = part(parent, "Dome", Enum.PartType.Ball, Vector3.new(w * 0.95, w * 0.7, w * 0.95), wool, Enum.Material.SmoothPlastic, cf * CFrame.new(0, 0.1, 0))
 	dome.Name = "Dome"
-	part(parent, "Cuff", Enum.PartType.Cylinder, Vector3.new(0.18, w * 0.98, w * 0.98), Color3.fromRGB(246, 236, 220), Enum.Material.Fabric, cf * CFrame.new(0, -0.05, 0) * CFrame.Angles(0, 0, math.rad(90)))
-	part(parent, "Pom", Enum.PartType.Ball, Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(246, 236, 220), Enum.Material.Fabric, cf * CFrame.new(0, w * 0.42, 0))
+	part(parent, "Cuff", Enum.PartType.Cylinder, Vector3.new(0.18, w * 0.98, w * 0.98), Color3.fromRGB(246, 236, 220), Enum.Material.SmoothPlastic, cf * CFrame.new(0, -0.05, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	part(parent, "Pom", Enum.PartType.Ball, Vector3.new(0.3, 0.3, 0.3), Color3.fromRGB(246, 236, 220), Enum.Material.SmoothPlastic, cf * CFrame.new(0, w * 0.42, 0))
 end
 
 builders.FlowerCrown = function(parent, frame)
@@ -288,10 +288,10 @@ builders.BotanistApron = function(parent, frame)
 	local cf = neckCF(frame)
 	local r = neckRadius(frame)
 	local green = Color3.fromRGB(150, 196, 140)
-	part(parent, "Strap", Enum.PartType.Cylinder, Vector3.new(0.1, r * 2.1, r * 2.1), green, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
-	local bib = part(parent, "Bib", Enum.PartType.Block, Vector3.new(r * 1.3, r * 1.5, 0.08), green, Enum.Material.Fabric, cf * CFrame.new(0, -r * 0.85, -r * 0.78) * CFrame.Angles(math.rad(12), 0, 0))
+	part(parent, "Strap", Enum.PartType.Cylinder, Vector3.new(0.1, r * 2.1, r * 2.1), green, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
+	local bib = part(parent, "Bib", Enum.PartType.Block, Vector3.new(r * 1.3, r * 1.5, 0.08), green, Enum.Material.SmoothPlastic, cf * CFrame.new(0, -r * 0.85, -r * 0.78) * CFrame.Angles(math.rad(12), 0, 0))
 	bib.Name = "Bib"
-	part(parent, "Pocket", Enum.PartType.Block, Vector3.new(r * 0.6, r * 0.45, 0.06), Color3.fromRGB(120, 166, 112), Enum.Material.Fabric, cf * CFrame.new(0, -r * 1.1, -r * 0.84) * CFrame.Angles(math.rad(12), 0, 0))
+	part(parent, "Pocket", Enum.PartType.Block, Vector3.new(r * 0.6, r * 0.45, 0.06), Color3.fromRGB(120, 166, 112), Enum.Material.SmoothPlastic, cf * CFrame.new(0, -r * 1.1, -r * 0.84) * CFrame.Angles(math.rad(12), 0, 0))
 	part(parent, "Seed", Enum.PartType.Ball, Vector3.new(0.1, 0.1, 0.1), Color3.fromRGB(246, 206, 110), Enum.Material.SmoothPlastic, cf * CFrame.new(r * 0.12, -r * 0.92, -r * 0.9))
 end
 
@@ -309,8 +309,8 @@ builders.PawBandana = function(parent, frame)
 	local cf = neckCF(frame)
 	local r = neckRadius(frame)
 	local cream = Color3.fromRGB(250, 240, 220)
-	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.12, r * 2.1, r * 2.1), cream, Enum.Material.Fabric, cf * CFrame.Angles(0, 0, math.rad(90)))
-	local tri = part(parent, "Tail", Enum.PartType.Block, Vector3.new(r * 1.0, r * 1.0, 0.1), cream, Enum.Material.Fabric, cf * CFrame.new(0, -r * 0.6, -r * 0.7) * CFrame.Angles(math.rad(10), 0, math.rad(45)))
+	part(parent, "Band", Enum.PartType.Cylinder, Vector3.new(0.12, r * 2.1, r * 2.1), cream, Enum.Material.SmoothPlastic, cf * CFrame.Angles(0, 0, math.rad(90)))
+	local tri = part(parent, "Tail", Enum.PartType.Block, Vector3.new(r * 1.0, r * 1.0, 0.1), cream, Enum.Material.SmoothPlastic, cf * CFrame.new(0, -r * 0.6, -r * 0.7) * CFrame.Angles(math.rad(10), 0, math.rad(45)))
 	tri.Name = "Tail"
 	local brown = Color3.fromRGB(150, 110, 90)
 	part(parent, "Paw", Enum.PartType.Ball, Vector3.new(0.14, 0.14, 0.06), brown, Enum.Material.SmoothPlastic, cf * CFrame.new(0, -r * 0.75, -r * 0.78))

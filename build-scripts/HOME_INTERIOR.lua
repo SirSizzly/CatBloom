@@ -252,8 +252,8 @@ local function pendant(x, z, drop, range)
 end
 
 local function rug(x, z, sizeX, sizeZ, color)
-	part(furniture, "RugEdge", Vector3.new(sizeX + 0.8, 0.08, sizeZ + 0.8), floorCF * CFrame.new(x, 0.04, z), C.cream, Enum.Material.Fabric)
-	part(furniture, "Rug", Vector3.new(sizeX, 0.12, sizeZ), floorCF * CFrame.new(x, 0.06, z), color, Enum.Material.Fabric)
+	part(furniture, "RugEdge", Vector3.new(sizeX + 0.8, 0.08, sizeZ + 0.8), floorCF * CFrame.new(x, 0.04, z), C.cream, Enum.Material.SmoothPlastic)
+	part(furniture, "Rug", Vector3.new(sizeX, 0.12, sizeZ), floorCF * CFrame.new(x, 0.06, z), color, Enum.Material.SmoothPlastic)
 end
 
 local function plant(x, z, scale)
@@ -318,7 +318,7 @@ local function wallDoor(cframe, doorColor, plaqueText, portalType, actionText, o
 	part(furniture, "DoorFrame", Vector3.new(5, 7.6, 0.4), cframe * CFrame.new(0, 3.8, 0.35), C.woodDark, Enum.Material.Wood)
 	part(furniture, "Door", Vector3.new(4.2, 7.1, 0.3), cframe * CFrame.new(0, 3.55, 0.5), doorColor, Enum.Material.WoodPlanks)
 	ball(furniture, "DoorKnob", 0.45, cframe * CFrame.new(1.5, 3.6, 0.78), C.brass, Enum.Material.Metal)
-	part(furniture, "Doormat", Vector3.new(4, 0.1, 1.8), cframe * CFrame.new(0, 0.05, 2), C.rose, Enum.Material.Fabric)
+	part(furniture, "Doormat", Vector3.new(4, 0.1, 1.8), cframe * CFrame.new(0, 0.05, 2), C.rose, Enum.Material.SmoothPlastic)
 	local plaque = part(furniture, "DoorPlaque", Vector3.new(5, 1.2, 0.25), cframe * CFrame.new(0, 8.5, 0.4), C.paper, Enum.Material.WoodPlanks)
 	label(plaque, Enum.NormalId.Back, plaqueText)
 	local portal = part(home, "Portal_" .. portalType, Vector3.new(4, 7, 1), cframe * CFrame.new(0, 3.5, 1.3), C.lavender, Enum.Material.SmoothPlastic,
@@ -368,14 +368,14 @@ do
 	end
 	-- Sofa and table facing the fire
 	local sofa = facing(-10, -2.5, "north")
-	part(furniture, "SofaSeat", Vector3.new(7, 1.1, 2.6), sofa * CFrame.new(0, 1.05, 0), C.rose, Enum.Material.Fabric, SOLID)
-	part(furniture, "SofaBack", Vector3.new(7, 2.4, 0.8), sofa * CFrame.new(0, 2.2, -1.2), C.rose, Enum.Material.Fabric, SOLID)
+	part(furniture, "SofaSeat", Vector3.new(7, 1.1, 2.6), sofa * CFrame.new(0, 1.05, 0), C.rose, Enum.Material.SmoothPlastic, SOLID)
+	part(furniture, "SofaBack", Vector3.new(7, 2.4, 0.8), sofa * CFrame.new(0, 2.2, -1.2), C.rose, Enum.Material.SmoothPlastic, SOLID)
 	for _, x in ipairs({ -3.9, 3.9 }) do
-		part(furniture, "SofaArm", Vector3.new(0.9, 1.9, 2.8), sofa * CFrame.new(x, 1.45, 0), C.rose, Enum.Material.Fabric, SOLID)
+		part(furniture, "SofaArm", Vector3.new(0.9, 1.9, 2.8), sofa * CFrame.new(x, 1.45, 0), C.rose, Enum.Material.SmoothPlastic, SOLID)
 	end
 	part(furniture, "SofaBase", Vector3.new(7.6, 0.5, 2.6), sofa * CFrame.new(0, 0.25, 0), C.woodDark, Enum.Material.Wood)
-	part(furniture, "Cushion", Vector3.new(1.5, 1.3, 0.6), sofa * CFrame.new(-2.3, 2.1, -0.6) * CFrame.Angles(math.rad(-12), 0, 0), C.cream, Enum.Material.Fabric)
-	part(furniture, "Cushion", Vector3.new(1.5, 1.3, 0.6), sofa * CFrame.new(2.3, 2.1, -0.6) * CFrame.Angles(math.rad(-12), 0, 0), C.lavender, Enum.Material.Fabric)
+	part(furniture, "Cushion", Vector3.new(1.5, 1.3, 0.6), sofa * CFrame.new(-2.3, 2.1, -0.6) * CFrame.Angles(math.rad(-12), 0, 0), C.cream, Enum.Material.SmoothPlastic)
+	part(furniture, "Cushion", Vector3.new(1.5, 1.3, 0.6), sofa * CFrame.new(2.3, 2.1, -0.6) * CFrame.Angles(math.rad(-12), 0, 0), C.lavender, Enum.Material.SmoothPlastic)
 	part(furniture, "CoffeeTable", Vector3.new(4, 0.3, 2), floorCF * CFrame.new(-10, 1.35, -6.6), C.woodDark, Enum.Material.Wood, SOLID)
 	for _, corner in ipairs({ { -1.7, -0.7 }, { 1.7, -0.7 }, { -1.7, 0.7 }, { 1.7, 0.7 } }) do
 		part(furniture, "TableLeg", Vector3.new(0.25, 1.2, 0.25), floorCF * CFrame.new(-10 + corner[1], 0.6, -6.6 + corner[2]), C.woodDark, Enum.Material.Wood)
@@ -404,13 +404,13 @@ do
 			C.wood, Enum.Material.Wood)
 		stave.CastShadow = true
 	end
-	local cushion = disc(bed, "BedCushion", 2.4, 0.5, at * CFrame.new(0, 0.5, 0), C.rose, Enum.Material.Fabric, { CanQuery = true })
+	local cushion = disc(bed, "BedCushion", 2.4, 0.5, at * CFrame.new(0, 0.5, 0), C.rose, Enum.Material.SmoothPlastic, { CanQuery = true })
 	bed.PrimaryPart = cushion
-	part(bed, "BedPillow", Vector3.new(1.3, 0.34, 0.7), at * CFrame.new(0, 0.85, -0.75) * CFrame.Angles(math.rad(-8), 0, 0), C.cream, Enum.Material.Fabric)
+	part(bed, "BedPillow", Vector3.new(1.3, 0.34, 0.7), at * CFrame.new(0, 0.85, -0.75) * CFrame.Angles(math.rad(-8), 0, 0), C.cream, Enum.Material.SmoothPlastic)
 	-- A pawprint stitched into the cushion so the empty bed still reads as a cat's
-	ball(bed, "BedStitch", 0.42, at * CFrame.new(0, 0.74, 0.1), C.cream, Enum.Material.Fabric)
+	ball(bed, "BedStitch", 0.42, at * CFrame.new(0, 0.74, 0.1), C.cream, Enum.Material.SmoothPlastic)
 	for _, toe in ipairs({ { -0.36, -0.3 }, { -0.13, -0.42 }, { 0.13, -0.42 }, { 0.36, -0.3 } }) do
-		ball(bed, "BedStitch", 0.2, at * CFrame.new(toe[1], 0.74, toe[2] + 0.1), C.cream, Enum.Material.Fabric)
+		ball(bed, "BedStitch", 0.2, at * CFrame.new(toe[1], 0.74, toe[2] + 0.1), C.cream, Enum.Material.SmoothPlastic)
 	end
 end
 
@@ -442,7 +442,7 @@ do
 	-- An open book: two pages and a spine
 	local page = part(book, "GuestBookPage", Vector3.new(1.9, 0.12, 1.36), at * CFrame.new(0, 2.89, -0.08) * CFrame.Angles(math.rad(-22), 0, 0), C.paper, Enum.Material.SmoothPlastic, { CanQuery = true })
 	book.PrimaryPart = page
-	part(book, "GuestBookSpine", Vector3.new(0.08, 0.16, 1.36), at * CFrame.new(0, 2.9, -0.08) * CFrame.Angles(math.rad(-22), 0, 0), C.woodDark, Enum.Material.Fabric)
+	part(book, "GuestBookSpine", Vector3.new(0.08, 0.16, 1.36), at * CFrame.new(0, 2.9, -0.08) * CFrame.Angles(math.rad(-22), 0, 0), C.woodDark, Enum.Material.SmoothPlastic)
 	-- Lines of writing, as thin dark strips
 	for _, x in ipairs({ -0.5, 0.5 }) do
 		for row = 1, 4 do

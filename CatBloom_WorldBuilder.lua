@@ -218,7 +218,7 @@ local function buildWorld()
 
 	-- Wing floors (colored)
 	makePart(museum, "BotanicalFloor", {28, 0.2, 23}, {55, 0.6, -18}, {180, 220, 160}, Enum.Material.SmoothPlastic)
-	makePart(museum, "CatLoungeFloor", {28, 0.2, 23}, {85, 0.6, -18}, {230, 210, 190}, Enum.Material.Fabric)
+	makePart(museum, "CatLoungeFloor", {28, 0.2, 23}, {85, 0.6, -18}, {230, 210, 190}, Enum.Material.SmoothPlastic)
 	makePart(museum, "ButterflyFloor", {28, 0.2, 23}, {55, 0.6, -42}, {210, 190, 240}, Enum.Material.SmoothPlastic)
 	makePart(museum, "SeasonalFloor", {28, 0.2, 23}, {85, 0.6, -42}, {240, 210, 190}, Enum.Material.SmoothPlastic)
 
