@@ -284,11 +284,25 @@ local function typewriteText(label, text, speed)
 	fullText = text
 	label.Text = text
 	label.MaxVisibleGraphemes = 0
+	-- The Curator's blips, the same voice he has when you talk to him on the
+	-- street. Letters only and one every third, so it carries word rhythm.
+	local since = 0
 	for i = 1, #text do
 		if not typewriterActive or label.Text ~= text then
 			break
 		end
 		label.MaxVisibleGraphemes = i
+		local byte = text:byte(i) or 32
+		local letter = (byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122)
+		if letter then
+			since = since + 1
+			if since >= 3 then
+				since = 0
+				if _G.CatBloomSound and _G.CatBloomSound.Blip then
+					_G.CatBloomSound.Blip(0.74 * (0.88 + ((byte * 7) % 25) / 100))
+				end
+			end
+		end
 		task.wait(speed or 0.025)
 	end
 	if label.Text == text then

@@ -19,6 +19,19 @@ local TALKERS = {
 	Shopkeeper = { portrait = "Shopkeeper", name = "Poppy the Shopkeeper", voice = "poppy" },
 }
 
+-- What each voice sounds like. No words, just a base pitch for the blips that
+-- run while a line types, so the Curator reads as low and unhurried and Poppy
+-- as bright and quick. Every villager gets an entry here as they get lines.
+local VOICES = {
+	curator =    { pitch = 0.74, every = 3 },
+	poppy =      { pitch = 1.18, every = 3 },
+	rowan =      { pitch = 0.66, every = 4 },
+	marigold =   { pitch = 1.32, every = 3 },
+	thistle =    { pitch = 0.92, every = 3 },
+	clementine = { pitch = 1.24, every = 2 },
+}
+local DEFAULT_VOICE = { pitch = 1, every = 3 }
+
 local LINES = {
 	curator = {
 		"Cats visit gardens that grow the flowers they love. Pet a visitor a few times and it may decide to move in.",
@@ -222,18 +235,40 @@ local function catLine()
 	return who .. " giving you " .. table.concat(parts, ", ") .. "."
 end
 
-local function typeOut(text)
+-- Letters that are worth a blip. Spaces and punctuation stay silent, which is
+-- what gives the run its word rhythm instead of a flat rattle.
+local function speaks(byte)
+	return (byte >= 65 and byte <= 90) or (byte >= 97 and byte <= 122)
+end
+
+local function typeOut(text, voiceName)
 	talkToken = talkToken + 1
 	local token = talkToken
 	speech.Text = text
 	speech.MaxVisibleGraphemes = 0
+	local voice = VOICES[voiceName] or DEFAULT_VOICE
 	task.spawn(function()
 		local length = utf8.len(text) or #text
+		local since = 0
 		for shown = 1, length do
 			if talkToken ~= token then
 				return
 			end
 			speech.MaxVisibleGraphemes = shown
+			-- The letter itself nudges the pitch, so the same line never
+			-- plays as the same tune twice and it reads as speech rather
+			-- than a metronome.
+			local byte = text:byte(shown) or 32
+			if speaks(byte) then
+				since = since + 1
+				if since >= voice.every then
+					since = 0
+					local wobble = 0.88 + ((byte * 7) % 25) / 100
+					if _G.CatBloomSound and _G.CatBloomSound.Blip then
+						_G.CatBloomSound.Blip(voice.pitch * wobble)
+					end
+				end
+			end
 			task.wait(0.012)
 		end
 		speech.MaxVisibleGraphemes = -1
@@ -280,12 +315,12 @@ local function talkTo(model, talker)
 	nameLabel.Text = talker.name
 	showPortrait(talker.portrait)
 	card.Visible = true
-	typeOut(nextLine(talker, true))
+	typeOut(nextLine(talker, true), talker.voice)
 end
 
 moreBtn.MouseButton1Click:Connect(function()
 	if currentTalker then
-		typeOut(nextLine(currentTalker, false))
+		typeOut(nextLine(currentTalker, false), currentTalker.voice)
 	end
 end)
 byeBtn.MouseButton1Click:Connect(closeCard)

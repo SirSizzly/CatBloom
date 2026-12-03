@@ -163,6 +163,45 @@ local function play(name, pitch)
 	end
 end
 
+-- Dialogue blips, the way Animal Crossing does a voice: one short sound per
+-- few characters as a line types out, pitched per speaker so Rowan sounds low
+-- and Marigold sounds high. No words, just the shape of someone talking.
+--
+-- These do not go through play() above. That guard refuses the same effect
+-- twice inside a tenth of a second, which is exactly what a blip train is, and
+-- one Sound cannot overlap itself, so a small pool is round robined instead.
+--
+-- BLIP_ID is a built in sound so it always loads and can never be moderated
+-- away. Swap this one line for a softer voice blip once one is picked.
+local BLIP_ID = "rbxasset://sounds/electronicpingshort.wav"
+local BLIP_CUT = 0.07   -- only the front of it, so it blips instead of ringing
+local BLIP_VOICES = 4
+
+local blipPool = {}
+for index = 1, BLIP_VOICES do
+	local sound = Instance.new("Sound")
+	sound.Name = "Blip" .. index
+	sound.SoundId = BLIP_ID
+	sound.Volume = 0.14
+	sound.SoundGroup = sfxGroup
+	sound.Parent = SoundService
+	blipPool[index] = sound
+end
+local blipNext = 1
+
+local function blip(pitch)
+	local sound = blipPool[blipNext]
+	blipNext = blipNext % BLIP_VOICES + 1
+	sound.PlaybackSpeed = math.clamp(tonumber(pitch) or 1, 0.3, 3)
+	sound.TimePosition = 0
+	sound:Play()
+	-- Four voices at roughly one blip every 40ms means a slot is not reused
+	-- for about 160ms, well past this cut, so nothing clips its successor.
+	task.delay(BLIP_CUT, function()
+		sound:Stop()
+	end)
+end
+
 -- The same effect, played from a spot in the world instead of flat in the
 -- player's ears. Used where the player is standing on the thing that made the
 -- noise, so it comes from the right direction and a visitor in the garden
@@ -201,7 +240,7 @@ local function playAt(name, position)
 	end)
 end
 
-_G.CatBloomSound = { Play = play, PlayAt = playAt }
+_G.CatBloomSound = { Play = play, PlayAt = playAt, Blip = blip }
 
 -- A soft click for every button in the menus
 local function hookButton(item)
