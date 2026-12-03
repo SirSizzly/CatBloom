@@ -18,6 +18,7 @@ QuestDatabase.Types = {
 	COLLECT_PETALS = "CollectPetals",
 	PLANT_SEEDS = "PlantSeeds",
 	DELIVER_ORDERS = "DeliverOrders",
+	FORAGE = "Forage",
 }
 
 -- Daily quest pool. Each entry is a template.
@@ -25,6 +26,19 @@ QuestDatabase.Types = {
 -- targetCount: how many times the action must be performed
 -- params: extra filter data (e.g. minimum rarity)
 QuestDatabase.DailyPool = {
+	-- Foraging. Points a player at the countryside, which is most of the map
+	-- and had nothing in it.
+	{
+		id = "forage_3",
+		type = QuestDatabase.Types.FORAGE,
+		title = "Out and About",
+		description = "Find 3 things out in the countryside.",
+		targetCount = 3,
+		params = {},
+		reward = { petals = 250 },
+		weight = 16,
+	},
+
 	-- Villager orders. The first one is deliberately a single delivery, so a
 	-- player who has never walked out of their gate is pointed at the street by
 	-- a quest rather than having to find it.
