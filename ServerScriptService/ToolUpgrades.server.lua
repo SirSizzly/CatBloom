@@ -151,9 +151,19 @@ end
 -- is how the companion went missing for a week.
 local function watch(player)
 	task.delay(4, function()
-		if player.Parent then
-			push(player)
+		if not player.Parent then
+			return
 		end
+		-- WateringWell fills the can on PlayerAdded, which can land before this
+		-- script has set _G.GetToolValue and before the save has loaded. It
+		-- falls back to the base six, so an upgraded can came out the wrong
+		-- size until the next trip to the well. Size it again now that both
+		-- are ready. The can is full on join either way, so this gives nothing
+		-- away.
+		if _G.RefillWateringCan then
+			pcall(_G.RefillWateringCan, player)
+		end
+		push(player)
 	end)
 end
 
