@@ -118,6 +118,22 @@ local function closeOthers(opened)
 	end
 end
 
+-- Anything that floats over the world and is not a panel, such as the Run
+-- button, needs to know when a menu is up so it can get out of the way. One
+-- attribute on the PlayerGui means a watcher needs no load order and no poll.
+local function markPanelState()
+	local open = false
+	for frame in pairs(panels) do
+		if isShowing(frame) then
+			open = true
+			break
+		end
+	end
+	if playerGui:GetAttribute("PanelOpen") ~= open then
+		playerGui:SetAttribute("PanelOpen", open)
+	end
+end
+
 local function stylePanel(frame, screen)
 	if panels[frame] then
 		return
@@ -163,12 +179,14 @@ local function stylePanel(frame, screen)
 			panels[frame].shownBy = "Visible"
 			closeOthers(frame)
 		end
+		markPanelState()
 	end)
 	screen:GetPropertyChangedSignal("Enabled"):Connect(function()
 		if isShowing(frame) then
 			panels[frame].shownBy = "Enabled"
 			closeOthers(frame)
 		end
+		markPanelState()
 	end)
 end
 

@@ -105,6 +105,21 @@ stroke.Thickness = 2
 stroke.Transparency = 0.2
 stroke.Parent = button
 
+-- Out of the way while a menu is up. The button sat on top of the shop's Buy
+-- row and the cat list's Use row, so a thumb reaching for either hit Run.
+-- ThemeController publishes this the moment any panel opens or closes.
+local function followPanels()
+	local open = playerGui:GetAttribute("PanelOpen") == true
+	-- Touch only, same as line 80. Without that half, closing a panel would
+	-- hand every desktop player a Run button they never had.
+	gui.Enabled = UserInputService.TouchEnabled and not open
+	if open then
+		-- A menu opening is not a reason to still be sprinting when it shuts
+		toggled = false
+	end
+end
+playerGui:GetAttributeChangedSignal("PanelOpen"):Connect(followPanels)
+
 local function paint()
 	local color, textColor
 	if not allowed then
