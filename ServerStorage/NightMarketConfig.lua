@@ -136,10 +136,20 @@ function NightMarketConfig.StockLine(day)
 	if #rarities == 0 then
 		return "Nothing tonight."
 	end
-	if #rarities == 1 then
-		return "A " .. rarities[1] .. " seed tonight."
+	-- "a Epic seed" is the sort of thing a player notices and nobody fixes
+	local function article(word)
+		local first = string.lower(string.sub(tostring(word), 1, 1))
+		return (string.find("aeiou", first, 1, true) and "an " or "a ") .. word
 	end
-	return "A " .. table.concat(rarities, " seed and a ") .. " seed tonight."
+	local parts = {}
+	for index, rarity in ipairs(rarities) do
+		parts[index] = article(rarity) .. " seed"
+	end
+	if #parts == 1 then
+		return string.upper(string.sub(parts[1], 1, 1)) .. string.sub(parts[1], 2) .. " tonight."
+	end
+	local line = table.concat(parts, " and ", 1, #parts)
+	return string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2) .. " tonight."
 end
 
 ------------------------------------------------------------------------
