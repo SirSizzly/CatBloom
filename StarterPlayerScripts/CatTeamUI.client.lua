@@ -429,15 +429,17 @@ local function buildRow(cat, index)
 	local rename = Instance.new("TextButton")
 	rename.Name = "Rename"
 	rename.AnchorPoint = Vector2.new(1, 0.5)
-	rename.Position = UDim2.new(1, -144, 0.5, 0)
-	rename.Size = UDim2.new(0, 36, 0, 36)
+	rename.Position = UDim2.new(1, -148, 0.5, 0)
+	rename.Size = UDim2.new(0, 56, 0, 40)
 	rename.BackgroundColor3 = ROW_ON
 	rename.Font = Enum.Font.GothamBold
-	rename.TextSize = 15
-	rename.TextColor3 = SOFT_TEXT
-	rename.Text = "\u{270E}"
+	rename.TextSize = 14
+	rename.TextColor3 = TEXT
+	-- The pencil glyph is missing from Gotham, so this button drew blank and
+	-- nobody could find cat naming. A word is readable on any device.
+	rename.Text = "Name"
 	rename.Parent = row
-	corner(rename, 18)
+	corner(rename, 14)
 	rename.Activated:Connect(function()
 		openRename(row, cat)
 	end)

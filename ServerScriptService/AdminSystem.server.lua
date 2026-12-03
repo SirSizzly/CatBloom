@@ -25,6 +25,10 @@ local function isAdmin(player)
 	return ADMINS[player.UserId] == true
 end
 
+-- Other systems ask this so the admin list stays in one file. Set early, since
+-- MonetizationManager reads it while a player is joining.
+_G.IsAdmin = isAdmin
+
 local function each(list, callback)
 	for _, item in pairs(list) do
 		if type(item) == "table" and item.id then

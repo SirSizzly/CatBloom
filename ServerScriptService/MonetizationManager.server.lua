@@ -207,13 +207,22 @@ local PASS_INFO = {
 local ownedPasses = {}  -- userId -> { passKey = true }
 
 -- Mirror ownership into the player's save so other systems can read data.gamePasses
+-- Admins hold every pass so the perks can be tested without buying them. This
+-- is read fresh every time, so dropping someone from the admin list takes the
+-- passes back on their next join. Nothing here grants a pass to anyone else.
+local function adminHoldsPasses(player)
+	return _G.IsAdmin ~= nil and _G.IsAdmin(player) == true
+end
+
 local function applyPasses(player)
 	local owned = ownedPasses[player.UserId] or {}
+	local freebie = adminHoldsPasses(player)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if data then
 		data.gamePasses = data.gamePasses or {}
 		for _, info in ipairs(PASS_INFO) do
-			data.gamePasses[info.key] = (owned[info.key] or owned.VIPBundle) and true or nil
+			local held = freebie or owned[info.key] or owned.VIPBundle
+			data.gamePasses[info.key] = held and true or nil
 		end
 	end
 	if _G.RefreshPlayerLot then
@@ -251,6 +260,9 @@ end
 
 -- Instant answer from the cache. Safe to call from anywhere, never yields.
 _G.HasGamePass = function(player, passName)
+	if adminHoldsPasses(player) then
+		return true
+	end
 	local owned = ownedPasses[player.UserId]
 	if not owned then
 		return false
