@@ -38,9 +38,18 @@ local COLORS = {
 	stroke = Color3.fromRGB(206, 214, 192),
 }
 
-local wanted = false      -- the player is asking to sprint
+-- Shift held and the touch button switched on are tracked apart, because they
+-- should behave differently when you leave a garden: a key you are still
+-- holding picks straight back up, a button you tapped does not switch itself
+-- back on behind your back.
+local keyHeld = false
+local toggled = false
 local allowed = true      -- the ground they are standing on permits it
 local humanoid = nil
+
+local function wantsSprint()
+	return keyHeld or toggled
+end
 
 ------------------------------------------------------------------------
 -- Where you are
@@ -100,7 +109,7 @@ local function paint()
 	local color, textColor
 	if not allowed then
 		color, textColor = COLORS.blocked, COLORS.textOff
-	elseif wanted then
+	elseif wantsSprint() then
 		color, textColor = COLORS.active, COLORS.text
 	else
 		color, textColor = COLORS.idle, COLORS.text
@@ -115,31 +124,31 @@ end
 
 local function apply()
 	if not humanoid or humanoid.Health <= 0 then return end
-	local target = (wanted and allowed) and SPRINT_SPEED or WALK_SPEED
+	local target = (wantsSprint() and allowed) and SPRINT_SPEED or WALK_SPEED
 	if humanoid.WalkSpeed ~= target then
 		humanoid.WalkSpeed = target
 	end
 end
 
-local function setWanted(value)
-	if wanted == value then return end
-	wanted = value
+local function refresh()
 	paint()
 	apply()
 end
 
 button.MouseButton1Click:Connect(function()
 	if not allowed then return end
-	setWanted(not wanted)
+	toggled = not toggled
+	refresh()
 end)
 
 -- Shift is a hold on a keyboard, which is what people expect there
 ContextActionService:BindAction("CatBloomSprint", function(_, state)
 	if state == Enum.UserInputState.Begin then
-		setWanted(true)
+		keyHeld = true
 	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
-		setWanted(false)
+		keyHeld = false
 	end
+	refresh()
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift, Enum.KeyCode.ButtonL3)
 
@@ -169,10 +178,11 @@ RunService.Heartbeat:Connect(function(delta)
 	local nowAllowed = sprintAllowedHere()
 	if nowAllowed ~= allowed then
 		allowed = nowAllowed
-		-- Stepping into a garden puts the sprint away rather than parking it,
-		-- so walking back out does not surprise you by taking off
+		-- Stepping into a garden switches the touch button off, so it never
+		-- sits lit while you are walking. A held key is left alone and takes
+		-- effect again the moment you are back on the street.
 		if not allowed then
-			wanted = false
+			toggled = false
 		end
 		paint()
 	end
