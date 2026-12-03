@@ -603,11 +603,14 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	-- link pays a little more, capped. The client is told so the pill can show it.
 	local streakMult, streakCount = 1, 1
 	if HarvestExtras then
-		local state, mult = HarvestExtras.Streak(streaks[player.UserId], os.clock())
+		-- The Gardener's Rhythm upgrade lengthens the window, so there is
+		-- more time to reach the next plot before the chain breaks
+		local window = _G.GetToolValue and _G.GetToolValue(player, "streak") or nil
+		local state, mult = HarvestExtras.Streak(streaks[player.UserId], os.clock(), window)
 		streaks[player.UserId] = state
 		streakMult, streakCount = mult, state.count
 		if HarvestStreakRemote then
-			HarvestStreakRemote:FireClient(player, { count = streakCount, multiplier = streakMult, window = HarvestExtras.STREAK_WINDOW })
+			HarvestStreakRemote:FireClient(player, { count = streakCount, multiplier = streakMult, window = window or HarvestExtras.STREAK_WINDOW })
 		end
 	end
 	local boostMult = _G.ServerBoost and _G.ServerBoost("petals") or 1

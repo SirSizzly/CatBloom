@@ -86,4 +86,22 @@ end
 
 player:GetAttributeChangedSignal("WaterCan"):Connect(update)
 player:GetAttributeChangedSignal("WaterCanMax"):Connect(update)
+
+-- Tapping the pill opens the tools card. Running out of water is exactly the
+-- moment somebody wonders whether the can can be made bigger, and the answer
+-- being under the thing that just ran out beats it being four taps away in a
+-- menu.
+local tap = Instance.new("TextButton")
+tap.Name = "OpenTools"
+tap.Size = UDim2.fromScale(1, 1)
+tap.BackgroundTransparency = 1
+tap.Text = ""
+tap.ZIndex = 10
+tap.Parent = pill
+tap.Activated:Connect(function()
+	local dock = _G.CatBloomDock
+	if dock and dock.Tools then
+		dock.Tools()
+	end
+end)
 update()

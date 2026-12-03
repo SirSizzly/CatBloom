@@ -34,10 +34,15 @@ function Config.Swings(rarity)
 end
 
 -- Half width of the clean window, in seconds
-function Config.Band(catchDifficulty, luck)
+-- `tool` is the Butterfly Net upgrade's multiplier, 1 when the player has
+-- not bought any. It widens the ceiling with it rather than being applied
+-- afterwards, because multiplying a clamped band would quietly take a top
+-- tier Common past BAND_MAX and leave the cap meaning nothing.
+function Config.Band(catchDifficulty, luck, tool)
+	tool = math.clamp(tonumber(tool) or 1, 1, 2)
 	local base = (tonumber(catchDifficulty) or 3) * Config.BAND_PER_POINT
-	local widened = base * (1 + math.clamp(tonumber(luck) or 0, 0, 1) * Config.LUCK_WIDENS)
-	return math.clamp(widened, Config.BAND_MIN, Config.BAND_MAX)
+	local widened = base * (1 + math.clamp(tonumber(luck) or 0, 0, 1) * Config.LUCK_WIDENS) * tool
+	return math.clamp(widened, Config.BAND_MIN, Config.BAND_MAX * tool)
 end
 
 function Config.HitAt(period)

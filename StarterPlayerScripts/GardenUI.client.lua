@@ -1068,6 +1068,7 @@ local moreItems = {
 	{ text = "🏛  Visit museums", dock = "VisitMuseums" },
 	{ text = "🐱  My cats", dock = "Cats" },
 	{ text = "🪑  Decorate", dock = "Decorate" },
+	{ text = "🔧  Tools", dock = "Tools" },
 	{ text = "🎁  Codes", dock = "Codes" },
 	{ text = "👥  Friends", global = "ToggleFriendActivity" },
 	{ text = "⚙  Settings", global = "ToggleSettings" },

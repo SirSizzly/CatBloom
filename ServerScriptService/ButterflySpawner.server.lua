@@ -499,7 +499,10 @@ ReadyRemote.OnServerInvoke = function(player, instanceId)
 		startedAt = now,
 		period = CatchConfig.PERIOD,
 		hitAt = CatchConfig.HitAt(CatchConfig.PERIOD),
-		band = CatchConfig.Band(bfInstance.catchDifficulty, teamLuck(player)),
+		-- The Butterfly Net upgrade widens the band on top of cat luck. The
+			-- server works it out, the same as everything else about the round.
+			band = CatchConfig.Band(bfInstance.catchDifficulty, teamLuck(player),
+				_G.GetToolValue and _G.GetToolValue(player, "net") or 1),
 	}
 	bfInstance.round = round
 	giveNet(player)

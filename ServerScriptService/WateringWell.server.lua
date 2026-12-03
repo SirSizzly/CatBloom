@@ -14,7 +14,18 @@ local Workspace = game:GetService("Workspace")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
-local CAN_SIZE = 6          -- Pours in a full can
+local CAN_SIZE = 6          -- Pours in a full can before any upgrade
+
+-- A player's own can size, which the Watering Can upgrade raises. Reading it
+-- through the global rather than the constant means a tier bought mid session
+-- takes effect on the next fill without a rejoin. The fallback is the base
+-- size, so a missing global is a normal can and never a can of zero.
+local function canSize(player)
+	if _G.GetToolValue then
+		return _G.GetToolValue(player, "can") or CAN_SIZE
+	end
+	return CAN_SIZE
+end
 local WELL_HEIGHT = 7.5     -- Studs tall for the well on each lot
 
 ------------------------------------------------------------------------
@@ -22,16 +33,21 @@ local WELL_HEIGHT = 7.5     -- Studs tall for the well on each lot
 ------------------------------------------------------------------------
 
 local function fill(player)
-	player:SetAttribute("WaterCanMax", CAN_SIZE)
-	player:SetAttribute("WaterCan", CAN_SIZE)
+	local size = canSize(player)
+	player:SetAttribute("WaterCanMax", size)
+	player:SetAttribute("WaterCan", size)
 end
+
+-- Buying a bigger can tops it up on the spot, so the upgrade is visible
+-- without a walk to the well
+_G.RefillWateringCan = fill
 
 _G.UseWater = function(player)
 	local left = player:GetAttribute("WaterCan")
 	if type(left) ~= "number" then
 		-- A player who joined before this script was ready starts with a full can
 		fill(player)
-		left = CAN_SIZE
+		left = canSize(player)
 	end
 	if left <= 0 then
 		return false
@@ -71,12 +87,13 @@ local function addPrompt(parent, position, objectText)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = spot
 	prompt.Triggered:Connect(function(player)
-		local already = (player:GetAttribute("WaterCan") or 0) >= CAN_SIZE
+		local size = canSize(player)
+		local already = (player:GetAttribute("WaterCan") or 0) >= size
 		fill(player)
 		if _G.Notify then
 			_G.Notify(player, {
 				type = "Info", title = already and "Already full" or "Watering can filled",
-				message = already and "Your can is brimming. Off you go." or ("Good for " .. CAN_SIZE .. " thirsty flowers."),
+				message = already and "Your can is brimming. Off you go." or ("Good for " .. size .. " thirsty flowers."),
 				priority = "Normal",
 			})
 		end

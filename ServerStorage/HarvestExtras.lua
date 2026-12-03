@@ -18,10 +18,13 @@ Extras.STREAK_STEP = 0.03      -- Each link past the first adds this to the pric
 Extras.STREAK_CAP = 10         -- Links past the first that count, so +30 percent at most
 
 -- `state` is { count, lastAt } and is kept per player in memory, never saved.
--- Returns the new state and the multiplier for this harvest.
-function Extras.Streak(state, now)
+-- `window` is the player's own window, which the Gardener's Rhythm upgrade
+-- lengthens; leave it out for the base one. Returns the new state and the
+-- multiplier for this harvest.
+function Extras.Streak(state, now, window)
 	state = state or { count = 0, lastAt = -math.huge }
-	if now - state.lastAt <= Extras.STREAK_WINDOW then
+	window = tonumber(window) or Extras.STREAK_WINDOW
+	if now - state.lastAt <= window then
 		state.count = state.count + 1
 	else
 		state.count = 1
