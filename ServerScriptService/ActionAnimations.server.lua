@@ -96,6 +96,26 @@ local function rightHand(character)
 		or character:FindFirstChild("RightLowerArm")
 end
 
+-- The joint to bend so the character leans over the plot.
+--
+-- R6 has RootJoint in the HumanoidRootPart and bending it tips the whole upper
+-- body, which is what you want. R15 has no RootJoint at all: its equivalent is
+-- Root in the LowerTorso, but bending that tips the legs too and the character
+-- falls over rather than leaning. Waist is the one that bends at the middle.
+local function leanJoint(character)
+	local upperTorso = character:FindFirstChild("UpperTorso")
+	local waist = upperTorso and upperTorso:FindFirstChild("Waist")
+	if waist and waist:IsA("Motor6D") then
+		return waist
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local rootJoint = root and root:FindFirstChild("RootJoint")
+	if rootJoint and rootJoint:IsA("Motor6D") then
+		return rootJoint
+	end
+	return nil
+end
+
 ------------------------------------------------------------------------
 -- The prop
 ------------------------------------------------------------------------
@@ -199,15 +219,18 @@ local function run(player, kind)
 		return
 	end
 	local hand = rightHand(character)
-	local root = character:FindFirstChild("HumanoidRootPart")
 	if not hand then
 		return
 	end
 
 	local prop = buildProp(action)
 	prop.Name = "ActionProp"
-	local primary = prop.PrimaryPart or prop:FindFirstChildWhichIsA("BasePart")
+	-- A generated mesh comes in as Model > body > parts, so this has to be
+	-- recursive. Looking only at direct children found nothing, the prop was
+	-- thrown away, and the whole thing failed silently.
+	local primary = prop.PrimaryPart or prop:FindFirstChildWhichIsA("BasePart", true)
 	if not primary then
+		warn("[ActionAnimations] " .. action.prop .. " has no part to weld to")
 		prop:Destroy()
 		return
 	end
@@ -226,8 +249,8 @@ local function run(player, kind)
 
 	local emitter = makeStream(spoutOf(prop), action.stream)
 
-	-- Lean the whole upper body in. RootJoint is the one joint every rig has.
-	local rootJoint = root and root:FindFirstChild("RootJoint")
+	-- Bend at the waist so the character leans over the plot
+	local rootJoint = leanJoint(character)
 	local restingC0 = rootJoint and rootJoint.C0
 
 	local function restore()
