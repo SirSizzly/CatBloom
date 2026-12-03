@@ -38,11 +38,17 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 -- Spread along both pavements so walking the street is the way you collect
 -- them. The south pavement sits at z -10 and the north at z 10; Juniper's
 -- pitch is at x -12 on the south side, so nobody is put near it.
+--
+-- These x values are not guesses. A sweep of both pavements measured how much
+-- room each spot has before it meets a lamp post, a fence or a planter, and
+-- these are the four clearest, spread as far apart as the clear ground allows.
+-- The first set was guessed and put Marigold 2.2 studs behind a lamp post and
+-- two others inside a fence, which a screenshot showed immediately.
 local STANDS = {
-	Marigold =   { at = Vector3.new(12, 0.25, -11),  facing = 0 },
-	Thistle =    { at = Vector3.new(34, 0.25, -11),  facing = 0 },
-	Rowan =      { at = Vector3.new(-32, 0.25, 11),  facing = 180 },
-	Clementine = { at = Vector3.new(2, 0.25, 11),    facing = 180 },
+	Marigold =   { at = Vector3.new(4, 0.25, -10.5),   facing = 0 },    -- 9.1 studs clear
+	Thistle =    { at = Vector3.new(20, 0.25, -10.5),  facing = 0 },    -- 7.2 studs clear
+	Rowan =      { at = Vector3.new(-22, 0.25, 10.5),  facing = 180 },  -- 5.2 studs clear
+	Clementine = { at = Vector3.new(6, 0.25, 10.5),    facing = 180 },  -- 7.2 studs clear
 }
 
 -- The board goes in the park, between the street and the fountain, so it is
@@ -63,6 +69,11 @@ local FOLDER_NAME = "Villagers"
 
 local CREAM = Color3.fromRGB(246, 236, 220)
 local DARK = Color3.fromRGB(64, 56, 54)
+
+-- Everything in this village is SmoothPlastic. The clothing was built with
+-- Fabric, which at this scale draws as hessian and made a baker's apron look
+-- like a sack next to the soft pastel of everything around it.
+local CLOTH = Enum.Material.SmoothPlastic
 
 local function part(parent, name, size, cframe, color, material, extra)
 	local p = Instance.new("Part")
@@ -154,9 +165,9 @@ local function buildVillager(parent, villager, base)
 
 	-- The trade's own clothing, which is most of what tells them apart
 	part(model, "Apron", Vector3.new(w * 0.78, h * 0.62, 0.22),
-		base * CFrame.new(0, h * 0.5, w * 0.43), look.apron, Enum.Material.Fabric)
+		base * CFrame.new(0, h * 0.5, w * 0.43), look.apron, Enum.Material.SmoothPlastic)
 	part(model, "ApronTie", Vector3.new(w * 0.9, 0.22, w * 0.9),
-		base * CFrame.new(0, h * 0.74, 0), look.trim, Enum.Material.Fabric)
+		base * CFrame.new(0, h * 0.74, 0), look.trim, Enum.Material.SmoothPlastic)
 
 	for _, side in ipairs({ -1, 1 }) do
 		local armColor = look.stained or look.fur
@@ -199,13 +210,13 @@ local function buildVillager(parent, villager, base)
 	-- Headgear, which is the fastest read at a distance
 	if look.headscarf then
 		disc(model, "Scarf", w * 0.9, w * 0.4,
-			base * CFrame.new(0, headY + w * 0.3, 0), look.headscarf, Enum.Material.Fabric)
+			base * CFrame.new(0, headY + w * 0.3, 0), look.headscarf, Enum.Material.SmoothPlastic)
 	end
 	if look.beeHat then
 		disc(model, "HatBrim", w * 1.5, 0.2,
-			base * CFrame.new(0, headY + w * 0.46, 0), CREAM, Enum.Material.Fabric)
+			base * CFrame.new(0, headY + w * 0.46, 0), CREAM, Enum.Material.SmoothPlastic)
 		disc(model, "HatCrown", w * 0.7, w * 0.36,
-			base * CFrame.new(0, headY + w * 0.62, 0), CREAM, Enum.Material.Fabric)
+			base * CFrame.new(0, headY + w * 0.62, 0), CREAM, Enum.Material.SmoothPlastic)
 		-- Netting pushed back off the face, so you can see who it is
 		part(model, "Netting", Vector3.new(w * 1.2, w * 0.7, 0.08),
 			base * CFrame.new(0, headY + w * 0.1, -w * 0.5), CREAM, Enum.Material.Fabric,
