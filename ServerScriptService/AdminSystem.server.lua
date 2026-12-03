@@ -293,6 +293,46 @@ commands.SkipTutorial = function(player)
 	return "Tutorial marked complete."
 end
 
+-- Tutorial testing: run the onboarding again from the first step, then put
+-- your own progress back. The saved state is kept in memory only, so a server
+-- restart in the middle of a replay loses it and the tutorial stays replayed.
+local tutorialBefore = {}
+
+commands.ReplayTutorial = function(player)
+	local data = _G.PlayerData.GetData(player)
+	data.tutorial = data.tutorial or {}
+	if tutorialBefore[player.UserId] == nil then
+		local copy = {}
+		for key, value in pairs(data.tutorial) do
+			copy[key] = value
+		end
+		tutorialBefore[player.UserId] = copy
+	end
+	data.tutorial.currentStep = 1
+	data.tutorial.completed = false
+	data.tutorial.skipped = nil
+	data.tutorial.stepStartedAt = os.time()
+	if _G.ShowTutorialStep then
+		_G.ShowTutorialStep(player)
+	end
+	return "Tutorial restarted at step 1. Run EndReplay to put your progress back."
+end
+
+commands.EndReplay = function(player)
+	local saved = tutorialBefore[player.UserId]
+	if not saved then
+		return "Nothing saved. You were not in a replay."
+	end
+	local data = _G.PlayerData.GetData(player)
+	data.tutorial = saved
+	tutorialBefore[player.UserId] = nil
+	local step = Remotes:FindFirstChild("TutorialStep")
+	if step and data.tutorial.completed then
+		step:FireClient(player, { action = "complete", skipped = true, totalSteps = 14 })
+	end
+	return "Your tutorial progress is back where it was."
+end
+
 -- Home testing: grow the cottage one level without paying, or shrink it back
 commands.HomeUp = function(player)
 	local data = _G.PlayerData.GetData(player)

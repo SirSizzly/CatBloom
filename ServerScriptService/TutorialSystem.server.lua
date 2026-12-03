@@ -149,6 +149,19 @@ _G.TutorialAction = function(player, actionType)
 	end
 end
 
+-- Push the current step to a player's screen. Used when the tutorial is
+-- restarted from the admin panel, which changes the data without the client
+-- being told anything.
+_G.ShowTutorialStep = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.tutorial or data.tutorial.completed then return false end
+	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
+	if not step then return false end
+	data.tutorial.stepStartedAt = os.time()
+	TutorialStepRemote:FireClient(player, stepPayload(step, data.tutorial, "show_step"))
+	return true
+end
+
 TutorialActionRemote.OnServerEvent:Connect(function(player, actionType)
 	_G.TutorialAction(player, actionType)
 end)
