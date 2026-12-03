@@ -104,6 +104,12 @@ local function initializeQuests(player)
 		elseif previousDay ~= currentDay then
 			q.streak.count = 0
 		end
+		-- Week Warrior, Monthly Devotion and Living Legend all read
+		-- dailyQuestStreak and nothing had ever written it, so none of the
+		-- three could be earned. The streak only moves here, once a day.
+		if _G.AchievementCheck and _G.AchievementCheck.Snapshot then
+			pcall(_G.AchievementCheck.Snapshot, player, "dailyQuestStreak", q.streak.count)
+		end
 		q.daily = generateDailyQuests()
 	end
 

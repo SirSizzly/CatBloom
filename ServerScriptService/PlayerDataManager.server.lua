@@ -389,6 +389,10 @@ function PlayerDataAPI.AddDiscovery(player, category, speciesId)
 		if _G.MuseumAutoPlace then
 			task.defer(_G.MuseumAutoPlace, player, category, speciesId)
 		end
+		-- And it may have been the one that finished a set
+		if _G.CheckSetCompletion then
+			task.defer(_G.CheckSetCompletion, player)
+		end
 		return true  -- New discovery
 	end
 	return false  -- Already discovered

@@ -78,4 +78,49 @@ GetCollectionBook.OnServerInvoke = function(player)
 	return { pages = pages, discovered = discoveredCount, total = total, journalFound = journalFound }
 end
 
+------------------------------------------------------------------------
+-- Finishing a set
+------------------------------------------------------------------------
+
+-- Three achievements read setComplete_Common, setComplete_Rare and
+-- setComplete_Mythic, and nothing in the game has ever written one, so
+-- Common Ground, Rare Finds and Mythic Maven could never be earned.
+--
+-- Only the flower sets filtered by rarity are reported, because that is what
+-- those three achievements describe ("Collect all Common flowers"); the cat
+-- and butterfly sets share rarity names and would fire the wrong one.
+--
+-- Which sets a player has finished is kept on the save so a set announces
+-- itself once and never again, and so somebody who finished one before this
+-- existed gets it on their next discovery rather than every time.
+--
+-- The set's own reward is deliberately not granted here. The achievement
+-- carries the same Petals and the same badge, so paying both would pay twice.
+local CollectionBook = require(ReplicatedStorage:WaitForChild("CollectionBook"))
+
+_G.CheckSetCompletion = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data or not data.collection then return end
+	if not _G.AchievementCheck or not _G.AchievementCheck.Event then return end
+
+	data.collection.setsCompleted = data.collection.setsCompleted or {}
+	local done = data.collection.setsCompleted
+
+	local discovered = {}
+	for _, id in ipairs(data.collection.discoveredFlowers or {}) do
+		discovered[id] = true
+	end
+	local allFlowers = FlowerDatabase.GetAll()
+
+	for _, set in ipairs(CollectionBook.Sets) do
+		if set.itemType == "flower" and set.filterKey == "rarity" and not done[set.id] then
+			local progress = CollectionBook.CalculateSetProgress(discovered, allFlowers, set)
+			if progress.isComplete then
+				done[set.id] = true
+				_G.AchievementCheck.Event(player, "setComplete_" .. tostring(set.filterValue))
+			end
+		end
+	end
+end
+
 print("[CollectionBookService] Ready")
