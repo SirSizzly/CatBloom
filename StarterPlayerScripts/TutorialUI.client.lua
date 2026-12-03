@@ -237,8 +237,10 @@ nextBtnCorner.Parent = nextButton
 -- Waiting indicator (shown when waiting for player action, hidden when Next is visible)
 local waitingLabel = Instance.new("TextLabel")
 waitingLabel.Name = "WaitingLabel"
-waitingLabel.Size = UDim2.new(0, 230, 0, 20)
-waitingLabel.Position = UDim2.new(1, -15, 1, -15)
+-- Sits to the left of the Skip button, which lives at -84 and is 96 wide,
+-- so it must end before -180 or the two draw on top of each other
+waitingLabel.Size = UDim2.new(0, 200, 0, 20)
+waitingLabel.Position = UDim2.new(1, -192, 1, -17)
 waitingLabel.AnchorPoint = Vector2.new(1, 1)
 waitingLabel.BackgroundTransparency = 1
 waitingLabel.Text = "Do the thing above to carry on"
@@ -246,6 +248,7 @@ waitingLabel.TextColor3 = COLORS.textSecondary
 waitingLabel.TextSize = 11
 waitingLabel.Font = Enum.Font.GothamMedium
 waitingLabel.TextXAlignment = Enum.TextXAlignment.Right
+waitingLabel.TextTruncate = Enum.TextTruncate.AtEnd
 waitingLabel.ZIndex = 12
 waitingLabel.Visible = false
 waitingLabel.Parent = dialogueFrame
