@@ -30,6 +30,14 @@ local GetMerchant = Remotes:WaitForChild("GetMerchant", 30)
 local BuyFromMerchant = Remotes:WaitForChild("BuyFromMerchant", 30)
 local MerchantUpdate = Remotes:WaitForChild("MerchantUpdate", 30)
 local OpenMerchant = Remotes:WaitForChild("OpenMerchant", 30)
+-- The same card serves the night market. The two traders can be out at once,
+-- so every state carries a trader field and the buy goes back to whichever one
+-- the open card belongs to. Without that, buying a seed off the rat would ask
+-- Juniper for his slot 2.
+local GetNightMarket = Remotes:WaitForChild("GetNightMarket", 30)
+local BuyFromNightMarket = Remotes:WaitForChild("BuyFromNightMarket", 30)
+local NightMarketUpdate = Remotes:WaitForChild("NightMarketUpdate", 30)
+local OpenNightMarket = Remotes:WaitForChild("OpenNightMarket", 30)
 if not (GetMerchant and BuyFromMerchant and MerchantUpdate and OpenMerchant) then
 	warn("[Merchant] remotes are missing")
 	return
@@ -310,6 +318,11 @@ end
 local buy
 
 local function hoursLine(state)
+	-- The rat works the night cycle rather than the clock, so counting hours
+	-- at him would be nonsense. He sends his own line.
+	if state.line then
+		return state.line
+	end
 	if not state.open then
 		local away = state.secondsUntil or 0
 		if away < 3600 then
@@ -387,7 +400,11 @@ buy = function(slot)
 	busy = true
 	message.Text = "..."
 	message.TextColor3 = SOFT_TEXT
+	local fromNight = currentState and currentState.trader == "night"
 	local ok, result = pcall(function()
+		if fromNight and BuyFromNightMarket then
+			return BuyFromNightMarket:InvokeServer(slot)
+		end
 		return BuyFromMerchant:InvokeServer(slot)
 	end)
 	busy = false
@@ -423,16 +440,30 @@ end)
 
 -- The server pushes when he arrives or leaves and after a purchase. An empty
 -- answer means not loaded yet, not nothing, so what is on screen stays.
-MerchantUpdate.OnClientEvent:Connect(function(state)
+-- A push only redraws the card if it is the trader whose card is open. The
+-- rat arriving should not rewrite Juniper's card out from under somebody who
+-- is standing at it.
+local function onUpdate(state)
 	if type(state) ~= "table" then
 		return
 	end
-	if gui.Enabled then
+	local openTrader = currentState and currentState.trader
+	if gui.Enabled and openTrader == state.trader then
 		present(state)
-	else
+	elseif not gui.Enabled then
 		currentState = state
 	end
-end)
+end
+
+MerchantUpdate.OnClientEvent:Connect(onUpdate)
+if NightMarketUpdate then
+	NightMarketUpdate.OnClientEvent:Connect(onUpdate)
+end
+if OpenNightMarket then
+	OpenNightMarket.OnClientEvent:Connect(function(state)
+		show(state)
+	end)
+end
 
 -- Asked for once on joining, so the first prompt opens instantly
 task.spawn(function()

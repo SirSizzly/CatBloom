@@ -384,6 +384,9 @@ function MerchantConfig.State(data, now)
 		offer.sold = sold[offer.slot] == true
 	end
 	return {
+		-- Named so the one card the client draws knows which trader it is
+		-- showing, since the rat can be out at the same time
+		trader = "cart",
 		name = MerchantConfig.Name,
 		day = visit.day,
 		open = visit.open,
