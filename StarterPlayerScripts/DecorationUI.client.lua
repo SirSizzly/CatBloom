@@ -1,10 +1,10 @@
 -- DecorationUI.client.lua (StarterPlayerScripts)
--- Decorating the front yard.
+-- Decorating the lot. Anywhere on your land, any angle.
 --
 -- Open it from More > Decorate. The panel lists the decorations in your bag
--- and the ones already in your yard. Pressing Place lifts the camera above
--- your front yard and shows the grid: tap a tile, turn the piece if you like,
--- then press Place. The server checks every placement.
+-- and the ones already in your garden. Pressing Place keeps your own camera:
+-- walk where you like, tap the ground, turn the piece if you like, then
+-- press Place. The server checks every placement with the same rule.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,9 +22,6 @@ local RemoveDecorationRemote = Remotes:WaitForChild("RemoveDecoration")
 local GetDecorationLayoutRemote = Remotes:WaitForChild("GetDecorationLayout")
 local DecorationUpdatedRemote = Remotes:WaitForChild("DecorationUpdated")
 
-local DECOR = WorldConfig.Decor
-local GRID = DECOR.GridSize
-local TILE = DECOR.Tile
 
 local COLORS = {
 	panel = Color3.fromRGB(255, 249, 240),
@@ -104,7 +101,7 @@ local panelFit = Instance.new("UISizeConstraint")
 panelFit.MaxSize = Vector2.new(440, 420)
 panelFit.Parent = decoPanel
 
-local title = label(decoPanel, "Decorate your front yard", 20, COLORS.text, Enum.Font.FredokaOne)
+local title = label(decoPanel, "Decorate your garden", 20, COLORS.text, Enum.Font.FredokaOne)
 title.Size = UDim2.new(1, -70, 0, 30)
 title.Position = UDim2.new(0, 18, 0, 12)
 
@@ -178,21 +175,14 @@ cancelBtn.AnchorPoint = Vector2.new(1, 0)
 -- State
 ------------------------------------------------------------------------
 
-local layout = { layout = {}, owned = {}, count = 0, limit = 15 }
-local placing = nil          -- { decoId, name, w, d } while choosing a spot
-local ghostX, ghostZ = 0, 0
-local ghostRotation = 0
-local overlay = nil          -- Folder of tile parts and the ghost
-local savedCamera = nil
+local DecorLayout = require(ReplicatedStorage:WaitForChild("DecorLayout"))
 
-local function footprint(gridSize, rotation)
-	local size = gridSize or {}
-	local w, d = size.width or size[1] or 1, size.depth or size[2] or 1
-	if rotation == 90 or rotation == 270 then
-		w, d = d, w
-	end
-	return w, d
-end
+local layout = { layout = {}, owned = {}, count = 0, limit = 15, obstacles = {}, bounds = nil }
+local placing = nil          -- { decoId, name, w, d } while choosing a spot (w, d in studs)
+local ghostX, ghostZ = 0, 0  -- Lot space, studs
+local ghostRotation = 0
+local ghostSet = false       -- Has the player tapped a spot yet
+local overlay = nil          -- Folder holding the ghost
 
 local function findMyLot()
 	local world = Workspace:FindFirstChild(WorldConfig.WorldFolderName)
@@ -213,25 +203,6 @@ local function lotBase()
 	return WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
 end
 
--- Tiles in use, keyed "x,z". ignoreId leaves one placement out.
-local function takenTiles(ignoreId)
-	local taken = {}
-	for key in pairs(DECOR.Blocked) do
-		taken[key] = true
-	end
-	for _, entry in ipairs(layout.layout or {}) do
-		if entry.id ~= ignoreId then
-			local w, d = footprint(entry.gridSize, entry.rotation)
-			for dx = 0, w - 1 do
-				for dz = 0, d - 1 do
-					taken[(entry.gridX + dx) .. "," .. (entry.gridZ + dz)] = true
-				end
-			end
-		end
-	end
-	return taken
-end
-
 local function fetchLayout()
 	local ok, result = pcall(function()
 		return GetDecorationLayoutRemote:InvokeServer()
@@ -240,11 +211,15 @@ local function fetchLayout()
 		layout = result
 		layout.layout = layout.layout or {}
 		layout.owned = layout.owned or {}
+		layout.obstacles = layout.obstacles or {}
 	end
 end
 
 ------------------------------------------------------------------------
 -- Placement mode
+-- The camera stays the player's own. Tap the ground anywhere on your land
+-- and the piece appears there, see-through; Turn spins it 45 degrees; Place
+-- confirms. The server makes the same check the ghost does.
 ------------------------------------------------------------------------
 
 local function clearOverlay()
@@ -254,23 +229,21 @@ local function clearOverlay()
 	end
 end
 
-local function ghostFits()
-	if not placing then
-		return false
+-- Why the ghost cannot go where it is, or nil when it fits
+local function ghostProblem()
+	if not placing or not ghostSet then
+		return "Tap the ground where you want it."
 	end
-	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
-	if ghostX < 0 or ghostZ < 0 or ghostX + w > GRID or ghostZ + d > GRID then
-		return false
+	if not layout.bounds then
+		return "Your garden is not ready yet."
 	end
-	local taken = takenTiles(nil)
-	for dx = 0, w - 1 do
-		for dz = 0, d - 1 do
-			if taken[(ghostX + dx) .. "," .. (ghostZ + dz)] then
-				return false
-			end
-		end
+	local ok, reason = DecorLayout.Fits(
+		{ x = ghostX, z = ghostZ, rotation = ghostRotation, w = placing.w, d = placing.d },
+		layout.layout, layout.obstacles, layout.bounds, nil)
+	if ok then
+		return nil
 	end
-	return true
+	return reason
 end
 
 local function setHint(text)
@@ -280,48 +253,43 @@ end
 local function drawOverlay()
 	clearOverlay()
 	local base = lotBase()
-	if not base or not placing then
+	if not base or not placing or not ghostSet then
+		placeBtn.BackgroundColor3 = COLORS.card
 		return
 	end
 	overlay = Instance.new("Folder")
 	overlay.Name = "DecorPlacementOverlay"
-	local taken = takenTiles(nil)
-	for x = 0, GRID - 1 do
-		for z = 0, GRID - 1 do
-			local tile = Instance.new("Part")
-			tile.Size = Vector3.new(TILE - 0.15, 0.1, TILE - 0.15)
-			tile.CFrame = base * CFrame.new(WorldConfig.GetDecorLocalPosition(x, z, 1, 1)) * CFrame.new(0, 0.5, 0)
-			tile.Color = taken[x .. "," .. z] and COLORS.tileTaken or COLORS.tileFree
-			tile.Material = Enum.Material.SmoothPlastic
-			-- Bright enough to read from the placement camera on a phone
-			tile.Transparency = 0.25
-			tile.Anchored = true
-			tile.CanCollide = false
-			tile.CanQuery = false
-			tile.CanTouch = false
-			tile.CastShadow = false
-			tile.Parent = overlay
-		end
-	end
-	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
-	local fits = ghostFits()
-	local footCF = base * CFrame.new(WorldConfig.GetDecorLocalPosition(ghostX, ghostZ, w, d))
+	local problem = ghostProblem()
+	local fits = problem == nil
+	local footCF = base * CFrame.new(ghostX, 0, ghostZ) * CFrame.Angles(0, math.rad(-ghostRotation), 0)
 	-- A pad under the piece, green when it fits and rose when it does not
 	local pad = Instance.new("Part")
 	pad.Name = "GhostPad"
-	pad.Size = Vector3.new(w * TILE - 0.1, 0.14, d * TILE - 0.1)
-	pad.CFrame = footCF * CFrame.new(0, 0.6, 0)
+	pad.Size = Vector3.new(placing.w, 0.12, placing.d)
+	pad.CFrame = footCF * CFrame.new(0, 0.3, 0)
 	pad.Color = fits and COLORS.ghost or COLORS.tileTaken
 	pad.Material = Enum.Material.Neon
-	pad.Transparency = 0.2
+	pad.Transparency = 0.25
 	pad.Anchored = true
 	pad.CanCollide = false
 	pad.CanQuery = false
 	pad.CanTouch = false
 	pad.CastShadow = false
 	pad.Parent = overlay
-	-- The piece itself, see-through, so the player sees what they are placing
-	-- and which way it faces. Scaled the way the renderer scales it.
+	-- An arrow on the pad so the piece's front is readable before it is placed
+	local arrow = Instance.new("Part")
+	arrow.Name = "GhostFront"
+	arrow.Size = Vector3.new(0.5, 0.14, math.min(1.2, placing.d * 0.3))
+	arrow.CFrame = footCF * CFrame.new(0, 0.32, -placing.d / 2 + arrow.Size.Z / 2)
+	arrow.Color = Color3.fromRGB(255, 255, 255)
+	arrow.Material = Enum.Material.Neon
+	arrow.Anchored = true
+	arrow.CanCollide = false
+	arrow.CanQuery = false
+	arrow.CanTouch = false
+	arrow.CastShadow = false
+	arrow.Parent = overlay
+	-- The piece itself, see-through, scaled the way the renderer scales it
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local template = assets and assets:FindFirstChild("Decor_" .. placing.decoId)
 	if template and template:IsA("Model") then
@@ -334,7 +302,7 @@ local function drawOverlay()
 				part.CanQuery = false
 				part.CanTouch = false
 				part.CastShadow = false
-				part.Transparency = 0.45
+				part.Transparency = 0.4
 				if not fits then
 					part.Color = COLORS.tileTaken
 				end
@@ -342,7 +310,7 @@ local function drawOverlay()
 				part:Destroy()
 			end
 		end
-		local fw, fd = w * TILE, d * TILE
+		local fw, fd = placing.w, placing.d
 		local size = ghost:GetExtentsSize()
 		local turn = 0
 		if math.abs(fw - fd) > 0.1 and math.abs(size.X - size.Z) > 0.3 and ((size.X > size.Z) ~= (fw > fd)) then
@@ -352,20 +320,20 @@ local function drawOverlay()
 		if turn == 90 then
 			sizeX, sizeZ = sizeZ, sizeX
 		end
-		local scale = math.min(fw * 0.88 / sizeX, fd * 0.88 / sizeZ)
-		local maxHeight = 2.4 + 1.2 * math.max(fw, fd) / TILE
+		local scale = math.min(fw * DecorLayout.Fill / sizeX, fd * DecorLayout.Fill / sizeZ)
+		local maxHeight = 2.0 + 1.1 * math.max(fw, fd)
 		scale = math.clamp(math.min(scale, maxHeight / math.max(size.Y, 0.01)), 0.2, 12)
 		ghost:ScaleTo(ghost:GetScale() * scale)
-		ghost:PivotTo(footCF * CFrame.Angles(0, math.rad(turn + ghostRotation), 0))
+		ghost:PivotTo(footCF * CFrame.Angles(0, math.rad(turn), 0))
 		local boxCFrame, boxSize = ghost:GetBoundingBox()
-		local wanted = Vector3.new(footCF.Position.X, footCF.Position.Y + boxSize.Y / 2 + 0.5, footCF.Position.Z)
+		local wanted = Vector3.new(footCF.Position.X, footCF.Position.Y + boxSize.Y / 2 + 0.3, footCF.Position.Z)
 		ghost:PivotTo(ghost:GetPivot() + (wanted - boxCFrame.Position))
 		ghost.Parent = overlay
 	else
 		local ghost = Instance.new("Part")
 		ghost.Name = "Ghost"
-		ghost.Size = Vector3.new(w * TILE - 0.1, 2.2, d * TILE - 0.1)
-		ghost.CFrame = footCF * CFrame.new(0, 1.6, 0)
+		ghost.Size = Vector3.new(placing.w - 0.1, 2.2, placing.d - 0.1)
+		ghost.CFrame = footCF * CFrame.new(0, 1.4, 0)
 		ghost.Color = fits and COLORS.ghost or COLORS.tileTaken
 		ghost.Material = Enum.Material.Neon
 		ghost.Transparency = 0.45
@@ -378,62 +346,20 @@ local function drawOverlay()
 	end
 	overlay.Parent = Workspace
 	placeBtn.BackgroundColor3 = fits and COLORS.green or COLORS.card
-	-- The hint follows the state, so the next step is never a guess
 	if fits then
-		setHint(placing.name .. " here? Press Place, or tap another spot. Turn spins it.")
+		setHint(placing.name .. " here? Press Place, tap elsewhere to move it, Turn to spin it.")
 	else
-		setHint("That spot is taken. Tap a green tile for the " .. placing.name .. ".")
+		setHint(problem .. " Tap somewhere else.")
 	end
-end
-
-
--- The yard tree's leaves hide tiles from above, so thin them out while placing
-local function setYardTreeFaded(faded)
-	local lot = findMyLot()
-	local tree = lot and lot:FindFirstChild("Tree")
-	for _, part in ipairs(tree and tree:GetDescendants() or {}) do
-		if part:IsA("BasePart") then
-			part.LocalTransparencyModifier = faded and 0.8 or 0
-		end
-	end
-end
-
-local function liftCamera()
-	local base = lotBase()
-	local camera = Workspace.CurrentCamera
-	if not base or not camera then
-		return
-	end
-	savedCamera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame }
-	local centre = WorldConfig.GetDecorLocalPosition(0, 0, GRID, GRID)
-	local eye = (base * CFrame.new(centre.X, 27, centre.Z - 9)).Position
-	local target = (base * CFrame.new(centre.X, 0, centre.Z - 2)).Position
-	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.new(eye, target)
-	setYardTreeFaded(true)
-end
-
-local function restoreCamera()
-	local camera = Workspace.CurrentCamera
-	if camera and savedCamera then
-		camera.CameraType = savedCamera.type or Enum.CameraType.Custom
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		camera.CameraSubject = humanoid or savedCamera.subject
-		if savedCamera.cframe then
-			camera.CFrame = savedCamera.cframe
-		end
-	end
-	savedCamera = nil
-	setYardTreeFaded(false)
 end
 
 local refreshPanel
 
 local function exitPlacement(reopen)
 	placing = nil
+	ghostSet = false
 	toolbar.Visible = false
 	clearOverlay()
-	restoreCamera()
 	if reopen then
 		fetchLayout()
 		refreshPanel()
@@ -445,42 +371,48 @@ local function enterPlacement(entry)
 	if not findMyLot() then
 		return
 	end
-	local w, d = footprint(entry.gridSize, 0)
+	local w, d = DecorLayout.Footprint({ gridSize = entry.gridSize })
 	placing = { decoId = entry.decoId, name = entry.name, w = w, d = d }
 	ghostRotation = 0
-	ghostX = math.floor((GRID - w) / 2)
-	ghostZ = math.floor((GRID - d) / 2)
+	ghostSet = false
 	decoPanel.Visible = false
 	toolbar.Visible = true
-	setHint("Tap a spot in your front yard for the " .. entry.name .. ".")
-	liftCamera()
+	setHint("Walk anywhere on your land and tap the ground where the " .. entry.name .. " should go.")
 	drawOverlay()
 end
 
--- Screen point to grid tile, or nil when it misses the yard
-local function tileAt(screenX, screenY)
+-- Screen point to a spot on the ground of my lot, in lot space, or nil
+local raycastParams = RaycastParams.new()
+raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+local function groundAt(screenX, screenY)
 	local base = lotBase()
 	local camera = Workspace.CurrentCamera
 	if not base or not camera then
 		return nil
 	end
 	local ray = camera:ViewportPointToRay(screenX, screenY)
-	if math.abs(ray.Direction.Y) < 0.001 then
-		return nil
+	local exclude = { player.Character }
+	if overlay then
+		table.insert(exclude, overlay)
 	end
-	local groundY = base.Position.Y + 0.4
-	local t = (groundY - ray.Origin.Y) / ray.Direction.Y
-	if t <= 0 then
-		return nil
+	raycastParams.FilterDescendantsInstances = exclude
+	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 400, raycastParams)
+	local point
+	if hit then
+		point = hit.Position
+	else
+		-- Off the world: meet the ground plane instead
+		if math.abs(ray.Direction.Y) < 0.001 then
+			return nil
+		end
+		local t = (base.Position.Y - ray.Origin.Y) / ray.Direction.Y
+		if t <= 0 then
+			return nil
+		end
+		point = ray.Origin + ray.Direction * t
 	end
-	local hit = ray.Origin + ray.Direction * t
-	local localPoint = base:PointToObjectSpace(hit)
-	local x = math.floor((localPoint.X - DECOR.OriginX) / TILE)
-	local z = math.floor((localPoint.Z - DECOR.OriginZ) / TILE)
-	if x < 0 or z < 0 or x >= GRID or z >= GRID then
-		return nil
-	end
-	return x, z
+	local localPoint = base:PointToObjectSpace(point)
+	return localPoint.X, localPoint.Z
 end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -488,15 +420,15 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		local x, z = tileAt(input.Position.X, input.Position.Y)
+		local x, z = groundAt(input.Position.X, input.Position.Y)
 		if x then
-			local w, d = footprint({ placing.w, placing.d }, ghostRotation)
-			ghostX = math.clamp(x, 0, GRID - w)
-			ghostZ = math.clamp(z, 0, GRID - d)
+			ghostX = math.floor(x * 10 + 0.5) / 10
+			ghostZ = math.floor(z * 10 + 0.5) / 10
+			ghostSet = true
 			drawOverlay()
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
-		ghostRotation = (ghostRotation + 90) % 360
+		ghostRotation = (ghostRotation + 45) % 360
 		drawOverlay()
 	end
 end)
@@ -505,10 +437,7 @@ turnBtn.MouseButton1Click:Connect(function()
 	if not placing then
 		return
 	end
-	ghostRotation = (ghostRotation + 90) % 360
-	local w, d = footprint({ placing.w, placing.d }, ghostRotation)
-	ghostX = math.clamp(ghostX, 0, GRID - w)
-	ghostZ = math.clamp(ghostZ, 0, GRID - d)
+	ghostRotation = (ghostRotation + 45) % 360
 	drawOverlay()
 end)
 
@@ -521,8 +450,9 @@ placeBtn.MouseButton1Click:Connect(function()
 	if not placing or placeBusy then
 		return
 	end
-	if not ghostFits() then
-		setHint("That spot is taken. Pick a green tile.")
+	local problem = ghostProblem()
+	if problem then
+		setHint(problem)
 		return
 	end
 	placeBusy = true
@@ -559,8 +489,11 @@ local function row(order)
 end
 
 local function sizeText(gridSize)
-	local w, d = footprint(gridSize, 0)
-	return w .. " x " .. d
+	local w, d = DecorLayout.Footprint({ gridSize = gridSize })
+	local function fmt(n)
+		return string.format(n == math.floor(n) and "%d" or "%.1f", n)
+	end
+	return fmt(w) .. " x " .. fmt(d) .. " studs"
 end
 
 refreshPanel = function()
@@ -586,7 +519,7 @@ refreshPanel = function()
 		local name = label(frame, entry.name .. (entry.count > 1 and ("  x" .. entry.count) or ""), 14)
 		name.Size = UDim2.new(1, -120, 0, 20)
 		name.Position = UDim2.new(0, 12, 0, 5)
-		local detail = label(frame, entry.rarity .. "  ·  " .. sizeText(entry.gridSize) .. " tiles", 11, COLORS.soft)
+		local detail = label(frame, entry.rarity .. "  ·  " .. sizeText(entry.gridSize) .. ", 11, COLORS.soft)
 		detail.Size = UDim2.new(1, -120, 0, 16)
 		detail.Position = UDim2.new(0, 12, 0, 25)
 		local place = button(frame, "Place", COLORS.green, COLORS.greenDark)

@@ -18,6 +18,7 @@ local DecorationDatabase = require(ServerStorage:WaitForChild("DecorationDatabas
 
 local FOLDER_NAME = "Decorations"
 local TILE = WorldConfig.Decor.Tile
+local DecorLayout = require(ReplicatedStorage:WaitForChild("DecorLayout"))
 
 local PALETTE = {
 	wood = Color3.fromRGB(160, 118, 84),
@@ -283,9 +284,11 @@ local function placeMesh(model, deco, base, fw, fd)
 	-- Generated meshes come in all sizes, so each one is scaled to fill its
 	-- footprint. Tall thin pieces are capped so a lamp does not become a tower.
 	local isPath = deco.category == "Paths"
-	local fill = isPath and 1 or 0.88
+	local fill = isPath and 1 or DecorLayout.Fill
 	local scale = math.min(fw * fill / sizeX, fd * fill / sizeZ)
-	local maxHeight = isPath and 0.8 or (2.4 + 1.2 * math.max(fw, fd) / TILE)
+	-- Height is capped from the footprint in studs: a one-unit piece may stand
+	-- about as tall as a character, a bigger one taller
+	local maxHeight = isPath and 0.5 or (2.0 + 1.1 * math.max(fw, fd))
 	scale = math.clamp(math.min(scale, maxHeight / math.max(size.Y, 0.01)), 0.2, 12)
 	clone:ScaleTo(clone:GetScale() * scale)
 	clone:PivotTo(base * CFrame.Angles(0, math.rad(turn), 0))
@@ -330,25 +333,26 @@ local function drawYard(player)
 	for _, placement in ipairs(placed) do
 		local deco = DecorationDatabase.GetById(placement.decoId)
 		if deco then
-			local size = deco.gridSize or {}
-			local w, d = size.width or size[1] or 1, size.depth or size[2] or 1
+			-- Free placement: x and z in studs in lot space, any rotation. A
+			-- placement from the old grid carries gridX and gridZ and no x,
+			-- and is read as the centre of its old tiles.
 			local rotation = placement.rotation or 0
-			local tilesW, tilesD = w, d
-			if rotation == 90 or rotation == 270 then
-				tilesW, tilesD = d, w
+			local x, z = placement.x, placement.z
+			if type(x) ~= "number" or type(z) ~= "number" then
+				x, z = DecorLayout.FromGrid(WorldConfig.Decor, placement.gridX or 0, placement.gridZ or 0, deco.gridSize, rotation)
 			end
-			local centre = WorldConfig.GetDecorLocalPosition(placement.gridX, placement.gridZ, tilesW, tilesD)
-			local base = lotBase * CFrame.new(centre) * CFrame.Angles(0, math.rad(-rotation), 0)
+			local fw, fd = DecorLayout.Footprint(deco)
+			local base = lotBase * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(-rotation), 0)
 			local model = Instance.new("Model")
 			model.Name = placement.id
 			model:SetAttribute("DecoId", deco.id)
-			if not placeMesh(model, deco, base, w * TILE, d * TILE) then
+			if not placeMesh(model, deco, base, fw, fd) then
 				local build = STAND_INS[deco.category] or STAND_INS.Statues
-				build(model, base, w * TILE, d * TILE, deco)
+				build(model, base, fw, fd, deco)
 			end
 			-- Rare pieces get a soft ring so they read as special
 			if deco.rarity ~= "Common" and deco.rarity ~= "Uncommon" and deco.category ~= "Paths" then
-				local ring = disc(model, math.min(w, d) * TILE * 0.9, 0.05, base * CFrame.new(0, 0.06, 0),
+				local ring = disc(model, math.min(fw, fd) * 0.9, 0.05, base * CFrame.new(0, 0.06, 0),
 					RARITY_ACCENT[deco.rarity] or PALETTE.cream, Enum.Material.Neon)
 				ring.Transparency = 0.6
 			end

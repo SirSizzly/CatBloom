@@ -17,21 +17,16 @@ local RemoveDecorationRemote = Remotes:WaitForChild("RemoveDecoration")
 local GetDecorationLayoutRemote = Remotes:WaitForChild("GetDecorationLayout")
 local DecorationUpdatedRemote = Remotes:WaitForChild("DecorationUpdated")
 
+local DecorLayout = require(ReplicatedStorage:WaitForChild("DecorLayout"))
+
 local DEFAULT_LIMIT = 15
 local EXPANDED_LIMIT = 30
-local GARDEN_SIZE = WorldConfig.Decor.GridSize
-local ROTATIONS = { 0, 90, 180, 270 }
 
 local placementCounter = 0
 
 local function generatePlacementId()
 	placementCounter = placementCounter + 1
 	return "deco_" .. os.time() .. "_" .. placementCounter
-end
-
-local function isValidRotation(rotation)
-	for _, v in ipairs(ROTATIONS) do if rotation == v then return true end end
-	return false
 end
 
 local function getDecoLimit(player)
@@ -42,18 +37,8 @@ local function getDecoLimit(player)
 	return DEFAULT_LIMIT
 end
 
--- Footprint in tiles. The database stores { width, depth }; older data used { 1, 2 }.
-local function getFootprint(decoData, rotation)
-	local size = decoData.gridSize or {}
-	local w = size.width or size[1] or 1
-	local d = size.depth or size[2] or 1
-	if rotation == 90 or rotation == 270 then w, d = d, w end
-	return w, d
-end
-
-local saveQueued = setmetatable({}, { __mode = "k" })
-
 -- Every change is saved and redrawn on the lot
+local saveQueued = setmetatable({}, { __mode = "k" })
 local function changed(player)
 	if _G.OnDecorationsChanged then
 		_G.OnDecorationsChanged(player)
@@ -69,50 +54,66 @@ local function changed(player)
 	end)
 end
 
-local function getOccupiedTiles(decoData, gridX, gridZ, rotation)
-	local w, d = getFootprint(decoData, rotation)
-	local tiles = {}
-	for dx = 0, w - 1 do
-		for dz = 0, d - 1 do
-			table.insert(tiles, (gridX + dx) .. "," .. (gridZ + dz))
-		end
+-- A placement from before free placement carries gridX and gridZ and no x.
+-- It is read as the centre of its old tiles, and written back that way the
+-- first time it is looked at, so the old fields are never relied on twice.
+local function ensurePosition(p)
+	if type(p.x) ~= "number" or type(p.z) ~= "number" then
+		local decoData = DecorationDatabase.GetById(p.decoId)
+		local x, z = DecorLayout.FromGrid(WorldConfig.Decor, p.gridX or 0, p.gridZ or 0, decoData and decoData.gridSize, p.rotation or 0)
+		p.x, p.z = x, z
 	end
-	return tiles
+	p.rotation = p.rotation or 0
+	return p
 end
 
-local function isWithinBounds(gridX, gridZ, w, d)
-	return gridX >= 0 and gridZ >= 0 and (gridX + w) <= GARDEN_SIZE and (gridZ + d) <= GARDEN_SIZE
-end
-
-local function buildOccupiedMap(placed)
-	local map = {}
+-- The placed list with footprints, for the fit check
+local function placedRects(placed)
+	local out = {}
 	for _, p in ipairs(placed) do
+		ensurePosition(p)
 		local decoData = DecorationDatabase.GetById(p.decoId)
 		if decoData then
-			for _, tile in ipairs(getOccupiedTiles(decoData, p.gridX, p.gridZ, p.rotation)) do
-				map[tile] = p.id
-			end
+			local w, d = DecorLayout.Footprint(decoData)
+			table.insert(out, { id = p.id, x = p.x, z = p.z, rotation = p.rotation, w = w, d = d })
 		end
 	end
-	return map
+	return out
 end
 
-local function tilesAreFree(occupiedMap, tiles, ignoreId)
-	for _, tile in ipairs(tiles) do
-		if WorldConfig.Decor.Blocked[tile] then return false end
-		local occupant = occupiedMap[tile]
-		if occupant and occupant ~= ignoreId then return false end
+-- What the lot allows: its obstacles and its cleared bounds
+local function lotLimits(player)
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	if not lot then
+		return nil
 	end
-	return true
+	local lotCFrame = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+	local maxPlots = _G.GetMaxPlots and _G.GetMaxPlots(player) or WorldConfig.Lot.BasePlots
+	local backZ = WorldConfig.GetGardenBackZ(maxPlots)
+	return DecorLayout.Obstacles(lot, lotCFrame, WorldConfig.Lot.PlotSize), DecorLayout.Bounds(WorldConfig.Lot, backZ)
+end
+
+local function checkFit(player, data, decoData, x, z, rotation, ignoreId)
+	local obstacles, bounds = lotLimits(player)
+	if not obstacles then
+		return false, "Your garden is not ready yet."
+	end
+	local w, d = DecorLayout.Footprint(decoData)
+	return DecorLayout.Fits({ x = x, z = z, rotation = rotation, w = w, d = d }, placedRects(data.decorations.placed), obstacles, bounds, ignoreId)
+end
+
+local function cleanNumber(n)
+	return type(n) == "number" and n == n and math.abs(n) < 1e6
 end
 
 -- PLACE
-PlaceDecorationRemote.OnServerInvoke = function(player, decoId, gridX, gridZ, rotation)
-	if type(decoId) ~= "string" or type(gridX) ~= "number" or type(gridZ) ~= "number" then
+PlaceDecorationRemote.OnServerInvoke = function(player, decoId, x, z, rotation)
+	if type(decoId) ~= "string" or not cleanNumber(x) or not cleanNumber(z) then
 		return { success = false, message = "Invalid input." }
 	end
-	gridX = math.floor(gridX); gridZ = math.floor(gridZ); rotation = rotation or 0
-	if not isValidRotation(rotation) then return { success = false, message = "Invalid rotation." } end
+	rotation = rotation or 0
+	if not DecorLayout.ValidRotation(rotation) then return { success = false, message = "Invalid rotation." } end
+	x, z = math.floor(x * 10 + 0.5) / 10, math.floor(z * 10 + 0.5) / 10
 
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data then return { success = false, message = "Data not loaded." } end
@@ -128,16 +129,12 @@ PlaceDecorationRemote.OnServerInvoke = function(player, decoId, gridX, gridZ, ro
 		return { success = false, message = "You do not own this decoration." }
 	end
 
-	local w, d = getFootprint(decoData, rotation)
-	if not isWithinBounds(gridX, gridZ, w, d) then return { success = false, message = "Out of bounds." } end
-
-	local occupiedMap = buildOccupiedMap(data.decorations.placed)
-	local tiles = getOccupiedTiles(decoData, gridX, gridZ, rotation)
-	if not tilesAreFree(occupiedMap, tiles, nil) then return { success = false, message = "Space occupied." } end
+	local ok, reason = checkFit(player, data, decoData, x, z, rotation, nil)
+	if not ok then return { success = false, message = reason } end
 
 	_G.PlayerData.RemoveItem(player, "decorations", decoId)
 	local placementId = generatePlacementId()
-	table.insert(data.decorations.placed, { id = placementId, decoId = decoId, gridX = gridX, gridZ = gridZ, rotation = rotation })
+	table.insert(data.decorations.placed, { id = placementId, decoId = decoId, x = x, z = z, rotation = rotation })
 
 	DecorationUpdatedRemote:FireClient(player, { action = "place", placement = data.decorations.placed[#data.decorations.placed] })
 	changed(player)
@@ -145,36 +142,33 @@ PlaceDecorationRemote.OnServerInvoke = function(player, decoId, gridX, gridZ, ro
 end
 
 -- MOVE
-MoveDecorationRemote.OnServerInvoke = function(player, placementId, newGridX, newGridZ)
-	if type(placementId) ~= "string" or type(newGridX) ~= "number" or type(newGridZ) ~= "number" then
+MoveDecorationRemote.OnServerInvoke = function(player, placementId, newX, newZ)
+	if type(placementId) ~= "string" or not cleanNumber(newX) or not cleanNumber(newZ) then
 		return { success = false, message = "Invalid input." }
 	end
-	newGridX = math.floor(newGridX); newGridZ = math.floor(newGridZ)
+	newX, newZ = math.floor(newX * 10 + 0.5) / 10, math.floor(newZ * 10 + 0.5) / 10
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data or not data.decorations then return { success = false, message = "No data." } end
 
 	local placement = nil
 	for _, p in ipairs(data.decorations.placed) do if p.id == placementId then placement = p; break end end
 	if not placement then return { success = false, message = "Not found." } end
+	ensurePosition(placement)
 
 	local decoData = DecorationDatabase.GetById(placement.decoId)
 	if not decoData then return { success = false, message = "Unknown type." } end
 
-	local w, d = getFootprint(decoData, placement.rotation)
-	if not isWithinBounds(newGridX, newGridZ, w, d) then return { success = false, message = "Out of bounds." } end
+	local ok, reason = checkFit(player, data, decoData, newX, newZ, placement.rotation, placementId)
+	if not ok then return { success = false, message = reason } end
 
-	local occupiedMap = buildOccupiedMap(data.decorations.placed)
-	local tiles = getOccupiedTiles(decoData, newGridX, newGridZ, placement.rotation)
-	if not tilesAreFree(occupiedMap, tiles, placementId) then return { success = false, message = "Space occupied." } end
-
-	placement.gridX = newGridX; placement.gridZ = newGridZ
+	placement.x, placement.z = newX, newZ
 	DecorationUpdatedRemote:FireClient(player, { action = "move", placement = placement })
 	changed(player)
 	return { success = true }
 end
 
--- ROTATE
-RotateDecorationRemote.OnServerInvoke = function(player, placementId)
+-- ROTATE, a step at a time
+RotateDecorationRemote.OnServerInvoke = function(player, placementId, degrees)
 	if type(placementId) ~= "string" then return { success = false, message = "Invalid input." } end
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data or not data.decorations then return { success = false, message = "No data." } end
@@ -182,17 +176,15 @@ RotateDecorationRemote.OnServerInvoke = function(player, placementId)
 	local placement = nil
 	for _, p in ipairs(data.decorations.placed) do if p.id == placementId then placement = p; break end end
 	if not placement then return { success = false, message = "Not found." } end
+	ensurePosition(placement)
 
 	local decoData = DecorationDatabase.GetById(placement.decoId)
 	if not decoData then return { success = false, message = "Unknown type." } end
 
-	local newRotation = (placement.rotation + 90) % 360
-	local w, d = getFootprint(decoData, newRotation)
-	if not isWithinBounds(placement.gridX, placement.gridZ, w, d) then return { success = false, message = "Cannot rotate here." } end
-
-	local occupiedMap = buildOccupiedMap(data.decorations.placed)
-	local tiles = getOccupiedTiles(decoData, placement.gridX, placement.gridZ, newRotation)
-	if not tilesAreFree(occupiedMap, tiles, placementId) then return { success = false, message = "Cannot rotate, space occupied." } end
+	local step = (cleanNumber(degrees) and DecorLayout.ValidRotation(degrees % 360)) and degrees or 45
+	local newRotation = (placement.rotation + step) % 360
+	local ok, reason = checkFit(player, data, decoData, placement.x, placement.z, newRotation, placementId)
+	if not ok then return { success = false, message = reason } end
 
 	placement.rotation = newRotation
 	DecorationUpdatedRemote:FireClient(player, { action = "rotate", placement = placement })
@@ -231,11 +223,13 @@ GetDecorationLayoutRemote.OnServerInvoke = function(player, targetUserId)
 
 	local layout = {}
 	for _, p in ipairs(data.decorations.placed) do
+		ensurePosition(p)
 		local decoData = DecorationDatabase.GetById(p.decoId)
+		local w, d = DecorLayout.Footprint(decoData or {})
 		table.insert(layout, {
 			id = p.id, decoId = p.decoId, name = decoData and decoData.name or "Unknown",
 			category = decoData and decoData.category or "Unknown", rarity = decoData and decoData.rarity or "Common",
-			gridX = p.gridX, gridZ = p.gridZ, rotation = p.rotation,
+			x = p.x, z = p.z, rotation = p.rotation, w = w, d = d,
 			gridSize = decoData and decoData.gridSize or { width = 1, depth = 1 },
 		})
 	end
@@ -262,9 +256,14 @@ GetDecorationLayoutRemote.OnServerInvoke = function(player, targetUserId)
 		table.sort(owned, function(a, b) return a.name < b.name end)
 	end
 
+	local obstacles, bounds
+	if targetUserId == player.UserId then
+		obstacles, bounds = lotLimits(player)
+	end
 	return {
 		success = true, layout = layout, count = #layout, limit = getDecoLimit(targetPlayer),
 		isOwner = targetUserId == player.UserId, owned = owned,
+		obstacles = obstacles, bounds = bounds,
 	}
 end
 
