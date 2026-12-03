@@ -425,7 +425,10 @@ plant(-15, 11, 1)
 -- "Read" prompt and a visitor's device a "Sign" prompt, the way the bed does.
 -- GuestBook on the server keeps the signatures.
 do
-	local at = facing(-4.8, 11.4, "north")
+	-- Facing south, into the room. It was built facing north, which put its
+	-- reading face 1.6 studs from the back wall: you walked up to a lectern
+	-- showing you its back and had to read the page through the wall.
+	local at = facing(-4.8, 11.4, "south")
 	local book = Instance.new("Model")
 	book.Name = "GuestBook"
 	book:SetAttribute("GuestBook", true)

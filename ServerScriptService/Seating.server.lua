@@ -44,12 +44,63 @@ local function alreadySeated(parent)
 	return false
 end
 
+-- Which way a sitter should look.
+--
+-- A seat inherits the rotation of whatever it was fitted to, and that rotation
+-- is only as good as the builder who set it. The sofa in every home seated the
+-- player facing into its own back, which is the complaint James raised after
+-- the first outside playtest.
+--
+-- Rather than hunting each one down, this looks for the backrest: the tallest
+-- thing standing above the seat and close to it. A sitter faces away from it.
+-- Where there is no backrest to judge by, a stool or a picnic blanket, the
+-- rotation is left exactly as it was.
+local function faceAwayFromBack(cframe, parent)
+	local here = cframe.Position
+	local back, tallest = nil, 0
+	local function consider(d)
+		if not (d:IsA("BasePart") and d.Transparency < 1) then
+			return
+		end
+		local above = (d.Position.Y + d.Size.Y / 2) - here.Y
+		local flat = (Vector3.new(d.Position.X, 0, d.Position.Z)
+			- Vector3.new(here.X, 0, here.Z)).Magnitude
+		if above > tallest and above > 0.5 and flat < 3 and flat > 0.1 then
+			back, tallest = d, above
+		end
+	end
+	for _, d in ipairs(parent:GetDescendants()) do
+		consider(d)
+	end
+	if not back and parent.Parent then
+		for _, d in ipairs(parent.Parent:GetChildren()) do
+			consider(d)
+		end
+	end
+	if not back then
+		return cframe
+	end
+
+	local toBack = Vector3.new(back.Position.X - here.X, 0, back.Position.Z - here.Z)
+	if toBack.Magnitude < 0.1 then
+		return cframe
+	end
+	local look = Vector3.new(cframe.LookVector.X, 0, cframe.LookVector.Z)
+	if look.Magnitude < 0.1 then
+		return cframe
+	end
+	if look.Unit:Dot(toBack.Unit) > 0.4 then
+		return cframe * CFrame.Angles(0, math.pi, 0)
+	end
+	return cframe
+end
+
 -- One invisible Seat sitting just above a surface
 local function addSeat(parent, cframe, width, depth)
 	local seat = Instance.new("Seat")
 	seat.Name = "SitHere"
 	seat.Size = Vector3.new(width, 0.4, depth)
-	seat.CFrame = cframe
+	seat.CFrame = faceAwayFromBack(cframe, parent)
 	seat.Transparency = 1
 	seat.Anchored = true
 	seat.CanCollide = false
@@ -100,8 +151,14 @@ local function fitToModel(model)
 	for index = 1, count do
 		local offset = count == 1 and 0 or (index - 1.5) * (length * 0.4)
 		local along = alongX and Vector3.new(offset, 0, 0) or Vector3.new(0, 0, offset)
+		-- Rebuilding a yaw from a LookVector needs the signs flipped, because
+		-- CFrame.Angles(0, t, 0).LookVector is (-sin t, 0, -cos t). Written
+		-- as atan2(x, z) this came out exactly 180 degrees round, measured at
+		-- every angle, so every seat fitted to a bought bench or chair sat the
+		-- player facing backwards. Nothing caught it because no bought bench
+		-- had ever been placed in a test garden.
 		local facing = CFrame.new(boxCFrame.Position.X + along.X, top, boxCFrame.Position.Z + along.Z)
-			* CFrame.Angles(0, math.atan2(boxCFrame.LookVector.X, boxCFrame.LookVector.Z), 0)
+			* CFrame.Angles(0, math.atan2(-boxCFrame.LookVector.X, -boxCFrame.LookVector.Z), 0)
 		addSeat(model, facing, math.min(length * 0.8 / count, 3), math.min(alongX and boxSize.Z or boxSize.X, 2.4))
 	end
 	return count
