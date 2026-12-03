@@ -102,8 +102,32 @@ function NightMarketConfig.Stock(day)
 	day = day or NightMarketConfig.DayNumber()
 	local at = day * 86400
 	local offers = {}
+
+	-- Both stalls deal their Rare from the same six hybrids, so one day in six
+	-- the rat would be selling the seed Juniper had out that morning, which
+	-- makes the walk to the far end of the street for nothing. If the deal
+	-- lands on the cart's seed, step along the pool to the next one that is
+	-- free. Still decided by the day number alone, so every server agrees.
+	local onTheCart = {}
+	for _, offer in ipairs(MerchantConfig.Stock(day)) do
+		if offer.speciesId then
+			onTheCart[offer.speciesId] = true
+		end
+	end
+
 	for index, rarity in ipairs(NightMarketConfig.SeedRarities) do
-		local flower = DailyGardenConfig.Deal(NightMarketConfig.SeedPool(rarity), 10 + index, at)
+		local pool = NightMarketConfig.SeedPool(rarity)
+		local flower = DailyGardenConfig.Deal(pool, 10 + index, at)
+		if flower and onTheCart[flower.id] and #pool > 1 then
+			local from = table.find(pool, flower) or 1
+			for step = 1, #pool - 1 do
+				local alt = pool[((from - 1 + step) % #pool) + 1]
+				if not onTheCart[alt.id] then
+					flower = alt
+					break
+				end
+			end
+		end
 		if flower then
 			table.insert(offers, {
 				slot = #offers + 1,
