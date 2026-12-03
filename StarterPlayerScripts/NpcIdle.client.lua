@@ -24,7 +24,11 @@ local HEAD_PARTS = {
 	FaceDisc = true, GlassesRim = true, GlassesArm = true, GlassesBridge = true,
 	Beak = true, Tuft = true,
 }
-local EYE_PARTS = { EyeWhite = true, Iris = true, Pupil = true, Shine = true }
+-- What a blink hides. The white stays: behind it is the gold face disc, and
+-- hiding the white just swaps a white eye for a gold one rather than closing
+-- anything. Taking the iris away and laying a dark line across the white is
+-- what reads as a shut eye.
+local BLINK_HIDES = { Iris = true, Pupil = true, Shine = true }
 
 local YAW_DEGREES = 20
 local YAW_PERIOD = 9
@@ -55,7 +59,8 @@ local function build(model)
 		headBase = body.CFrame:ToObjectSpace(head.CFrame),
 		headParts = {},   -- part -> offset from the head
 		wings = {},       -- { part, shoulder CFrame in body space, offset from shoulder }
-		eyes = {},
+		eyes = {},     -- hidden while blinking
+		whites = {},   -- stay put, the lid is drawn across them
 		lids = {},
 		-- Everyone blinks and shrugs on their own clock, so three owls in one
 		-- room do not do it in unison
@@ -70,11 +75,13 @@ local function build(model)
 		if part:IsA("BasePart") then
 			if HEAD_PARTS[part.Name] then
 				owl.headParts[part] = head.CFrame:ToObjectSpace(part.CFrame)
-				if EYE_PARTS[part.Name] then
+				if BLINK_HIDES[part.Name] then
 					-- Remember what it looked like open. Some of these are
 					-- already part transparent, so a blink cannot just put
 					-- them back to zero afterwards.
 					table.insert(owl.eyes, { part = part, open = part.Transparency })
+				elseif part.Name == "EyeWhite" then
+					table.insert(owl.whites, part)
 				end
 			elseif part.Name == "Wing" then
 				local inBody = body.CFrame:ToObjectSpace(part.CFrame)
@@ -97,23 +104,21 @@ local function build(model)
 
 	-- A closed eye is a short dark bar where the eye was. Hiding the eye and
 	-- showing this reads as a blink and costs two parts.
-	for _, eye in ipairs(owl.eyes) do
-		if eye.part.Name == "EyeWhite" then
-			local lid = Instance.new("Part")
-			lid.Name = "Lid_Local"
-			lid.Size = Vector3.new(1.15, 0.16, 0.08)
-			lid.Color = Color3.fromRGB(78, 62, 54)
-			lid.Material = Enum.Material.SmoothPlastic
-			lid.Anchored = true
-			lid.CanCollide = false
-			lid.CanQuery = false
-			lid.CastShadow = false
-			lid.Transparency = 1
-			lid.Parent = model
-			-- Sits just in front of where the eye is, in head space
-			local eyeInHead = head.CFrame:ToObjectSpace(eye.part.CFrame)
-			owl.lids[lid] = CFrame.new(eyeInHead.X, eyeInHead.Y, -1.62)
-		end
+	for _, white in ipairs(owl.whites) do
+		local lid = Instance.new("Part")
+		lid.Name = "Lid_Local"
+		lid.Size = Vector3.new(1.3, 0.2, 0.08)
+		lid.Color = Color3.fromRGB(78, 62, 54)
+		lid.Material = Enum.Material.SmoothPlastic
+		lid.Anchored = true
+		lid.CanCollide = false
+		lid.CanQuery = false
+		lid.CastShadow = false
+		lid.Transparency = 1
+		lid.Parent = model
+		-- Sits just in front of the eye, in head space
+		local eyeInHead = head.CFrame:ToObjectSpace(white.CFrame)
+		owl.lids[lid] = CFrame.new(eyeInHead.X, eyeInHead.Y, -1.62)
 	end
 
 	return owl
