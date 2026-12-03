@@ -398,12 +398,25 @@ end
 -- Delivering
 ------------------------------------------------------------------------
 
--- How many of a species are in the bag. Flowers are stored as a flat list of
--- ids, the same as seeds.
+-- How many of a species are in the bag.
+--
+-- Flowers are NOT stored the way seeds are. A seed is a plain id string; a
+-- picked flower is a table carrying its id, name, rarity and when it was
+-- picked, because the museum and the collection book need all of that. Reading
+-- the list as if it held strings counted zero of everything and a delivery
+-- could never be made, which is what a test with one of every flower in the
+-- bag turned up. Both shapes are accepted here so an older save cannot break.
+local function flowerIdOf(entry)
+	if type(entry) == "table" then
+		return entry.id
+	end
+	return entry
+end
+
 function OrderConfig.CountInBag(data, flowerId)
 	local held = 0
-	for _, id in ipairs(((data or {}).inventory or {}).flowers or {}) do
-		if id == flowerId then
+	for _, entry in ipairs(((data or {}).inventory or {}).flowers or {}) do
+		if flowerIdOf(entry) == flowerId then
 			held = held + 1
 		end
 	end
@@ -450,14 +463,19 @@ function OrderConfig.Deliver(data, villagerId, now)
 		return nil, table.concat(parts, ", ")
 	end
 
-	-- Take the flowers out, exactly as many as were asked for
+	-- Take the flowers out, exactly as many as were asked for. Oldest first,
+	-- so a player keeps the ones they picked most recently, which are the ones
+	-- they are most likely to be saving for the museum.
 	local bag = data.inventory.flowers
 	for _, line in ipairs(order.lines) do
 		local taken = 0
-		for index = #bag, 1, -1 do
-			if bag[index] == line.flowerId and taken < line.count then
+		local index = 1
+		while index <= #bag and taken < line.count do
+			if flowerIdOf(bag[index]) == line.flowerId then
 				table.remove(bag, index)
 				taken = taken + 1
+			else
+				index = index + 1
 			end
 		end
 	end
