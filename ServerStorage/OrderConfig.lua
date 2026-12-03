@@ -279,7 +279,14 @@ function OrderConfig.OfferFor(data, villagerId, now, userId)
 	local day = DailyGardenConfig.DayNumber(now)
 	-- The save does not hold the player's id, so it is passed in. Without it
 	-- every player in the game would be shown the same four orders.
-	local salt = day * 31 + (userId or 0) % 100003
+	--
+	-- The delivered count goes in too, so filling an order rolls the next one
+	-- instead of the villager asking for the same flowers again until
+	-- tomorrow. That was the whole reason the board went stale after one
+	-- round. The count only ever rises, so an order already on the board
+	-- cannot change under a player who is out picking for it.
+	local filled = OrderConfig.Read(data).friendship[villagerId] or 0
+	local salt = day * 31 + (userId or 0) % 100003 + filled * 7919
 
 	local pool = OrderConfig.PoolFor(data, villager.rarities, villager.butterfliesOnly)
 	if #pool == 0 then
