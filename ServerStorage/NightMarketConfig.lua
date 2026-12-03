@@ -40,23 +40,28 @@ NightMarketConfig.OpenDuring = { Night = true }
 
 -- What he charges.
 --
--- Rare is the same six times the seed price Juniper charges, on purpose. If
--- the rat were cheaper he would undercut the cart and there would be no reason
--- to visit it, and the rat's draw is meant to be the Epic rather than a
--- discount. Measured against the live prices on December 3 2026:
+-- Priced off what the grown flower sells for, not off the seed price. Juniper
+-- marks the seed price up because he is selling convenience and the markup has
+-- to sting. The rat is doing something else: James's rule for him is that
+-- buying a seed should land close to break even, so a player can take the
+-- risk on a species they have never grown, see it, and learn what goes into
+-- making it. Pegging to the sell price is the only way to get the same thin
+-- margin at every rarity, because the seed to sell ratio is not the same
+-- across the tiers (2.63 at Epic, 2.87 at Rare).
 --
---   Rare seed, 6x:   1,290 to 4,740 Petals   (the same as the cart)
---   Epic seed, 8x:  16,400 to 39,600 Petals
+-- At 0.95 every seed leaves about five percent if you grow it and sell it.
+-- Measured against the live prices on December 3 2026:
 --
--- For scale, an Epic flower sells for 5,400 to 13,000, so the seed costs about
--- three times what the grown flower is worth. Buying one can never pay for
--- itself. What it buys is the species, which is the point: it is a shortcut
--- past a hybridization chain, priced so that hybridizing is still the sane
--- way to get there.
+--   Rare seed:    589 to 2,137 Petals   (the flower sells for 620 to 2,250)
+--   Epic seed:  5,130 to 12,350 Petals  (the flower sells for 5,400 to 13,000)
 --
--- The 8 is the number to argue about. Lower it and Epics stop being something
--- you hybridize for.
-NightMarketConfig.SeedMarkup = { Rare = 6, Epic = 8 }
+-- Five percent over the six to twelve hours an Epic takes to grow is a worse
+-- rate than a Common square, so this can never be farmed. What it buys is the
+-- species, and the real brake is that there is one of each per player per day.
+--
+-- The occasional spare seed from a cat with seedBonus is what makes it a risk
+-- worth taking rather than a flat rental: sometimes you keep the species.
+NightMarketConfig.SellFraction = 0.95
 NightMarketConfig.SeedRarities = { "Rare", "Epic" }
 
 -- Where he sets up. Measured in Studio on December 3: the south pavement near
@@ -90,9 +95,13 @@ end
 NightMarketConfig.SeedPool = MerchantConfig.SeedPool
 
 function NightMarketConfig.SeedPrice(flower)
-	local markup = NightMarketConfig.SeedMarkup[flower.rarity] or 6
-	local base = flower.seedPrice or math.floor((flower.sellPrice or 100) * 0.35)
-	return math.floor(base * markup)
+	local sell = flower.sellPrice
+	if not sell then
+		-- No sell price should be impossible, but a nil here would price the
+		-- seed at zero and hand out an Epic for nothing
+		sell = (flower.seedPrice or 100) * 2.7
+	end
+	return math.floor(sell * NightMarketConfig.SellFraction)
 end
 
 -- Two offers for a given day, each dealt from its own salt. The salts are 11
@@ -142,7 +151,7 @@ function NightMarketConfig.Stock(day)
 				price = NightMarketConfig.SeedPrice(flower),
 				currency = "petals",
 				note = flower.rarity == "Epic" and "He will not say where he got it"
-					or "Not sold anywhere else",
+					or "Cheap, and he knows it",
 				description = flower.description,
 			})
 		end
