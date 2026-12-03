@@ -11,12 +11,17 @@
 -- still while water appears out of nothing. So the prop is welded in the world
 -- here and everybody in the server sees the same thing.
 --
--- What it does NOT do is touch the character's animator or its arm joints. A
--- rig can be R6 or R15, a player can be wearing a package that moves the
--- joints around, and an animation track fighting the default idle looks worse
--- than no animation at all. The one joint it does move is RootJoint, which
--- exists on every rig and leans the whole upper body, and it is put back
--- afterwards even if the action is interrupted.
+-- What it does NOT do is touch the character's own joints. That was tried and
+-- it cannot be done this way: Motor6D.C0 is read only on a joint the engine
+-- owns, so a tween on the waist to lean the player over the plot threw on one
+-- rig and silently did nothing on another. Measured over six seconds of a real
+-- plant, the waist never moved by a single degree.
+--
+-- Bending the character for real means an Animation asset played through the
+-- Humanoid's Animator, which is a bigger job than this and is worth doing
+-- properly rather than faking. The prop carries the action on its own: a can
+-- that rolls forward over its spout and pours reads as watering with the
+-- player standing still, the same way a mug reads as drinking.
 --
 --   _G.PlayActionAnimation(player, "water", position)
 --   _G.PlayActionAnimation(player, "plant", position)
@@ -43,7 +48,6 @@ local ACTIONS = {
 		-- Where it ends up at the top of the motion. A can pours by rolling
 		-- forward over its spout, so this is mostly a pitch.
 		reach = CFrame.new(0.3, -0.5, -1.4) * CFrame.Angles(math.rad(-78), 0, math.rad(-12)),
-		lean = math.rad(9),
 		hold_time = 1.1,
 		rise = 0.45,
 		fall = 0.4,
@@ -65,7 +69,6 @@ local ACTIONS = {
 		-- Planting is a dip and a press rather than a lift, so the prop goes
 		-- down and the lean is deeper
 		reach = CFrame.new(0.15, -1.5, -1.1) * CFrame.Angles(math.rad(-62), 0, math.rad(8)),
-		lean = math.rad(17),
 		hold_time = 0.85,
 		rise = 0.35,
 		fall = 0.3,
@@ -94,26 +97,6 @@ local function rightHand(character)
 	return character:FindFirstChild("RightHand")      -- R15
 		or character:FindFirstChild("Right Arm")        -- R6
 		or character:FindFirstChild("RightLowerArm")
-end
-
--- The joint to bend so the character leans over the plot.
---
--- R6 has RootJoint in the HumanoidRootPart and bending it tips the whole upper
--- body, which is what you want. R15 has no RootJoint at all: its equivalent is
--- Root in the LowerTorso, but bending that tips the legs too and the character
--- falls over rather than leaning. Waist is the one that bends at the middle.
-local function leanJoint(character)
-	local upperTorso = character:FindFirstChild("UpperTorso")
-	local waist = upperTorso and upperTorso:FindFirstChild("Waist")
-	if waist and waist:IsA("Motor6D") then
-		return waist
-	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local rootJoint = root and root:FindFirstChild("RootJoint")
-	if rootJoint and rootJoint:IsA("Motor6D") then
-		return rootJoint
-	end
-	return nil
 end
 
 ------------------------------------------------------------------------
@@ -249,15 +232,7 @@ local function run(player, kind)
 
 	local emitter = makeStream(spoutOf(prop), action.stream)
 
-	-- Bend at the waist so the character leans over the plot
-	local rootJoint = leanJoint(character)
-	local restingC0 = rootJoint and rootJoint.C0
-
 	local function restore()
-		if rootJoint and restingC0 and rootJoint.Parent then
-			TweenService:Create(rootJoint, TweenInfo.new(action.fall, Enum.EasingStyle.Quad,
-				Enum.EasingDirection.Out), { C0 = restingC0 }):Play()
-		end
 		task.delay(action.fall + 0.05, function()
 			if prop and prop.Parent then
 				prop:Destroy()
@@ -268,11 +243,10 @@ local function run(player, kind)
 		end)
 	end
 
+	-- The prop's own joint is one this script made, so its C0 can be tweened.
+	-- A character's cannot, which is the whole reason the lean is gone.
 	local up = TweenInfo.new(action.rise, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(joint, up, { C0 = action.reach }):Play()
-	if rootJoint and restingC0 then
-		TweenService:Create(rootJoint, up, { C0 = restingC0 * CFrame.Angles(action.lean, 0, 0) }):Play()
-	end
 
 	task.delay(action.rise, function()
 		if emitter and emitter.Parent then
@@ -293,14 +267,11 @@ local function run(player, kind)
 		restore()
 	end)
 
-	-- Whatever happens, the lean comes back and the prop goes. A player who
-	-- resets or leaves mid pour must not be left bent over holding a can.
+	-- Whatever happens the prop goes. A player who resets or leaves mid pour
+	-- must not be left holding a can for the rest of the round.
 	task.delay(action.rise + action.hold_time + action.fall + 1, function()
 		if prop and prop.Parent then
 			prop:Destroy()
-		end
-		if rootJoint and restingC0 and rootJoint.Parent then
-			rootJoint.C0 = restingC0
 		end
 	end)
 end
