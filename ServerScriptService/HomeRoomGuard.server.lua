@@ -44,7 +44,14 @@ local function sendBack(player, root, room, ownerUserId)
 		away = target + Vector3.new(0, 0, 1)
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
-	root.CFrame = CFrame.lookAt(target, away)
+	-- Move the whole character, the way PortalSystem does; a bare CFrame
+	-- write on the root was seen to lose to the player's own simulation
+	local character = root.Parent
+	if character then
+		character:PivotTo(CFrame.lookAt(target, away))
+	else
+		root.CFrame = CFrame.lookAt(target, away)
+	end
 
 	local now = os.clock()
 	if (lastNotice[player] or 0) + NOTICE_COOLDOWN < now then
