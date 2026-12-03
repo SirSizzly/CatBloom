@@ -486,6 +486,11 @@ PlantSeedRemote.OnServerEvent:Connect(function(player, slotIndex, seedId)
 	}
 
 	pcall(WorldCues.Play, "seedPlanted", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })
+	-- The packet in the hand, shaken out and pressed in. Server side so a
+	-- visitor sees you planting rather than seeing you stand still.
+	if _G.PlayActionAnimation then
+		_G.PlayActionAnimation(player, "plant", plotPosition(player, slotIndex))
+	end
 
 	-- Notify other systems
 	if _G.QuestProgress then
@@ -535,6 +540,9 @@ WaterPlantRemote.OnServerEvent:Connect(function(player, slotIndex)
 
 	plot.lastWatered = os.time()
 	pcall(WorldCues.Play, "plotWatered", { to = player, parent = workspace, at = plotPosition(player, slotIndex) })
+	if _G.PlayActionAnimation then
+		_G.PlayActionAnimation(player, "water", plotPosition(player, slotIndex))
+	end
 
 	-- Notify other systems
 	if _G.QuestProgress then
