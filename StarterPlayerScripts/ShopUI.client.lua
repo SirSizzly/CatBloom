@@ -208,11 +208,13 @@ local function createShopCard(itemData, layoutOrder, onBuy, previewCategory, bul
 	priceLabel.ZIndex = 13
 	priceLabel.Parent = card
 
-	-- Buy button
+	-- Buy button. 34 rather than the 44 pixel target, at James's call on
+	-- December 3: a full size pair costs two rows of the grid, and 34 is
+	-- most of the gain for a third of the cost.
 	local buyBtn = Instance.new("TextButton")
 	buyBtn.Name = "BuyBtn"
-	buyBtn.Size = UDim2.new(1, -12, 0, 24)
-	buyBtn.Position = UDim2.new(0, 6, 1, -30)
+	buyBtn.Size = UDim2.new(1, -12, 0, 34)
+	buyBtn.Position = UDim2.new(0, 6, 1, -40)
 	buyBtn.BackgroundColor3 = itemData.owned and Color3.fromRGB(200, 195, 190) or COLORS.accent
 	buyBtn.Text = itemData.owned and "Owned" or "Buy"
 	buyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -257,11 +259,11 @@ local function createShopCard(itemData, layoutOrder, onBuy, previewCategory, bul
 
 	-- Seeds get a second row: five at once, for stocking a garden
 	if bulk and itemData.costPetals then
-		buyBtn.Position = UDim2.new(0, 6, 1, -56)
+		buyBtn.Position = UDim2.new(0, 6, 1, -78)
 		local fiveBtn = Instance.new("TextButton")
 		fiveBtn.Name = "BuyFiveBtn"
-		fiveBtn.Size = UDim2.new(1, -12, 0, 24)
-		fiveBtn.Position = UDim2.new(0, 6, 1, -30)
+		fiveBtn.Size = UDim2.new(1, -12, 0, 34)
+		fiveBtn.Position = UDim2.new(0, 6, 1, -40)
 		fiveBtn.BackgroundColor3 = COLORS.accent
 		fiveBtn.Text = "5 for " .. (itemData.costPetals * 5)
 		fiveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -324,8 +326,8 @@ local function createPassCard(passInfo, layoutOrder, onBuy)
 
 	-- Price / Owned
 	local buyBtn = Instance.new("TextButton")
-	buyBtn.Size = UDim2.new(1, -12, 0, 24)
-	buyBtn.Position = UDim2.new(0, 6, 1, -30)
+	buyBtn.Size = UDim2.new(1, -12, 0, 34)
+	buyBtn.Position = UDim2.new(0, 6, 1, -40)
 	buyBtn.BackgroundColor3 = passInfo.owned and COLORS.completed or COLORS.streakGold
 	buyBtn.Text = passInfo.owned and "Owned"
 		or (passInfo.costDewdrops and ("💧 " .. tostring(passInfo.costDewdrops)) or ("R$ " .. tostring(passInfo.robux or 0)))
@@ -379,11 +381,11 @@ local function refreshShop(tabName)
 
 	-- Adjust grid cell size per tab
 	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" or tabName == "CatSlots" or tabName == "Exchange" then
-		contentLayout.CellSize = UDim2.new(0, 140, 0, 130)
+		contentLayout.CellSize = UDim2.new(0, 140, 0, 140)
 	elseif tabName == "Seeds" then
-		contentLayout.CellSize = UDim2.new(0, 90, 0, 146)
+		contentLayout.CellSize = UDim2.new(0, 90, 0, 166)
 	else
-		contentLayout.CellSize = UDim2.new(0, 90, 0, 120)
+		contentLayout.CellSize = UDim2.new(0, 90, 0, 130)
 	end
 
 	local shopData = GetShopInventoryRemote:InvokeServer(tabName)
