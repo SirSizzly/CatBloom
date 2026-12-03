@@ -225,17 +225,18 @@ local function buildRow(track, order, canAfford)
 	pips(pipHolder, track.tier, track.maxTier)
 
 	local now = Instance.new("TextLabel")
-	now.Position = UDim2.fromOffset(340, 22)
-	now.Size = UDim2.fromOffset(130, 22)
+	now.Position = UDim2.fromOffset(322, 22)
+	now.Size = UDim2.fromOffset(150, 22)
 	now.BackgroundTransparency = 1
 	now.Font = Enum.Font.GothamMedium
 	now.TextSize = 13
 	now.TextColor3 = TEXT
 	now.TextXAlignment = Enum.TextXAlignment.Left
+	local unit = (track.unit and track.unit ~= "") and (" " .. track.unit) or ""
 	if track.next then
-		now.Text = tostring(track.now) .. "  →  " .. tostring(track.next) .. " " .. track.unit
+		now.Text = tostring(track.now) .. "  →  " .. tostring(track.next) .. unit
 	else
-		now.Text = tostring(track.now) .. " " .. track.unit
+		now.Text = tostring(track.now) .. unit
 	end
 	now.ZIndex = 4
 	now.Parent = row

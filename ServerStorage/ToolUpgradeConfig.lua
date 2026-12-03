@@ -46,6 +46,9 @@ ToolUpgradeConfig.Tracks = {
 		-- A multiplier on the catch band. Cat luck already widens it by up to
 		-- the same again, so this never turns a Mythic into a sure thing.
 		values = { 1, 1.1, 1.2, 1.3, 1.45 },
+		-- "1 to 1.1 band" means nothing to anybody. The code uses the
+		-- multiplier, the card shows this.
+		labels = { "normal", "10% wider", "20% wider", "30% wider", "45% wider" },
 		costs = { 35, 70, 130, 240 },
 	},
 	{
@@ -110,15 +113,17 @@ function ToolUpgradeConfig.State(data)
 	local tracks = {}
 	for _, track in ipairs(ToolUpgradeConfig.Tracks) do
 		local tier = ToolUpgradeConfig.Tier(data, track.id)
+		local labels = track.labels
 		table.insert(tracks, {
 			id = track.id,
 			name = track.name,
 			blurb = track.blurb,
-			unit = track.unit,
+			-- A track with its own labels says it in words and wants no unit
+			unit = labels and "" or track.unit,
 			tier = tier,
 			maxTier = ToolUpgradeConfig.MaxTier,
-			now = track.values[tier + 1],
-			next = track.values[tier + 2],
+			now = labels and labels[tier + 1] or track.values[tier + 1],
+			next = labels and labels[tier + 2] or track.values[tier + 2],
 			cost = ToolUpgradeConfig.NextCost(data, track.id),
 		})
 	end
@@ -179,6 +184,10 @@ function ToolUpgradeConfig.Check()
 		if #track.values ~= ToolUpgradeConfig.MaxTier + 1 then
 			table.insert(problems, track.id .. " has " .. #track.values
 				.. " values, wants " .. (ToolUpgradeConfig.MaxTier + 1))
+		end
+		if track.labels and #track.labels ~= ToolUpgradeConfig.MaxTier + 1 then
+			table.insert(problems, track.id .. " has " .. #track.labels
+				.. " labels, wants " .. (ToolUpgradeConfig.MaxTier + 1))
 		end
 		if #track.costs ~= ToolUpgradeConfig.MaxTier then
 			table.insert(problems, track.id .. " has " .. #track.costs
