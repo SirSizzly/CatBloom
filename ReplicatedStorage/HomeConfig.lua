@@ -24,6 +24,30 @@ HomeConfig.Levels = {
 		blurb = "A grand hall for your proudest twelve, and a glass conservatory behind your cottage." },
 }
 
+-- Where each room stands, in home-local studs (x east, z south), matching
+-- the shell in build-scripts/HOME_INTERIOR.lua. The living room is level 1
+-- and always open. HomeRoomGuard uses these to keep anyone out of a room
+-- the home does not have yet, whatever their device says about the boards.
+-- holdAt is where a trespasser is set down: just inside the living room,
+-- facing away from the closed door.
+HomeConfig.RoomBounds = {
+	{ level = 2, name = "Trophy Room", x0 = 17, x1 = 41, z0 = -11, z1 = 11, holdAt = Vector3.new(12, 0, 0) },
+	{ level = 3, name = "Sunroom", x0 = -41, x1 = -17, z0 = -11, z1 = 11, holdAt = Vector3.new(-12, 0, 0) },
+	{ level = 4, name = "Hall of Fame", x0 = -18, x1 = 18, z0 = -43, z1 = -13, holdAt = Vector3.new(0, 0, -8) },
+}
+
+-- The locked room a home-local position is inside, for a home at this level
+function HomeConfig.LockedRoomAt(localPos, level)
+	for _, room in ipairs(HomeConfig.RoomBounds) do
+		if room.level > level
+			and localPos.X > room.x0 and localPos.X < room.x1
+			and localPos.Z > room.z0 and localPos.Z < room.z1 then
+			return room
+		end
+	end
+	return nil
+end
+
 HomeConfig.MaxLevel = #HomeConfig.Levels
 HomeConfig.TotalSlots = HomeConfig.Levels[HomeConfig.MaxLevel].slots
 

@@ -401,4 +401,18 @@ _G.SetHomeLevel = function(player, level)
 	return true
 end
 
+-- The level of a home by its owner's user id, for HomeRoomGuard. An owner
+-- who has left the server keeps their last known level, so a guest still
+-- inside is judged by the rooms that home really has, not by a default.
+local lastKnownLevel = {}
+_G.GetHomeLevel = function(ownerUserId)
+	local owner = Players:GetPlayerByUserId(ownerUserId)
+	local home = owner and getHome(owner)
+	if home then
+		lastKnownLevel[ownerUserId] = home.level
+		return home.level
+	end
+	return lastKnownLevel[ownerUserId] or 1
+end
+
 print("[HomeSystem] Ready")
