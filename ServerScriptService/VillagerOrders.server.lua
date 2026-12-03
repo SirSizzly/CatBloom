@@ -1,0 +1,573 @@
+-- VillagerOrders.server.lua (ServerScriptService)
+--
+-- Four villagers who want flowers, and the board by the fountain that lists
+-- what they are asking for.
+--
+-- This exists because of one line in the first outside playtest: "there is
+-- nothing to do while waiting around". A new save has eight squares and
+-- flowers that take minutes, so the loop is thirty seconds of tapping and then
+-- a wait. Orders do not shorten the wait, they give it a point: you are now
+-- growing a particular thing for a particular person by a particular time,
+-- rather than growing whatever was cheapest and selling it to nobody.
+--
+-- The villagers stand along the street rather than together, because the
+-- street is the other thing nobody uses. Players spawn, find their gate and
+-- never come back out. Four reasons to walk it, spread out, is the cheapest
+-- fix for that there is.
+--
+-- The maths is all in ServerStorage.OrderConfig so it can be tested without a
+-- server. This file is the world, the remotes and the validation.
+--
+-- The rule that must not bend: delivery is in person, out of the player's own
+-- bag, through a prompt they walk up to and pull. The cats pick and the fairy
+-- sows and neither of them ever delivers, because the automation runs the task
+-- and does not trade.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local OrderConfig = require(ServerStorage:WaitForChild("OrderConfig"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+------------------------------------------------------------------------
+-- Where everybody stands
+------------------------------------------------------------------------
+
+-- Spread along both pavements so walking the street is the way you collect
+-- them. The south pavement sits at z -10 and the north at z 10; Juniper's
+-- pitch is at x -12 on the south side, so nobody is put near it.
+local STANDS = {
+	Marigold =   { at = Vector3.new(12, 0.25, -11),  facing = 0 },
+	Thistle =    { at = Vector3.new(34, 0.25, -11),  facing = 0 },
+	Rowan =      { at = Vector3.new(-32, 0.25, 11),  facing = 180 },
+	Clementine = { at = Vector3.new(2, 0.25, 11),    facing = 180 },
+}
+
+-- The board goes in the park, between the street and the fountain, so it is
+-- the first thing you meet walking in and you can read the whole day off it
+-- without doing a circuit of the village.
+local BOARD_AT = CFrame.new(Vector3.new(0, 0.2, -23)) * CFrame.Angles(0, 0, 0)
+
+local FOLDER_NAME = "Villagers"
+
+------------------------------------------------------------------------
+-- Building a villager
+------------------------------------------------------------------------
+
+-- The world is animal folk in soft rounded shapes, which is what Juniper is
+-- and what the tester singled out as the game's identity when he praised the
+-- owl. So these are built the same way rather than as Roblox avatars: one
+-- shared body, and the trade does the rest.
+
+local CREAM = Color3.fromRGB(246, 236, 220)
+local DARK = Color3.fromRGB(64, 56, 54)
+
+local function part(parent, name, size, cframe, color, material, extra)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for key, value in pairs(extra or {}) do
+		p[key] = value
+	end
+	p.Parent = parent
+	return p
+end
+
+local function egg(parent, name, size, cframe, color, material, extra)
+	local p = part(parent, name, size, cframe, color, material, extra)
+	p.Shape = Enum.PartType.Ball
+	return p
+end
+
+-- A flat disc. A Roblox cylinder runs along its own X axis, so this is built
+-- as (thickness, diameter, diameter) and stood upright with a quarter turn
+-- about Z. Built the other way round it draws as a plate on its edge, which is
+-- invisible head on and is how Juniper's hat vanished once already.
+local function disc(parent, name, diameter, thickness, cframe, color, material)
+	return part(parent, name, Vector3.new(thickness, diameter, diameter),
+		cframe * CFrame.Angles(0, 0, math.rad(90)), color, material,
+		{ Shape = Enum.PartType.Cylinder })
+end
+
+-- How each one looks. The rule from December 1 is that a design matches the
+-- name, so a baker is round and floury and a dyer has stained arms.
+local LOOKS = {
+	Marigold = {
+		fur = Color3.fromRGB(242, 206, 150),
+		trim = Color3.fromRGB(250, 206, 120),
+		build = { width = 3.2, height = 3.2 },     -- round, from the bread
+		ears = "round",
+		apron = Color3.fromRGB(248, 242, 230),      -- flour white
+		headscarf = Color3.fromRGB(250, 206, 120),  -- egg yolk
+	},
+	Thistle = {
+		fur = Color3.fromRGB(198, 196, 206),
+		trim = Color3.fromRGB(150, 160, 230),
+		build = { width = 2.4, height = 3.6 },     -- thin and tall
+		ears = "long",
+		apron = Color3.fromRGB(142, 112, 90),       -- leather
+		stained = Color3.fromRGB(120, 134, 210),    -- blue to the elbow
+	},
+	Rowan = {
+		fur = Color3.fromRGB(226, 196, 162),
+		trim = Color3.fromRGB(246, 196, 108),
+		build = { width = 3, height = 3.3 },
+		ears = "round",
+		apron = Color3.fromRGB(238, 232, 214),      -- pale canvas coat
+		beeHat = true,
+	},
+	Clementine = {
+		fur = Color3.fromRGB(216, 208, 214),        -- gone grey
+		trim = Color3.fromRGB(196, 150, 220),
+		build = { width = 2.7, height = 3.4 },
+		ears = "long",
+		apron = Color3.fromRGB(126, 106, 140),      -- a good coat gone shabby
+		glasses = true,
+	},
+}
+
+local function buildVillager(parent, villager, base)
+	local look = LOOKS[villager.id]
+	local model = Instance.new("Model")
+	model.Name = villager.id
+	local w, h = look.build.width, look.build.height
+
+	-- Something solid to walk into, so a villager is not a ghost
+	part(model, "Collider", Vector3.new(w * 0.9, h * 1.8, w * 0.8),
+		base * CFrame.new(0, h * 0.9, 0), look.fur, Enum.Material.SmoothPlastic,
+		{ Transparency = 1, CanCollide = true, CanQuery = true })
+
+	egg(model, "Body", Vector3.new(w, h, w * 0.85), base * CFrame.new(0, h * 0.62, 0), look.fur)
+	egg(model, "Belly", Vector3.new(w * 0.58, h * 0.56, w * 0.3),
+		base * CFrame.new(0, h * 0.6, w * 0.36), CREAM)
+
+	-- The trade's own clothing, which is most of what tells them apart
+	part(model, "Apron", Vector3.new(w * 0.78, h * 0.62, 0.22),
+		base * CFrame.new(0, h * 0.5, w * 0.43), look.apron, Enum.Material.Fabric)
+	part(model, "ApronTie", Vector3.new(w * 0.9, 0.22, w * 0.9),
+		base * CFrame.new(0, h * 0.74, 0), look.trim, Enum.Material.Fabric)
+
+	for _, side in ipairs({ -1, 1 }) do
+		local armColor = look.stained or look.fur
+		egg(model, "Arm", Vector3.new(w * 0.26, h * 0.46, w * 0.26),
+			base * CFrame.new(side * w * 0.52, h * 0.62, w * 0.14)
+				* CFrame.Angles(math.rad(-14), 0, 0), armColor)
+		egg(model, "Foot", Vector3.new(w * 0.3, 0.42, w * 0.42),
+			base * CFrame.new(side * w * 0.22, 0.21, w * 0.1), DARK)
+	end
+
+	local headY = h * 1.32
+	local head = egg(model, "Head", Vector3.new(w * 0.82, w * 0.78, w * 0.8),
+		base * CFrame.new(0, headY, 0), look.fur)
+	egg(model, "Snout", Vector3.new(w * 0.34, w * 0.26, w * 0.3),
+		base * CFrame.new(0, headY - w * 0.08, w * 0.42), CREAM)
+	egg(model, "Nose", Vector3.new(0.26, 0.22, 0.22),
+		base * CFrame.new(0, headY - w * 0.05, w * 0.56), DARK)
+
+	for _, side in ipairs({ -1, 1 }) do
+		egg(model, "Eye", Vector3.new(0.3, 0.32, 0.24),
+			base * CFrame.new(side * w * 0.2, headY + w * 0.07, w * 0.37), DARK)
+		egg(model, "Shine", Vector3.new(0.12, 0.12, 0.1),
+			base * CFrame.new(side * w * 0.2 - 0.07, headY + w * 0.12, w * 0.43),
+			Color3.new(1, 1, 1))
+		if look.ears == "long" then
+			egg(model, "Ear", Vector3.new(w * 0.18, w * 0.5, w * 0.16),
+				base * CFrame.new(side * w * 0.26, headY + w * 0.52, -w * 0.05)
+					* CFrame.Angles(0, 0, math.rad(side * 10)), look.fur)
+		else
+			egg(model, "Ear", Vector3.new(w * 0.3, w * 0.3, w * 0.16),
+				base * CFrame.new(side * w * 0.33, headY + w * 0.34, 0), look.fur)
+		end
+		if look.glasses then
+			disc(model, "Lens", w * 0.26, 0.06,
+				base * CFrame.new(side * w * 0.2, headY + w * 0.07, w * 0.44),
+				Color3.fromRGB(226, 240, 248), Enum.Material.Glass)
+		end
+	end
+
+	-- Headgear, which is the fastest read at a distance
+	if look.headscarf then
+		disc(model, "Scarf", w * 0.9, w * 0.4,
+			base * CFrame.new(0, headY + w * 0.3, 0), look.headscarf, Enum.Material.Fabric)
+	end
+	if look.beeHat then
+		disc(model, "HatBrim", w * 1.5, 0.2,
+			base * CFrame.new(0, headY + w * 0.46, 0), CREAM, Enum.Material.Fabric)
+		disc(model, "HatCrown", w * 0.7, w * 0.36,
+			base * CFrame.new(0, headY + w * 0.62, 0), CREAM, Enum.Material.Fabric)
+		-- Netting pushed back off the face, so you can see who it is
+		part(model, "Netting", Vector3.new(w * 1.2, w * 0.7, 0.08),
+			base * CFrame.new(0, headY + w * 0.1, -w * 0.5), CREAM, Enum.Material.Fabric,
+			{ Transparency = 0.55 })
+	end
+
+	model.PrimaryPart = head
+
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Size = UDim2.fromOffset(210, 44)
+	tag.StudsOffset = Vector3.new(0, w * 0.9, 0)
+	tag.AlwaysOnTop = false
+	tag.MaxDistance = 90
+	tag.Parent = head
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.Text = villager.name
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.4
+	label.TextScaled = true
+	label.Parent = tag
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "OrderPrompt"
+	prompt.ObjectText = villager.name
+	prompt.ActionText = "Talk"
+	prompt.MaxActivationDistance = 11
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.Parent = head
+
+	model.Parent = parent
+	return model, prompt
+end
+
+------------------------------------------------------------------------
+-- The board
+------------------------------------------------------------------------
+
+local function buildBoard(parent, base)
+	local model = Instance.new("Model")
+	model.Name = "OrderBoard"
+
+	local wood = Color3.fromRGB(176, 134, 92)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local mesh = assets and assets:FindFirstChild("Decor_order_board")
+	if mesh then
+		local body = mesh:Clone()
+		for _, d in ipairs(body:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CastShadow = false
+			end
+		end
+		body.Parent = model
+		local extents = body:GetExtentsSize()
+		if extents.Y > 0 then
+			body:ScaleTo(body:GetScale() * (4.5 / extents.Y))
+		end
+		body:PivotTo(base * CFrame.new(0, 2.2, 0))
+	else
+		-- A missing mesh costs the look, never the feature
+		for _, side in ipairs({ -1, 1 }) do
+			part(model, "Post", Vector3.new(0.3, 4, 0.3),
+				base * CFrame.new(side * 1.4, 2, 0), wood, Enum.Material.Wood)
+		end
+		part(model, "Face", Vector3.new(3.4, 2.4, 0.24),
+			base * CFrame.new(0, 3.2, 0), Color3.fromRGB(226, 212, 186), Enum.Material.Wood)
+		part(model, "Roof", Vector3.new(4, 0.3, 1.2),
+			base * CFrame.new(0, 4.5, 0), wood, Enum.Material.Wood)
+	end
+
+	-- Something to walk into and something to pull
+	local anchor = part(model, "Anchor", Vector3.new(3.6, 4.6, 1),
+		base * CFrame.new(0, 2.3, 0), wood, Enum.Material.Wood,
+		{ Transparency = 1, CanCollide = true, CanQuery = true })
+	model.PrimaryPart = anchor
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "BoardPrompt"
+	prompt.ObjectText = "Order board"
+	prompt.ActionText = "Read"
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.Parent = anchor
+
+	local sign = Instance.new("BillboardGui")
+	sign.Name = "BoardTag"
+	sign.Size = UDim2.fromOffset(230, 44)
+	sign.StudsOffset = Vector3.new(0, 3.4, 0)
+	sign.MaxDistance = 110
+	sign.Parent = anchor
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.Text = "Orders"
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.4
+	label.TextScaled = true
+	label.Parent = sign
+
+	model.Parent = parent
+	return model, prompt
+end
+
+------------------------------------------------------------------------
+-- Remotes
+------------------------------------------------------------------------
+
+local function remote(name, class)
+	local existing = Remotes:FindFirstChild(name)
+	if existing then
+		return existing
+	end
+	local made = Instance.new(class)
+	made.Name = name
+	made.Parent = Remotes
+	return made
+end
+
+local GetOrders = remote("GetOrders", "RemoteFunction")
+local TakeOrder = remote("TakeOrder", "RemoteFunction")
+local DeliverOrder = remote("DeliverOrder", "RemoteFunction")
+local OrdersUpdated = remote("OrdersUpdated", "RemoteEvent")
+local OpenOrders = remote("OpenOrders", "RemoteEvent")
+
+------------------------------------------------------------------------
+-- Reading the state out
+------------------------------------------------------------------------
+
+local function stateFor(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return nil
+	end
+	local now = os.time()
+	local active, lapsed = OrderConfig.Active(data, now)
+
+	-- Tell the player what quietly ran out while they were away, once, rather
+	-- than letting an order vanish with no explanation
+	if #lapsed > 0 and _G.Notify then
+		for _, order in ipairs(lapsed) do
+			_G.Notify(player, {
+				type = "info",
+				title = "An order ran out",
+				message = order.villagerName .. " gave up waiting. Nothing lost.",
+				priority = 1,
+			})
+		end
+	end
+
+	local held = {}
+	for _, order in ipairs(active) do
+		table.insert(held, {
+			villagerId = order.villagerId,
+			villagerName = order.villagerName,
+			lines = order.lines,
+			petals = order.petals,
+			dueAt = order.dueAt,
+			secondsLeft = math.max(0, order.dueAt - now),
+			missing = OrderConfig.Missing(data, order),
+			ready = OrderConfig.CanDeliver(data, order),
+		})
+	end
+
+	local offers = {}
+	for _, villager in ipairs(OrderConfig.Villagers) do
+		local offer = OrderConfig.OfferFor(data, villager.id, now, player.UserId)
+		table.insert(offers, {
+			villagerId = villager.id,
+			villagerName = villager.name,
+			trade = villager.trade,
+			blurb = villager.blurb,
+			accent = villager.accent,
+			friendship = OrderConfig.Read(data).friendship[villager.id] or 0,
+			taken = OrderConfig.Holding(data, villager.id, now) ~= nil,
+			offer = offer and {
+				lines = offer.lines,
+				petals = offer.petals,
+				hours = offer.duration / 3600,
+			} or nil,
+		})
+	end
+
+	return {
+		held = held,
+		offers = offers,
+		maxHeld = OrderConfig.MaxHeld,
+		delivered = OrderConfig.Read(data).delivered or 0,
+	}
+end
+
+local function push(player)
+	local state = stateFor(player)
+	if state then
+		OrdersUpdated:FireClient(player, state)
+	end
+end
+_G.PushOrders = push
+
+------------------------------------------------------------------------
+-- Taking and delivering
+------------------------------------------------------------------------
+
+GetOrders.OnServerInvoke = function(player)
+	return stateFor(player)
+end
+
+TakeOrder.OnServerInvoke = function(player, villagerId)
+	if type(villagerId) ~= "string" or not OrderConfig.VillagerById[villagerId] then
+		return { ok = false, reason = "No such villager." }
+	end
+	if _G.RateCheck and not _G.RateCheck(player, "TakeOrder") then
+		return { ok = false, reason = "One moment." }
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return { ok = false, reason = "Your garden is still loading." }
+	end
+
+	local order, why = OrderConfig.Take(data, villagerId, os.time(), player.UserId)
+	if not order then
+		return { ok = false, reason = why }
+	end
+	if _G.PlayerData.SaveData then
+		_G.PlayerData.SaveData(player)
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("OrderTaken", player, { villager = villagerId })
+	end
+	push(player)
+	return { ok = true, order = order }
+end
+
+DeliverOrder.OnServerInvoke = function(player, villagerId)
+	if type(villagerId) ~= "string" or not OrderConfig.VillagerById[villagerId] then
+		return { ok = false, reason = "No such villager." }
+	end
+	if _G.RateCheck and not _G.RateCheck(player, "DeliverOrder") then
+		return { ok = false, reason = "One moment." }
+	end
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	if not data then
+		return { ok = false, reason = "Your garden is still loading." }
+	end
+
+	-- Delivery is in person: the player has to be standing at the villager.
+	-- This is the line that keeps the automation out of trading, so it is
+	-- checked on the server against the server's own copy of the character,
+	-- which is the thing that caught two prompt bugs in December.
+	local stand = STANDS[villagerId]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (stand and root) then
+		return { ok = false, reason = "Go and see them." }
+	end
+	if (root.Position - stand.at).Magnitude > 18 then
+		return { ok = false, reason = "You have to hand them over in person." }
+	end
+
+	local result, why = OrderConfig.Deliver(data, villagerId, os.time())
+	if not result then
+		return { ok = false, reason = why }
+	end
+
+	_G.PlayerData.AddCurrency(player, "petals", result.petals)
+	local bonus = 0
+	if result.step then
+		bonus = result.step.petals
+		_G.PlayerData.AddCurrency(player, "petals", bonus)
+		if _G.Notify then
+			_G.Notify(player, {
+				type = "reward",
+				title = result.order.villagerName .. " counts you a friend",
+				message = ("%d orders filled. %d Petals."):format(result.friendship, bonus),
+				priority = 2,
+			})
+		end
+	end
+
+	if _G.QuestProgress then
+		_G.QuestProgress(player, "DeliverOrders", 1, { villager = villagerId })
+	end
+	if _G.AchievementCheck and _G.AchievementCheck.Increment then
+		_G.AchievementCheck.Increment(player, "ordersDelivered", 1)
+	end
+	if _G.LogAnalytics then
+		_G.LogAnalytics("OrderDelivered", player, {
+			villager = villagerId, petals = result.petals, friendship = result.friendship,
+		})
+	end
+	if _G.PlayerData.SaveData then
+		_G.PlayerData.SaveData(player)
+	end
+	push(player)
+	if _G.PushNextGoal then
+		_G.PushNextGoal(player)
+	end
+
+	return {
+		ok = true,
+		petals = result.petals,
+		bonus = bonus,
+		friendship = result.friendship,
+		villagerName = result.order.villagerName,
+	}
+end
+
+------------------------------------------------------------------------
+-- The world
+------------------------------------------------------------------------
+
+local function build()
+	local world = Workspace:WaitForChild("CatBloomWorld", 30)
+	if not world then
+		warn("[VillagerOrders] No CatBloomWorld, so nobody was placed")
+		return
+	end
+	local existing = world:FindFirstChild(FOLDER_NAME)
+	if existing then
+		existing:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER_NAME
+	folder.Parent = world
+
+	for _, villager in ipairs(OrderConfig.Villagers) do
+		local stand = STANDS[villager.id]
+		if stand then
+			local base = CFrame.new(stand.at) * CFrame.Angles(0, math.rad(stand.facing), 0)
+			local _, prompt = buildVillager(folder, villager, base)
+			prompt.Triggered:Connect(function(who)
+				OpenOrders:FireClient(who, villager.id)
+				push(who)
+			end)
+		end
+	end
+
+	local _, boardPrompt = buildBoard(folder, BOARD_AT)
+	boardPrompt.Triggered:Connect(function(who)
+		OpenOrders:FireClient(who, nil)
+		push(who)
+	end)
+end
+
+build()
+
+Players.PlayerAdded:Connect(function(player)
+	task.delay(4, function()
+		if player.Parent then
+			push(player)
+		end
+	end)
+end)
+
+print("[VillagerOrders] Ready with " .. #OrderConfig.Villagers .. " villagers")

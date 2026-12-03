@@ -38,6 +38,7 @@ local SKIP_PANEL = {
 	GiftCard = true, MerchantCard = true, WelcomeCard = true,
 	CatchRing = true, CatchBand = true, CatchCard = true, CatchShade = true,
 	WearCard = true, TitlesCard = true, GoalPill = true, GuestBookCard = true,
+	OrderCard = true,
 }
 
 local BOLD_FONTS = {

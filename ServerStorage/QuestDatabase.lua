@@ -17,6 +17,7 @@ QuestDatabase.Types = {
 	HYBRIDIZE = "Hybridize",
 	COLLECT_PETALS = "CollectPetals",
 	PLANT_SEEDS = "PlantSeeds",
+	DELIVER_ORDERS = "DeliverOrders",
 }
 
 -- Daily quest pool. Each entry is a template.
@@ -24,6 +25,30 @@ QuestDatabase.Types = {
 -- targetCount: how many times the action must be performed
 -- params: extra filter data (e.g. minimum rarity)
 QuestDatabase.DailyPool = {
+	-- Villager orders. The first one is deliberately a single delivery, so a
+	-- player who has never walked out of their gate is pointed at the street by
+	-- a quest rather than having to find it.
+	{
+		id = "order_1",
+		type = QuestDatabase.Types.DELIVER_ORDERS,
+		title = "A Good Neighbour",
+		description = "Fill an order for one of the villagers.",
+		targetCount = 1,
+		params = {},
+		reward = { petals = 200 },
+		weight = 20,
+	},
+	{
+		id = "order_3",
+		type = QuestDatabase.Types.DELIVER_ORDERS,
+		title = "Village Supplier",
+		description = "Fill 3 orders for the villagers.",
+		targetCount = 3,
+		params = {},
+		reward = { petals = 700 },
+		weight = 12,
+	},
+
 	-- Harvesting quests
 	{
 		id = "harvest_5",
