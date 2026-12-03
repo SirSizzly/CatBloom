@@ -107,7 +107,7 @@ local function build(model)
 	for _, white in ipairs(owl.whites) do
 		local lid = Instance.new("Part")
 		lid.Name = "Lid_Local"
-		lid.Size = Vector3.new(1.3, 0.2, 0.08)
+		lid.Size = Vector3.new(1.12, 0.13, 0.08)
 		lid.Color = Color3.fromRGB(78, 62, 54)
 		lid.Material = Enum.Material.SmoothPlastic
 		lid.Anchored = true
