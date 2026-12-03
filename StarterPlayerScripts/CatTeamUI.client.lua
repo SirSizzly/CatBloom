@@ -352,7 +352,6 @@ local function buildRow(cat, index)
 		.. (isCompanion and "  Walking with you" or "")
 	detail.Parent = row
 
-	-- which is one tap on a phone instead of three.
 	-- No naming button here any more. A cat is named in its bed, by walking up
 	-- to it while it sleeps, which CatNamingUI handles. Naming a pet off a
 	-- list was an admin screen; doing it at the bed is a moment.
