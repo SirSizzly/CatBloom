@@ -161,7 +161,7 @@ local LOOKS = {
 
 local carrier = Instance.new("Part")
 carrier.Name = "WeatherCarrier"
-carrier.Size = Vector3.new(90, 1, 90)
+carrier.Size = Vector3.new(56, 1, 56)
 carrier.Anchored = true
 carrier.CanCollide = false
 carrier.CanQuery = false
@@ -181,21 +181,21 @@ end
 
 local rain = emitter("Rain")
 rain.Color = ColorSequence.new(Color3.fromRGB(208, 226, 246))
-rain.Size = NumberSequence.new(0.26)
-rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.5) })
-rain.LightEmission = 0.35
-rain.Lifetime = NumberRange.new(1.1, 1.4)
-rain.Speed = NumberRange.new(42, 52)
+rain.Size = NumberSequence.new(0.9)
+rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.55) })
+rain.LightEmission = 0.4
+rain.Lifetime = NumberRange.new(0.9, 1.1)
+rain.Speed = NumberRange.new(55, 65)
 rain.EmissionDirection = Enum.NormalId.Bottom
 rain.Acceleration = Vector3.new(0, -30, 0)
 rain.Orientation = Enum.ParticleOrientation.VelocityParallel
-rain.Squash = NumberSequence.new(4)
+rain.Squash = NumberSequence.new(7)
 rain.SpreadAngle = Vector2.new(3, 3)
 rain.Drag = 0
 
 local snow = emitter("Snow")
 snow.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
-snow.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.3) })
+snow.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.4) })
 snow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) })
 snow.Lifetime = NumberRange.new(7, 10)
 snow.Speed = NumberRange.new(2.5, 4)
@@ -224,7 +224,7 @@ wind.SpreadAngle = Vector2.new(18, 18)
 wind.RotSpeed = NumberRange.new(-240, 240)
 wind.Rotation = NumberRange.new(0, 360)
 
-local BASE_RATE = { rain = 420, snow = 70, wind = 36 }
+local BASE_RATE = { rain = 600, snow = 130, wind = 36 }
 local EMITTERS = { rain = rain, snow = snow, wind = wind }
 
 ------------------------------------------------------------------------
