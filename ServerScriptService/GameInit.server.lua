@@ -130,7 +130,11 @@ createRemoteFunction("BuyCosmetic")
 createRemoteEvent("PurchaseCompleted")
 
 -- Inventory
-createRemoteFunction("GetInventory")
+-- GetInventory was created here and no script ever answered it, so any
+-- client that called it waited for ever. Nothing in the shipped client
+-- does, and the Collection Book and the bag both have their own remotes,
+-- so it is gone rather than given a handler nobody asked for.
+-- createRemoteFunction("GetInventory")
 createRemoteEvent("InventoryUpdated")
 
 -- Collection book

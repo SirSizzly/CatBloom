@@ -55,6 +55,21 @@ local GetGardenStateRemote = Remotes:WaitForChild("GetGardenState")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
+-- Only used by the Voidbloom clearance check. Loaded with a timeout and a
+-- stub, because this script plants every flower in the game and a bare
+-- WaitForChild on a module that did not sync would take the whole thing down.
+-- Without them the check passes, which is how the game behaved until today.
+local DecorLayout, DecorationDatabase
+do
+	local module = ReplicatedStorage:WaitForChild("DecorLayout", 10)
+	DecorLayout = module and require(module) or { Footprint = function() return 3.2, 3.2 end }
+	module = ServerStorage:WaitForChild("DecorationDatabase", 10)
+	DecorationDatabase = module and require(module) or { GetById = function() return nil end }
+	if not module then
+		warn("[FlowerGrowthEngine] no DecorationDatabase, Voidbloom clearance will be approximate")
+	end
+end
+
 local MAX_PLOTS_DEFAULT = WorldConfig.Lot.BasePlots
 local MAX_PLOTS_EXPANDED = WorldConfig.Lot.ExpandedPlots
 local WATER_SPEED_BONUS = 0.15      -- 15% faster when watered
@@ -193,6 +208,46 @@ local function getNeighborSlots(slotIndex, maxPlots)
 end
 
 -- True when no flower grows next to any of the given slots (the slots themselves are ignored)
+-- True when nothing the player has put down is within reach of a plot.
+--
+-- Voidbloom asks for a plot with nothing built near it, and the rule has been
+-- in FlowerDatabase since the start without anything checking it, because
+-- decorations used to sit on a grid that had no relation to the plots. Since
+-- December 2 both are real positions in lot studs, so it can be checked.
+--
+-- Measured from the edges, not the centres: a cat tower is 9.6 studs across,
+-- and a centre to centre test would let one overhang the plot it is supposed
+-- to be clear of.
+local DECORATION_CLEARANCE = 4
+
+local function isPlotClearOfDecorations(data, slotIndex)
+	local placed = data.decorations and data.decorations.placed
+	if not placed or #placed == 0 then
+		return true
+	end
+	local plot = WorldConfig.GetPlotLocalPosition(slotIndex)
+	if not plot then
+		return true
+	end
+	local plotHalf = (WorldConfig.Lot and WorldConfig.Lot.PlotSize or 4) / 2
+	for _, deco in ipairs(placed) do
+		local x, z = tonumber(deco.x), tonumber(deco.z)
+		if x and z then
+			local decoData = DecorationDatabase.GetById and DecorationDatabase.GetById(deco.decoId)
+			local w, d = DecorLayout.Footprint(decoData)
+			-- Rotated footprints are not worth the trouble here: take the
+			-- larger side, which errs toward telling the player it is too
+			-- close rather than letting a Voidbloom through next to a bench.
+			local reach = math.max(w, d) / 2 + plotHalf + DECORATION_CLEARANCE
+			local dx, dz = x - plot.X, z - plot.Z
+			if (dx * dx + dz * dz) < (reach * reach) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 local function areSlotsIsolated(data, slots, maxPlots)
 	for _, slotIndex in ipairs(slots) do
 		for _, neighbor in ipairs(getNeighborSlots(slotIndex, maxPlots)) do
@@ -262,6 +317,13 @@ local function checkRecipeConditions(player, data, recipe, slots, maxPlots)
 	end
 	if conditions.isolated and not areSlotsIsolated(data, slots, maxPlots) then
 		return false
+	end
+	if conditions.noDecoration then
+		for _, slot in ipairs(slots) do
+			if not isPlotClearOfDecorations(data, slot) then
+				return false
+			end
+		end
 	end
 	if conditions.decoratedGarden then
 		local placed = data.decorations and data.decorations.placed
@@ -461,11 +523,14 @@ PlantSeedRemote.OnServerEvent:Connect(function(player, slotIndex, seedId)
 	end
 
 	-- Special planting requirements (Mythic chains in the Flower Design Bible).
-	-- noDecoration is not enforced yet: decorations are not tied to individual plots.
 	local plantConditions = flowerData.plantConditions
 	if plantConditions then
 		if plantConditions.isolated and not areSlotsIsolated(data, { slotIndex }, maxPlots) then
 			tellPlayer(player, "Not here", "This seed needs space. Plant it away from other flowers.")
+			return
+		end
+		if plantConditions.noDecoration and not isPlotClearOfDecorations(data, slotIndex) then
+			tellPlayer(player, "Too crowded", "This seed wants bare ground. Move what is near this plot, or try one further out.")
 			return
 		end
 		if plantConditions.requiresEvent and not (_G.GetActiveEvent and _G.GetActiveEvent()) then
