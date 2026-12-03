@@ -163,11 +163,15 @@ local function buildVillager(parent, villager, base)
 	egg(model, "Belly", Vector3.new(w * 0.58, h * 0.56, w * 0.3),
 		base * CFrame.new(0, h * 0.6, w * 0.36), CREAM)
 
-	-- The trade's own clothing, which is most of what tells them apart
-	part(model, "Apron", Vector3.new(w * 0.78, h * 0.62, 0.22),
-		base * CFrame.new(0, h * 0.5, w * 0.43), look.apron, Enum.Material.SmoothPlastic)
-	part(model, "ApronTie", Vector3.new(w * 0.9, 0.22, w * 0.9),
-		base * CFrame.new(0, h * 0.74, 0), look.trim, Enum.Material.SmoothPlastic)
+	-- The trade's own clothing, which is most of what tells them apart.
+	--
+	-- Built as squashed balls rather than slabs. A flat block apron came out
+	-- as a white rectangle wider than the body it hung on, which on a round
+	-- animal read as a sandwich board rather than a pinafore.
+	egg(model, "Apron", Vector3.new(w * 0.62, h * 0.52, w * 0.52),
+		base * CFrame.new(0, h * 0.5, w * 0.2), look.apron)
+	egg(model, "ApronTie", Vector3.new(w * 0.94, h * 0.1, w * 0.84),
+		base * CFrame.new(0, h * 0.72, 0), look.trim)
 
 	for _, side in ipairs({ -1, 1 }) do
 		local armColor = look.stained or look.fur
@@ -208,15 +212,20 @@ local function buildVillager(parent, villager, base)
 	end
 
 	-- Headgear, which is the fastest read at a distance
+	-- Headgear sits ON the head, so it has to be smaller than the head. The
+	-- first scarf was 2.88 across against a 2.62 head and swallowed her.
 	if look.headscarf then
-		disc(model, "Scarf", w * 0.9, w * 0.4,
-			base * CFrame.new(0, headY + w * 0.3, 0), look.headscarf, Enum.Material.SmoothPlastic)
+		egg(model, "Scarf", Vector3.new(w * 0.76, w * 0.42, w * 0.74),
+			base * CFrame.new(0, headY + w * 0.26, -w * 0.03), look.headscarf)
+		-- the knot, at the back
+		egg(model, "ScarfKnot", Vector3.new(w * 0.2, w * 0.2, w * 0.24),
+			base * CFrame.new(0, headY + w * 0.18, -w * 0.4), look.headscarf)
 	end
 	if look.beeHat then
-		disc(model, "HatBrim", w * 1.5, 0.2,
-			base * CFrame.new(0, headY + w * 0.46, 0), CREAM, Enum.Material.SmoothPlastic)
-		disc(model, "HatCrown", w * 0.7, w * 0.36,
-			base * CFrame.new(0, headY + w * 0.62, 0), CREAM, Enum.Material.SmoothPlastic)
+		disc(model, "HatBrim", w * 1.25, 0.18,
+			base * CFrame.new(0, headY + w * 0.42, 0), CREAM, Enum.Material.SmoothPlastic)
+		disc(model, "HatCrown", w * 0.6, w * 0.3,
+			base * CFrame.new(0, headY + w * 0.56, 0), CREAM, Enum.Material.SmoothPlastic)
 		-- Netting pushed back off the face, so you can see who it is
 		part(model, "Netting", Vector3.new(w * 1.2, w * 0.7, 0.08),
 			base * CFrame.new(0, headY + w * 0.1, -w * 0.5), CREAM, Enum.Material.Fabric,
