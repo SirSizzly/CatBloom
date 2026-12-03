@@ -79,6 +79,10 @@ local function update()
 			dot.BackgroundColor3 = index <= left and WATER or EMPTY
 		end
 	end
+	-- The pill grows with the can. A fully upgraded can holds fifteen, and at
+	-- the fixed width the last drops drew outside the cream.
+	pill.Size = UDim2.new(0, 56 + max * 16, 0, 30)
+
 	-- An empty can blushes so the player notices
 	TweenService:Create(pill, TweenInfo.new(0.3), { BackgroundColor3 = left <= 0 and WARN or CREAM }):Play()
 	label.Text = left <= 0 and "Dry" or "Can"
