@@ -296,8 +296,12 @@ function ForageConfig.Reward(data, kindId, now, userId, index, random)
 		pool = ForageConfig.SeedPool(data, kind.rarities)
 	end
 
+	-- A lucky find is one good thing, not a handful of them. A seedhead gives
+	-- two seeds normally, and two Rare seeds at 620 to 2,250 Petals a flower
+	-- would make an 8 percent roll worth more than a day in the garden.
+	local howMany = lucky and 1 or kind.seeds
 	local seeds = {}
-	for seedIndex = 1, kind.seeds do
+	for seedIndex = 1, howMany do
 		if #pool > 0 then
 			table.insert(seeds, pool[(hash(salt + seedIndex * 7717) % #pool) + 1])
 		end
