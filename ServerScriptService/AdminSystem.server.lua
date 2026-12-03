@@ -294,41 +294,50 @@ commands.SkipTutorial = function(player)
 end
 
 -- Tutorial testing: run the onboarding again from the first step, then put
--- your own progress back. The saved state is kept in memory only, so a server
--- restart in the middle of a replay loses it and the tutorial stays replayed.
-local tutorialBefore = {}
+-- your own progress back. The saved copy goes into the save itself rather
+-- than into a variable, because a Studio restart in the middle of a replay
+-- would otherwise lose it, and the next Replay would then "back up" the
+-- replayed state over the real one.
+local REPLAY_KEY = "replayBackup"
 
 commands.ReplayTutorial = function(player)
 	local data = _G.PlayerData.GetData(player)
 	data.tutorial = data.tutorial or {}
-	if tutorialBefore[player.UserId] == nil then
+	if data.tutorial[REPLAY_KEY] == nil then
 		local copy = {}
 		for key, value in pairs(data.tutorial) do
-			copy[key] = value
+			if key ~= REPLAY_KEY then
+				copy[key] = value
+			end
 		end
-		tutorialBefore[player.UserId] = copy
+		data.tutorial[REPLAY_KEY] = copy
 	end
-	data.tutorial.currentStep = 1
-	data.tutorial.completed = false
-	data.tutorial.skipped = nil
-	data.tutorial.stepStartedAt = os.time()
+	local backup = data.tutorial[REPLAY_KEY]
+	data.tutorial = {
+		currentStep = 1,
+		completed = false,
+		stepStartedAt = os.time(),
+		[REPLAY_KEY] = backup,
+	}
 	if _G.ShowTutorialStep then
 		_G.ShowTutorialStep(player)
 	end
-	return "Tutorial restarted at step 1. Run EndReplay to put your progress back."
+	return "Tutorial restarted at step 1. Run End replay to put your progress back."
 end
 
 commands.EndReplay = function(player)
-	local saved = tutorialBefore[player.UserId]
-	if not saved then
+	local data = _G.PlayerData.GetData(player)
+	local backup = data.tutorial and data.tutorial[REPLAY_KEY]
+	if type(backup) ~= "table" then
 		return "Nothing saved. You were not in a replay."
 	end
-	local data = _G.PlayerData.GetData(player)
-	data.tutorial = saved
-	tutorialBefore[player.UserId] = nil
+	data.tutorial = backup
+	data.tutorial[REPLAY_KEY] = nil
 	local step = Remotes:FindFirstChild("TutorialStep")
 	if step and data.tutorial.completed then
 		step:FireClient(player, { action = "complete", skipped = true, totalSteps = 14 })
+	elseif _G.ShowTutorialStep then
+		_G.ShowTutorialStep(player)
 	end
 	return "Your tutorial progress is back where it was."
 end
