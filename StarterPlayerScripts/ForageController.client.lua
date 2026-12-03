@@ -87,13 +87,31 @@ local function build(spot)
 			cap.Shape = Enum.PartType.Ball
 		end
 	elseif spot.kindId == "berries" then
-		piece(model, Vector3.new(1.6, 0.9, 1.6), base * CFrame.new(0, 0.45, 0),
-			Color3.fromRGB(122, 164, 116))
+		-- A leafy mound of overlapping lumps. A single box read as a crate in
+		-- the grass, which is not what a berry bush looks like.
+		local leaf = {
+			Color3.fromRGB(122, 164, 116),
+			Color3.fromRGB(102, 146, 98),
+			Color3.fromRGB(142, 182, 130),
+		}
+		local lumps = {
+			{ 1.4, Vector3.new(0, 0.58, 0) },
+			{ 1.05, Vector3.new(0.56, 0.4, 0.3) },
+			{ 0.95, Vector3.new(-0.5, 0.36, -0.34) },
+			{ 0.85, Vector3.new(0.12, 0.44, -0.62) },
+			{ 0.8, Vector3.new(-0.38, 0.34, 0.52) },
+		}
+		for index, lump in ipairs(lumps) do
+			-- A Ball takes its radius from the smallest axis, so keep them even
+			local ball = piece(model, Vector3.new(lump[1], lump[1], lump[1]),
+				base * CFrame.new(lump[2]), leaf[(index - 1) % 3 + 1])
+			ball.Shape = Enum.PartType.Ball
+		end
 		for index = 1, 7 do
 			local angle = index / 7 * math.pi * 2
 			local berry = piece(model, Vector3.new(0.26, 0.26, 0.26),
-				base * CFrame.new(math.sin(angle) * 0.6, 0.75 + (index % 3) * 0.12,
-					math.cos(angle) * 0.6), color)
+				base * CFrame.new(math.sin(angle) * 0.68, 0.52 + (index % 3) * 0.18,
+					math.cos(angle) * 0.68), color)
 			berry.Shape = Enum.PartType.Ball
 		end
 	elseif spot.kindId == "rainpool" then
