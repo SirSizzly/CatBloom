@@ -83,7 +83,7 @@ local SUNNY = {
 	atmosphere = { Density = atmosphere.Density, Haze = atmosphere.Haze, Glare = atmosphere.Glare, Color = atmosphere.Color, Decay = atmosphere.Decay },
 	clouds = { Cover = clouds.Cover, Density = clouds.Density, Color = clouds.Color },
 	lighting = { Brightness = Lighting.Brightness },
-	grade = { Saturation = grade.Saturation, Contrast = grade.Contrast, TintColor = grade.TintColor },
+	grade = { Saturation = grade.Saturation, Contrast = grade.Contrast, Brightness = grade.Brightness, TintColor = grade.TintColor },
 	particles = {},
 	lightning = false,
 }
@@ -118,20 +118,20 @@ local LOOKS = {
 		atmosphere = { Density = 0.36, Haze = 1.8, Glare = 0, Color = Color3.fromRGB(196, 204, 214), Decay = Color3.fromRGB(190, 196, 206) },
 		clouds = { Cover = 0.92, Density = 0.72, Color = Color3.fromRGB(214, 216, 224) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.75, 0.8) },
-		grade = { Saturation = SUNNY.grade.Saturation - 0.14, TintColor = Color3.fromRGB(238, 242, 248) },
+		grade = { Saturation = SUNNY.grade.Saturation - 0.14, Brightness = SUNNY.grade.Brightness - 0.05, TintColor = Color3.fromRGB(238, 242, 248) },
 	}),
 	Rain = look({
 		atmosphere = { Density = 0.4, Haze = 2.2, Glare = 0, Color = Color3.fromRGB(186, 196, 210), Decay = Color3.fromRGB(176, 184, 198) },
 		clouds = { Cover = 0.96, Density = 0.8, Color = Color3.fromRGB(196, 200, 212) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.65, 0.7) },
-		grade = { Saturation = SUNNY.grade.Saturation - 0.18, TintColor = Color3.fromRGB(230, 238, 248) },
+		grade = { Saturation = SUNNY.grade.Saturation - 0.18, Brightness = SUNNY.grade.Brightness - 0.08, TintColor = Color3.fromRGB(230, 238, 248) },
 		particles = { rain = 1 },
 	}),
 	Storm = look({
 		atmosphere = { Density = 0.46, Haze = 2.8, Glare = 0, Color = Color3.fromRGB(150, 158, 176), Decay = Color3.fromRGB(130, 136, 156) },
 		clouds = { Cover = 1, Density = 0.95, Color = Color3.fromRGB(132, 136, 152) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.5, 0.6) },
-		grade = { Saturation = SUNNY.grade.Saturation - 0.24, Contrast = SUNNY.grade.Contrast + 0.06, TintColor = Color3.fromRGB(214, 224, 240) },
+		grade = { Saturation = SUNNY.grade.Saturation - 0.24, Contrast = SUNNY.grade.Contrast + 0.06, Brightness = SUNNY.grade.Brightness - 0.14, TintColor = Color3.fromRGB(214, 224, 240) },
 		particles = { rain = 2.2 },
 		lightning = true,
 	}),
@@ -144,14 +144,14 @@ local LOOKS = {
 		atmosphere = { Density = 0.42, Haze = 2.4, Glare = 0.05, Color = Color3.fromRGB(226, 232, 242), Decay = Color3.fromRGB(214, 222, 236) },
 		clouds = { Cover = 0.9, Density = 0.6, Color = Color3.fromRGB(240, 242, 250) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.85, 0.9) },
-		grade = { Saturation = SUNNY.grade.Saturation - 0.1, TintColor = Color3.fromRGB(236, 242, 255) },
+		grade = { Saturation = SUNNY.grade.Saturation - 0.1, Brightness = SUNNY.grade.Brightness - 0.02, TintColor = Color3.fromRGB(236, 242, 255) },
 		particles = { snow = 1 },
 	}),
 	Fog = look({
 		atmosphere = { Density = 0.62, Haze = 3.6, Glare = 0, Color = Color3.fromRGB(228, 232, 238), Decay = Color3.fromRGB(220, 224, 232) },
 		clouds = { Cover = 0.85, Density = 0.5, Color = Color3.fromRGB(236, 238, 244) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.8, 0.85) },
-		grade = { Saturation = SUNNY.grade.Saturation - 0.16, TintColor = Color3.fromRGB(244, 246, 250) },
+		grade = { Saturation = SUNNY.grade.Saturation - 0.16, Brightness = SUNNY.grade.Brightness - 0.03, TintColor = Color3.fromRGB(244, 246, 250) },
 	}),
 }
 
@@ -181,14 +181,15 @@ end
 
 local rain = emitter("Rain")
 rain.Color = ColorSequence.new(Color3.fromRGB(208, 226, 246))
-rain.Size = NumberSequence.new(0.14)
-rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.75) })
+rain.Size = NumberSequence.new(0.26)
+rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.5) })
+rain.LightEmission = 0.35
 rain.Lifetime = NumberRange.new(1.1, 1.4)
 rain.Speed = NumberRange.new(42, 52)
 rain.EmissionDirection = Enum.NormalId.Bottom
 rain.Acceleration = Vector3.new(0, -30, 0)
 rain.Orientation = Enum.ParticleOrientation.VelocityParallel
-rain.Squash = NumberSequence.new(3.2)
+rain.Squash = NumberSequence.new(4)
 rain.SpreadAngle = Vector2.new(3, 3)
 rain.Drag = 0
 
