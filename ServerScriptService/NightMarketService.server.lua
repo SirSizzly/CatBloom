@@ -163,9 +163,6 @@ if not World then
 end
 
 local FUR = Color3.fromRGB(112, 106, 118)
-local FUR_DARK = Color3.fromRGB(80, 74, 86)
-local NOSE = Color3.fromRGB(226, 164, 176)
-local DARK = Color3.fromRGB(42, 38, 46)
 local WOOD = Color3.fromRGB(132, 100, 72)
 local WOOD_DARK = Color3.fromRGB(96, 72, 52)
 local CLOTH = Color3.fromRGB(74, 82, 124)
@@ -236,57 +233,55 @@ local function buildStall(parent, base)
 	return stall
 end
 
--- A grey rat in a patched coat. Built facing +Z.
+-- Scrounge himself. He is a generated mesh in ReplicatedStorage.Assets, the
+-- same as the game's other props, rather than a pile of spheres: a hand built
+-- one came out reading as a cream teddy bear next to the rest of the world.
+--
+-- If the asset is missing the stall still goes up with an invisible collider
+-- and a name tag, so the crate is still shoppable and the failure is a missing
+-- rat rather than a missing feature.
+local RAT_ASSET = "NPC_night_rat"
+
 local function buildRat(parent, base)
 	local m = Instance.new("Model")
 	m.Name = "Scrounge"
 
-	local collider = part(m, "Collider", Vector3.new(2.2, 4.4, 2.2), base * CFrame.new(0, 2.2, 0),
+	-- Something to hang the prompt on that does not depend on the mesh
+	local collider = part(m, "Collider", Vector3.new(2.6, 5, 2.8), base * CFrame.new(0, 2.5, 0),
 		FUR, Enum.Material.SmoothPlastic, { Transparency = 1, CanCollide = true, CanQuery = true })
 	m.PrimaryPart = collider
 
-	egg(m, "Body", Vector3.new(2.4, 2.8, 2.2), base * CFrame.new(0, 1.7, 0), FUR)
-	egg(m, "Belly", Vector3.new(1.4, 1.6, 0.7), base * CFrame.new(0, 1.7, 0.95), Color3.fromRGB(216, 208, 214))
-	-- A coat with a patch on it, which is most of the character
-	part(m, "Coat", Vector3.new(2.5, 2.2, 0.28), base * CFrame.new(0, 1.6, -1.05), CLOTH)
-	part(m, "CoatFront", Vector3.new(0.65, 1.8, 0.2), base * CFrame.new(-0.95, 1.55, 0.95), CLOTH)
-	part(m, "CoatFront", Vector3.new(0.65, 1.8, 0.2), base * CFrame.new(0.95, 1.55, 0.95), CLOTH)
-	part(m, "Patch", Vector3.new(0.45, 0.45, 0.08), base * CFrame.new(-0.95, 1.15, 1.07), Color3.fromRGB(150, 128, 92))
-
-	-- Head, snout first. A rat is mostly snout.
-	egg(m, "Head", Vector3.new(1.7, 1.6, 1.7), base * CFrame.new(0, 3.5, 0.1), FUR)
-	egg(m, "Snout", Vector3.new(0.85, 0.62, 1.7), base * CFrame.new(0, 3.22, 1.15), FUR)
-	egg(m, "Nose", Vector3.new(0.26, 0.24, 0.24), base * CFrame.new(0, 3.16, 1.95), NOSE)
-	for _, side in ipairs({ -1, 1 }) do
-		egg(m, "Ear", Vector3.new(0.78, 0.78, 0.22), base * CFrame.new(side * 0.8, 4.2, -0.1), FUR_DARK)
-		egg(m, "EarInner", Vector3.new(0.48, 0.48, 0.16), base * CFrame.new(side * 0.8, 4.2, 0), NOSE)
-		egg(m, "Eye", Vector3.new(0.32, 0.32, 0.26), base * CFrame.new(side * 0.44, 3.68, 0.86), DARK)
-		egg(m, "Shine", Vector3.new(0.12, 0.12, 0.1), base * CFrame.new(side * 0.44 - 0.07, 3.76, 0.98), Color3.new(1, 1, 1))
-		for whisker = -1, 1 do
-			part(m, "Whisker", Vector3.new(0.05, 0.05, 0.9),
-				base * CFrame.new(side * 0.32, 3.22 + whisker * 0.12, 1.85)
-					* CFrame.Angles(0, math.rad(side * -55), 0), Color3.fromRGB(226, 220, 226))
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local source = assets and assets:FindFirstChild(RAT_ASSET)
+	if source then
+		local body = source:Clone()
+		body.Name = "Body"
+		body.Parent = m
+		for _, d in ipairs(body:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.Locked = true
+			end
 		end
-		egg(m, "Paw", Vector3.new(0.6, 1.1, 0.6),
-			base * CFrame.new(side * 1.15, 1.9, 0.5) * CFrame.Angles(math.rad(-30), 0, 0), FUR)
-		egg(m, "Foot", Vector3.new(0.8, 0.4, 1.1), base * CFrame.new(side * 0.55, 0.2, 0.45), FUR_DARK)
-	end
-
-	-- The tail, curled round behind him
-	for link = 1, 6 do
-		local along = link / 6
-		egg(m, "Tail", Vector3.new(0.32 - along * 0.14, 0.32 - along * 0.14, 0.8),
-			base * CFrame.new(1.1 + along * 1.5, 0.35 + math.sin(along * 3) * 0.35, -0.6 - along * 0.5)
-				* CFrame.Angles(0, math.rad(-55 + along * 40), 0), NOSE)
+		-- The mesh faces -Z and the pitch faces out across the street, so turn
+		-- him round. Sit him on the ground from his own bounding box rather
+		-- than a guessed height, so regenerating the asset cannot bury him.
+		local _, size = body:GetBoundingBox()
+		body:PivotTo(base * CFrame.new(0, size.Y * 0.5, 0) * CFrame.Angles(0, math.pi, 0))
+	else
+		warn("[NightMarket] ReplicatedStorage.Assets." .. RAT_ASSET .. " is missing, so he is invisible")
 	end
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
 	tag.Size = UDim2.new(0, 190, 0, 26)
-	tag.StudsOffset = Vector3.new(0, 3.2, 0)
+	tag.StudsOffset = Vector3.new(0, 3.4, 0)
 	tag.AlwaysOnTop = false
 	tag.MaxDistance = 70
-	tag.Parent = m:FindFirstChild("Head")
+	tag.Parent = collider
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, 0, 1, 0)
 	label.BackgroundTransparency = 1
