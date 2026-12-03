@@ -158,16 +158,16 @@ hint.TextTruncate = Enum.TextTruncate.None
 
 local turnBtn = button(toolbar, "Turn", COLORS.lavender)
 turnBtn.Name = "TurnButton"
-turnBtn.Size = UDim2.new(0, 104, 0, 36)
+turnBtn.Size = UDim2.new(0, 104, 0, 44)
 turnBtn.Position = UDim2.new(0, 14, 1, -46)
 local placeBtn = button(toolbar, "Place", COLORS.green, COLORS.greenDark)
 placeBtn.Name = "PlaceButton"
-placeBtn.Size = UDim2.new(0, 124, 0, 36)
+placeBtn.Size = UDim2.new(0, 124, 0, 44)
 placeBtn.Position = UDim2.new(0.5, 0, 1, -46)
 placeBtn.AnchorPoint = Vector2.new(0.5, 0)
 local cancelBtn = button(toolbar, "Cancel", COLORS.card)
 cancelBtn.Name = "CancelButton"
-cancelBtn.Size = UDim2.new(0, 104, 0, 36)
+cancelBtn.Size = UDim2.new(0, 104, 0, 44)
 cancelBtn.Position = UDim2.new(1, -14, 1, -46)
 cancelBtn.AnchorPoint = Vector2.new(1, 0)
 

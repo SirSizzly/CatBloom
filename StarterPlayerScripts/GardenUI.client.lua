@@ -425,7 +425,8 @@ invCloseCorner.Parent = invClose
 -- Tab bar for inventory categories
 local tabBar = Instance.new("Frame")
 tabBar.Name = "TabBar"
-tabBar.Size = UDim2.new(1, -20, 0, 32)
+-- 44 tall for a thumb, the same as the shop's row
+tabBar.Size = UDim2.new(1, -20, 0, 44)
 tabBar.Position = UDim2.new(0, 10, 0, 42)
 tabBar.BackgroundTransparency = 1
 tabBar.ZIndex = 11
@@ -443,7 +444,7 @@ local activeTab = "Seeds"
 for tabOrder, tabName in ipairs(invTabs) do
 	local tab = Instance.new("TextButton")
 	tab.Name = tabName .. "Tab"
-	tab.Size = UDim2.new(0, 66, 0, 28)
+	tab.Size = UDim2.new(0, 66, 0, 40)
 	tab.LayoutOrder = tabOrder
 	tab.BackgroundColor3 = tabName == activeTab and COLORS.accent or COLORS.panel
 	tab.Text = tabName
@@ -461,8 +462,8 @@ end
 -- Item grid (scrolling)
 local itemGrid = Instance.new("ScrollingFrame")
 itemGrid.Name = "ItemGrid"
-itemGrid.Size = UDim2.new(1, -20, 1, -90)
-itemGrid.Position = UDim2.new(0, 10, 0, 80)
+itemGrid.Size = UDim2.new(1, -20, 1, -102)
+itemGrid.Position = UDim2.new(0, 10, 0, 92)
 itemGrid.BackgroundTransparency = 1
 itemGrid.ScrollBarThickness = 3
 itemGrid.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -699,7 +700,7 @@ overallProgressText.Parent = overallProgressBg
 -- Collection page tabs
 local collTabBar = Instance.new("ScrollingFrame")
 collTabBar.Name = "PageTabs"
-collTabBar.Size = UDim2.new(1, -20, 0, 30)
+collTabBar.Size = UDim2.new(1, -20, 0, 44)
 collTabBar.Position = UDim2.new(0, 10, 0, 64)
 collTabBar.BackgroundTransparency = 1
 collTabBar.ScrollBarThickness = 0
@@ -730,7 +731,7 @@ for i, page in ipairs(COLLECTION_PAGES) do
 	local pageTab = Instance.new("TextButton")
 	pageTab.Name = page.id
 	pageTab.LayoutOrder = i
-	pageTab.Size = UDim2.new(0, 96, 0, 26)
+	pageTab.Size = UDim2.new(0, 96, 0, 40)
 	pageTab.BackgroundColor3 = i == 1 and COLORS.accent or COLORS.panel
 	pageTab.Text = page.name
 	pageTab.TextColor3 = i == 1 and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
@@ -748,8 +749,8 @@ end
 -- Collection items grid
 local collGrid = Instance.new("ScrollingFrame")
 collGrid.Name = "CollectionGrid"
-collGrid.Size = UDim2.new(1, -20, 1, -110)
-collGrid.Position = UDim2.new(0, 10, 0, 100)
+collGrid.Size = UDim2.new(1, -20, 1, -124)
+collGrid.Position = UDim2.new(0, 10, 0, 114)
 collGrid.BackgroundTransparency = 1
 collGrid.ScrollBarThickness = 3
 collGrid.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -1104,7 +1105,7 @@ local function fitMoreMenu()
 	end
 	-- The menu's bottom sits 78 above the bottom edge. Leave 16 above it.
 	local room = math.max(120, space - 78 - 16)
-	moreMenu.Size = UDim2.new(0, 190, 0, math.min(#moreItems * 40 + 12, room))
+	moreMenu.Size = UDim2.new(0, 190, 0, math.min(#moreItems * 46 + 12, room))
 end
 fitMoreMenu()
 screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitMoreMenu)
@@ -1128,7 +1129,7 @@ for order, item in ipairs(moreItems) do
 	local row = Instance.new("TextButton")
 	row.Name = "Row" .. order
 	row.LayoutOrder = order
-	row.Size = UDim2.new(1, 0, 0, 38)
+	row.Size = UDim2.new(1, 0, 0, 44)
 	row.BackgroundColor3 = COLORS.background
 	row.BackgroundTransparency = 0.3
 	row.Text = item.text

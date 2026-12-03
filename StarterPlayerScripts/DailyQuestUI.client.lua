@@ -232,8 +232,9 @@ local function createQuestCard(questInfo, isWeekly, layoutOrder)
 	if questInfo.completed and not questInfo.claimed then
 		local claimBtn = Instance.new("TextButton")
 		claimBtn.Name = "ClaimBtn"
-		claimBtn.Size = UDim2.new(0, 60, 0, 28)
-		claimBtn.Position = UDim2.new(1, -60, 0, 0)
+		claimBtn.Size = UDim2.new(0, 72, 0, 40)
+		-- 72 wide now, so the left edge moves out to keep it inside the card
+		claimBtn.Position = UDim2.new(1, -78, 0, 0)
 		claimBtn.BackgroundColor3 = COLORS.claimButton
 		claimBtn.Text = "Claim"
 		claimBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -261,8 +262,8 @@ local function createQuestCard(questInfo, isWeekly, layoutOrder)
 	elseif questInfo.claimed then
 		local doneLabel = Instance.new("TextLabel")
 		doneLabel.Name = "DoneLabel"
-		doneLabel.Size = UDim2.new(0, 60, 0, 28)
-		doneLabel.Position = UDim2.new(1, -60, 0, 0)
+		doneLabel.Size = UDim2.new(0, 72, 0, 40)
+		doneLabel.Position = UDim2.new(1, -78, 0, 0)
 		doneLabel.BackgroundTransparency = 1
 		doneLabel.Text = "Done"
 		doneLabel.TextColor3 = COLORS.accentDark

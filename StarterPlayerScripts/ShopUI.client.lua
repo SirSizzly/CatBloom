@@ -84,7 +84,10 @@ end)
 -- Tab bar
 local tabBar = Instance.new("Frame")
 tabBar.Name = "TabBar"
-tabBar.Size = UDim2.new(1, -24, 0, 32)
+-- 44 tall so a thumb can hit a tab. 62 by 40 against the 44 pixel target
+-- is a compromise: eight tabs at 44 wide each would not fit a phone row,
+-- and a tab is wider than it is tall so the miss is vertical.
+tabBar.Size = UDim2.new(1, -24, 0, 44)
 tabBar.Position = UDim2.new(0, 12, 0, 46)
 tabBar.BackgroundTransparency = 1
 tabBar.ZIndex = 11
@@ -102,7 +105,7 @@ local activeShopTab = "Seeds"
 for tabOrder, tabName in ipairs(shopTabs) do
 	local tab = Instance.new("TextButton")
 	tab.Name = tabName .. "Tab"
-	tab.Size = UDim2.new(0, 62, 0, 28)
+	tab.Size = UDim2.new(0, 62, 0, 40)
 	tab.BackgroundColor3 = tabName == activeShopTab and COLORS.accent or COLORS.panel
 	tab.Text = tabName
 	tab.TextColor3 = tabName == activeShopTab and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
@@ -120,8 +123,8 @@ end
 -- Content scroll frame
 local contentFrame = Instance.new("ScrollingFrame")
 contentFrame.Name = "Content"
-contentFrame.Size = UDim2.new(1, -24, 1, -96)
-contentFrame.Position = UDim2.new(0, 12, 0, 84)
+contentFrame.Size = UDim2.new(1, -24, 1, -108)
+contentFrame.Position = UDim2.new(0, 12, 0, 96)
 contentFrame.BackgroundTransparency = 1
 contentFrame.ScrollBarThickness = 3
 contentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
