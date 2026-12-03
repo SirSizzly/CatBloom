@@ -325,19 +325,26 @@ local function getZonePlayer(zone)
 	sound.Volume = 0
 	sound.SoundGroup = musicGroup
 	sound.Parent = SoundService
-	entry = { sound = sound, index = math.random(1, #list), list = list }
+	entry = { sound = sound, index = math.random(1, #list), list = list, startedAt = 0 }
 	sound.SoundId = list[entry.index]
-	sound.Looped = #list == 1
-	-- When a track ends the playlist moves on
-	sound.Ended:Connect(function()
-		entry.index = entry.index % #list + 1
-		sound.SoundId = list[entry.index]
-		if entry.active then
-			sound:Play()
-		end
-	end)
+	-- Every zone's player loops its current track too, so a single-track
+	-- zone never goes quiet and a multi-track one is caught by the watchdog
+	-- below rather than relying on Ended, which does not fire if the sound
+	-- was paused at the end or if the asset failed to load.
+	sound.Looped = true
 	players[zone] = entry
 	return entry
+end
+
+-- Moves a zone's player on to its next track and starts it
+local function nextTrack(entry)
+	if #entry.list > 1 then
+		entry.index = entry.index % #entry.list + 1
+	end
+	entry.sound.SoundId = entry.list[entry.index]
+	entry.sound.TimePosition = 0
+	entry.startedAt = os.clock()
+	entry.sound:Play()
 end
 
 local function fade(sound, volume, onDone)
@@ -370,9 +377,46 @@ local function switchTo(zone)
 		if new.sound.IsPaused and new.sound.TimePosition > 0 then
 			new.sound:Resume()
 		else
+			new.sound.TimePosition = 0
 			new.sound:Play()
 		end
+		new.startedAt = os.clock()
 		fade(new.sound, MUSIC_VOLUME)
+	end
+end
+
+-- The watchdog. Music used to stop now and then: a track that reached its
+-- end while the player was fading, or an asset that never loaded, left the
+-- zone silent until the next area change. Now the active zone is checked
+-- every half second: a track that has stopped is moved on, a track that
+-- has not loaded within LOAD_PATIENCE is skipped, and a multi-track zone
+-- changes track once the current one has played through once.
+local LOAD_PATIENCE = 12
+local function watchdog()
+	local entry = playing and players[playing]
+	if not entry or not entry.active then
+		return
+	end
+	local sound = entry.sound
+	local age = os.clock() - (entry.startedAt or 0)
+	if not sound.IsLoaded then
+		if age > LOAD_PATIENCE then
+			warn("[Sound] music track did not load, skipping: " .. tostring(sound.SoundId))
+			nextTrack(entry)
+		end
+		return
+	end
+	if not sound.IsPlaying and not sound.IsPaused then
+		-- Stopped by itself
+		nextTrack(entry)
+		if sound.Volume < MUSIC_VOLUME - 0.01 then
+			fade(sound, MUSIC_VOLUME)
+		end
+		return
+	end
+	-- A looped track in a multi-track zone: move on at the loop point
+	if #entry.list > 1 and sound.TimeLength > 0 and age > sound.TimeLength - 0.25 then
+		nextTrack(entry)
 	end
 end
 
@@ -388,6 +432,7 @@ task.spawn(function()
 		if candidate ~= playing and (playing == nil or os.clock() - since >= SETTLE_TIME) then
 			switchTo(candidate)
 		end
+		pcall(watchdog)
 		task.wait(0.5)
 	end
 end)
