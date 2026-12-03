@@ -10,6 +10,8 @@ QuestDatabase.Types = {
 	WATER_PLANTS = "WaterPlants",
 	DONATE_TO_MUSEUM = "DonateToMuseum",
 	VISIT_MUSEUM = "VisitMuseum",
+	VISIT_HOME = "VisitHome",
+	BUY_FROM_CART = "BuyFromCart",
 	TRADE_WITH_PLAYER = "TradeWithPlayer",
 	GROW_RARITY = "GrowRarity",
 	BEFRIEND_CAT = "BefriendCat",
@@ -180,6 +182,30 @@ QuestDatabase.DailyPool = {
 		reward = { petals = 200 },
 		weight = 15,
 	},
+	-- GuestBook has been firing VisitHome since it was built and no quest has
+	-- ever had that type, so the call did nothing.
+	{
+		id = "visit_home",
+		type = QuestDatabase.Types.VISIT_HOME,
+		title = "Knock Knock",
+		description = "Sign somebody's guest book.",
+		targetCount = 1,
+		params = {},
+		reward = { petals = 200 },
+		weight = 12,
+	},
+	-- The street is the part of the world nobody walks down, and the cart is
+	-- the reason to. Until now nothing rewarded going out to it.
+	{
+		id = "buy_from_cart",
+		type = QuestDatabase.Types.BUY_FROM_CART,
+		title = "Something Off the Cart",
+		description = "Buy something from a travelling trader.",
+		targetCount = 1,
+		params = {},
+		reward = { petals = 250 },
+		weight = 12,
+	},
 
 	-- Social quests
 	{
@@ -271,10 +297,14 @@ QuestDatabase.DailyPool = {
 
 	-- Selling quests
 	{
+		-- Was "Sell 5 flowers at the shop". No shop has ever bought a flower,
+		-- and nothing fired SELL_FLOWERS, so this was 18 of 408 weight in the
+		-- daily pool landing on a quest nobody could finish. It counts flowers
+		-- handed to a villager now, which is the one real sale in the game.
 		id = "sell_flowers_5",
 		type = QuestDatabase.Types.SELL_FLOWERS,
 		title = "Market Run",
-		description = "Sell 5 flowers at the shop.",
+		description = "Hand 5 flowers to the villagers.",
 		targetCount = 5,
 		params = {},
 		reward = { petals = 100 },

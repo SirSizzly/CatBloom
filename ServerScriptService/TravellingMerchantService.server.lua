@@ -130,6 +130,15 @@ BuyFromMerchant.OnServerInvoke = function(player, slot)
 	-- quest type and AchievementDatabase has no buying stat, so there is
 	-- nothing truthful to report yet. Worth adding a "visit the cart" daily
 	-- once James has seen the feature, which is in the queue.
+	-- Going out to a trader is the whole point of the street, and nothing
+	-- counted it until December 3
+	if _G.QuestProgress then
+		pcall(_G.QuestProgress, player, "BuyFromCart", 1, {})
+	end
+	if _G.AchievementCheck and _G.AchievementCheck.Increment then
+		pcall(_G.AchievementCheck.Increment, player, "traderPurchases", 1)
+	end
+
 	if _G.LogAnalytics then
 		pcall(_G.LogAnalytics, "MerchantPurchase", player, {
 			slot = offer.slot,

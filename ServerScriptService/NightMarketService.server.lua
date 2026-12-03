@@ -128,6 +128,15 @@ BuyFromNightMarket.OnServerInvoke = function(player, slot)
 		}
 	end
 
+	-- Going out to a trader is the whole point of the street, and nothing
+	-- counted it until December 3
+	if _G.QuestProgress then
+		pcall(_G.QuestProgress, player, "BuyFromCart", 1, {})
+	end
+	if _G.AchievementCheck and _G.AchievementCheck.Increment then
+		pcall(_G.AchievementCheck.Increment, player, "traderPurchases", 1)
+	end
+
 	if _G.LogAnalytics then
 		pcall(_G.LogAnalytics, "NightMarketPurchase", player, {
 			slot = offer.slot,

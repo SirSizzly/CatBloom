@@ -724,6 +724,11 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "HarvestFlowers", 1, { rarity = flowerData.rarity })
 		_G.QuestProgress(player, "CollectPetals", sellPrice, {})
+		-- A harvest is the proof that a flower reached full bloom, and nothing
+		-- else in the game was firing GrowRarity. Three quests in the pool read
+		-- it (Green Thumb, Epic Bloom and the Legendary weekly) and until now a
+		-- player who rolled one could never finish it.
+		_G.QuestProgress(player, "GrowRarity", 1, { rarity = flowerData.rarity })
 	end
 	if _G.AchievementCheck then
 		_G.AchievementCheck.Increment(player, "flowersHarvested", 1)

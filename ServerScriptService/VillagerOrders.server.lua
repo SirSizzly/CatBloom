@@ -515,11 +515,27 @@ DeliverOrder.OnServerInvoke = function(player, villagerId)
 		end
 	end
 
+	-- How many flowers actually changed hands, for the quests and the
+	-- achievement that count flowers rather than orders
+	local handed = 0
+	for _, line in ipairs(result.order.lines or {}) do
+		handed = handed + (line.count or 0)
+	end
+
 	if _G.QuestProgress then
 		_G.QuestProgress(player, "DeliverOrders", 1, { villager = villagerId })
+		-- SellFlowers had nothing firing it at all, so Market Run was a daily
+		-- quest nobody could finish. Handing flowers over for Petals is the
+		-- only sale in the game, so this is what it counts.
+		if handed > 0 then
+			_G.QuestProgress(player, "SellFlowers", handed, {})
+		end
 	end
 	if _G.AchievementCheck and _G.AchievementCheck.Increment then
 		_G.AchievementCheck.Increment(player, "ordersDelivered", 1)
+		if handed > 0 then
+			_G.AchievementCheck.Increment(player, "flowersSold", handed)
+		end
 	end
 	if _G.LogAnalytics then
 		_G.LogAnalytics("OrderDelivered", player, {
