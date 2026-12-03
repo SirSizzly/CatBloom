@@ -60,6 +60,7 @@ ForageConfig.Kinds = {
 		petals = { 20, 45 },
 		seeds = 1,
 		rarities = { "Common" },
+		weight = 10,
 		color = Color3.fromRGB(206, 108, 140),
 	},
 	{
@@ -70,6 +71,7 @@ ForageConfig.Kinds = {
 		petals = { 30, 60 },
 		seeds = 1,
 		rarities = { "Common", "Uncommon" },
+		weight = 10,
 		color = Color3.fromRGB(226, 148, 120),
 	},
 	{
@@ -80,6 +82,7 @@ ForageConfig.Kinds = {
 		petals = { 15, 35 },
 		seeds = 2,
 		rarities = { "Common", "Uncommon" },
+		weight = 10,
 		color = Color3.fromRGB(226, 206, 140),
 	},
 	{
@@ -90,8 +93,12 @@ ForageConfig.Kinds = {
 		petals = { 60, 120 },
 		seeds = 1,
 		rarities = { "Uncommon" },
-		-- Only after dark, which is the whole point of it
+		-- Only after dark, which is the whole point of it. Weighted low so a
+		-- night is an ordinary night with a little moonmoss in it, not a
+		-- moonmoss night: at equal weight four of five spots came up moonmoss
+		-- and the gating stopped being a treat and became the weather.
 		time = "Night",
+		weight = 3,
 		color = Color3.fromRGB(168, 196, 248),
 	},
 	{
@@ -103,6 +110,7 @@ ForageConfig.Kinds = {
 		seeds = 1,
 		rarities = { "Uncommon" },
 		weather = "Rain",
+		weight = 3,
 		color = Color3.fromRGB(150, 200, 230),
 	},
 }
@@ -160,11 +168,14 @@ function ForageConfig.SpotsFor(data, anchors, now, userId, weather, timeOfDay)
 	local day = ForageConfig.DayNumber(now)
 	local salt = day * 7919 + (userId or 0) % 100003
 
-	-- Which kinds are out at all right now
+	-- Which kinds are out at all right now, each listed as many times as its
+	-- weight, so drawing one at random respects the weighting
 	local live = {}
 	for _, kind in ipairs(ForageConfig.Kinds) do
 		if ForageConfig.Allowed(kind, weather, timeOfDay) then
-			table.insert(live, kind)
+			for _ = 1, (kind.weight or 10) do
+				table.insert(live, kind)
+			end
 		end
 	end
 	if #live == 0 or #anchors == 0 then
