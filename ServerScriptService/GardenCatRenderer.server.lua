@@ -254,7 +254,14 @@ local function freeComfort(lot)
 		released = true
 		comfortTaken[pick.model] = math.max((comfortTaken[pick.model] or 1) - 1, 0)
 	end
-	return spot, { settle = pick.plan.settle, pose = pick.plan.pose, release = release }
+	return spot, {
+		settle = pick.plan.settle,
+		pose = pick.plan.pose,
+		release = release,
+		-- Which piece this is. Naming a cat happens in its bed and nowhere
+		-- else, so the settle below has to be able to tell a bed from a bowl.
+		decoId = pick.model:GetAttribute("DecoId"),
+	}
 end
 
 -- Poses and the lying drop live in ServerStorage.CatPoses, shared with the
@@ -309,7 +316,29 @@ local function wander(model, root, nextSpot, alive)
 				local settled = perch * CFrame.new(0, -drop, 0)
 					* CFrame.Angles(math.rad(pose.pitch or 0), 0, math.rad(pose.roll or 0))
 				TweenService:Create(root, TweenInfo.new(0.5), { CFrame = settled }):Play()
+
+				-- A cat asleep in its own bed is the one moment you can name
+				-- it. The prompt lives only as long as the nap, so the bed is
+				-- somewhere you go on purpose rather than a button on a menu.
+				-- Its own key, so it never swallows the Pet prompt beside it.
+				local namePrompt
+				if plan.decoId == "cat_bed" and root:GetAttribute("Adopted") then
+					namePrompt = Instance.new("ProximityPrompt")
+					namePrompt.Name = "CatNamePrompt"
+					namePrompt.ActionText = "Name"
+					namePrompt.ObjectText = "Sleeping"
+					namePrompt.HoldDuration = 0
+					namePrompt.MaxActivationDistance = 7
+					namePrompt.KeyboardKeyCode = Enum.KeyCode.N
+					namePrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+					namePrompt.RequiresLineOfSight = false
+					namePrompt.Parent = root
+				end
+
 				task.wait(plan.settle)
+				if namePrompt then
+					namePrompt:Destroy()
+				end
 				if model.Parent then
 					TweenService:Create(root, TweenInfo.new(0.45), { CFrame = ground }):Play()
 					task.wait(0.5)
@@ -404,6 +433,10 @@ local function addCat(player, cat)
 	-- GardenInteraction handles any prompt named CatPrompt and reads the CatId attribute
 	root:SetAttribute("CatId", cat.instanceId)
 	root:SetAttribute("OwnerUserId", player.UserId)
+	root:SetAttribute("Species", cat.species)
+	-- Only a cat that lives here can be named, so a stray wandering through
+	-- gets no naming prompt even if it naps in a bed.
+	root:SetAttribute("Adopted", cat.adopted and true or false)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CatPrompt"
 	prompt.ActionText = cat.adopted and "Pet" or "Befriend"

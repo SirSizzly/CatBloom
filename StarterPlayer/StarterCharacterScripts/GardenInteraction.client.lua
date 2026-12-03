@@ -199,6 +199,14 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, triggeringPlayer
 			createParticleEffect(parentPart.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 200, 200), 8)
 		end
 
+	elseif promptName == "CatNamePrompt" then
+		-- Naming happens at the bed and only at the bed. CatNamingUI owns the
+		-- card; this just tells it which cat is asleep in front of the player.
+		local species = parentPart:GetAttribute("Species")
+		if species and _G.OpenCatNaming then
+			_G.OpenCatNaming(species, parentPart:GetAttribute("CatId"))
+		end
+
 	elseif promptName == "StreetCatPrompt" then
 		-- The cat passing through, met out on the street instead of at home. The
 		-- pet itself is answered on the server off the prompt's own Triggered,

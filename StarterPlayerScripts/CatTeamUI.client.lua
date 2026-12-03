@@ -144,7 +144,7 @@ local function describeTotals(bonuses)
 end
 
 local render   -- Defined below
-local displayName, openRename   -- Defined below, used by the rows
+local displayName   -- Defined below, used by the rows
 
 -- Sends a new team to the server. Keeps the panel usable while it waits.
 local function setTeam(wanted)
@@ -285,79 +285,7 @@ end
 
 -- Swaps the name label for a box, in place. Enter or tapping away commits it,
 -- and an empty box clears the name back to the species.
-function openRename(row, cat)
-	if row:FindFirstChild("RenameBox") then
-		return
-	end
-	local label = row:FindFirstChild("CatName")
-	local detail = row:FindFirstChild("CatDetail")
-	if not label then
-		return
-	end
-	label.Visible = false
-
-	local box = Instance.new("TextBox")
-	box.Name = "RenameBox"
-	box.Position = label.Position
-	box.Size = label.Size
-	box.BackgroundColor3 = CREAM
-	box.BorderSizePixel = 0
-	box.Font = Enum.Font.GothamBold
-	box.TextSize = 15
-	box.TextColor3 = TEXT
-	box.TextXAlignment = Enum.TextXAlignment.Left
-	box.PlaceholderText = "Name this cat"
-	box.Text = cat.customName or ""
-	box.ClearTextOnFocus = false
-	box.TextEditable = true
-	box.Parent = row
-	corner(box, 8)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 8)
-	pad.PaddingRight = UDim.new(0, 8)
-	pad.Parent = box
-
-	if detail then
-		detail.Text = "Letters only. Roblox checks every name."
-	end
-
-	local done = false
-	local function finish(submitted)
-		if done then
-			return
-		end
-		done = true
-		local wanted = submitted and box.Text or nil
-		box:Destroy()
-		label.Visible = true
-		if not submitted then
-			render()
-			return
-		end
-		if detail then
-			detail.Text = "Checking that name..."
-		end
-		task.spawn(function()
-			local ok, result = pcall(function()
-				return NameCatRemote:InvokeServer(cat.species, wanted)
-			end)
-			if ok and type(result) == "table" and result.ok then
-				if _G.CatBloomSound then
-					_G.CatBloomSound.Play("plant")
-				end
-			elseif ok and type(result) == "table" and result.reason and detail then
-				detail.Text = result.reason
-				task.wait(3)
-			end
-			render()
-		end)
-	end
-
-	box.FocusLost:Connect(function(enterPressed)
-		finish(enterPressed)
-	end)
-	box:CaptureFocus()
-end
+-- openRename lived here. Naming moved to the bed, see CatNamingUI.
 
 local function toggleCompanion(species)
 	if busy then
@@ -424,25 +352,10 @@ local function buildRow(cat, index)
 		.. (isCompanion and "  Walking with you" or "")
 	detail.Parent = row
 
-	-- Rename. The box replaces the name in place rather than opening a panel,
 	-- which is one tap on a phone instead of three.
-	local rename = Instance.new("TextButton")
-	rename.Name = "Rename"
-	rename.AnchorPoint = Vector2.new(1, 0.5)
-	rename.Position = UDim2.new(1, -148, 0.5, 0)
-	rename.Size = UDim2.new(0, 56, 0, 40)
-	rename.BackgroundColor3 = ROW_ON
-	rename.Font = Enum.Font.GothamBold
-	rename.TextSize = 14
-	rename.TextColor3 = TEXT
-	-- The pencil glyph is missing from Gotham, so this button drew blank and
-	-- nobody could find cat naming. A word is readable on any device.
-	rename.Text = "Name"
-	rename.Parent = row
-	corner(rename, 14)
-	rename.Activated:Connect(function()
-		openRename(row, cat)
-	end)
+	-- No naming button here any more. A cat is named in its bed, by walking up
+	-- to it while it sleeps, which CatNamingUI handles. Naming a pet off a
+	-- list was an admin screen; doing it at the bed is a moment.
 
 	local walk = Instance.new("TextButton")
 	walk.Name = "Walk"
