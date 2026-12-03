@@ -211,13 +211,41 @@ local function run(player, kind)
 	-- A generated mesh comes in as Model > body > parts, so this has to be
 	-- recursive. Looking only at direct children found nothing, the prop was
 	-- thrown away, and the whole thing failed silently.
-	local primary = prop.PrimaryPart or prop:FindFirstChildWhichIsA("BasePart", true)
+	--
+	-- The biggest part is the one to hold it by, not the first one found: the
+	-- first is whatever order the generator happened to write, which on a
+	-- watering can was the handle.
+	local primary, biggest = nil, -1
+	local pieces = {}
+	for _, d in ipairs(prop:GetDescendants()) do
+		if d:IsA("BasePart") then
+			table.insert(pieces, d)
+			local volume = d.Size.X * d.Size.Y * d.Size.Z
+			if volume > biggest then
+				primary, biggest = d, volume
+			end
+		end
+	end
 	if not primary then
 		warn("[ActionAnimations] " .. action.prop .. " has no part to weld to")
 		prop:Destroy()
 		return
 	end
 	prop.PrimaryPart = primary
+
+	-- Hold the prop together. Only the primary gets joined to the hand, so
+	-- without this the rest of the can stays where it was built and the player
+	-- walks off carrying one piece of it. That is exactly what happened: the
+	-- can hung in the air across the garden while the hand moved.
+	for _, piece in ipairs(pieces) do
+		if piece ~= primary then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = primary
+			weld.Part1 = piece
+			weld.Parent = primary
+		end
+		piece.Anchored = false
+	end
 
 	-- A Motor6D rather than a weld, so the prop can be animated against the
 	-- hand instead of being stuck to it
