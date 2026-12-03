@@ -123,4 +123,22 @@ _G.CheckSetCompletion = function(player)
 	end
 end
 
+-- Checked on joining as well as on a discovery, because a player who finished
+-- a set before this existed would otherwise have to discover something new to
+-- be told, and somebody with every species discovered never will. Same
+-- backfill as PlayerTitles, including the loop over players already in, since
+-- in a Studio playtest the player joins before most server scripts have run.
+local function watch(player)
+	task.delay(6, function()
+		if player.Parent then
+			pcall(_G.CheckSetCompletion, player)
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(watch)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(watch, player)
+end
+
 print("[CollectionBookService] Ready")
