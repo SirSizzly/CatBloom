@@ -71,7 +71,10 @@ local function build(model)
 			if HEAD_PARTS[part.Name] then
 				owl.headParts[part] = head.CFrame:ToObjectSpace(part.CFrame)
 				if EYE_PARTS[part.Name] then
-					table.insert(owl.eyes, part)
+					-- Remember what it looked like open. Some of these are
+					-- already part transparent, so a blink cannot just put
+					-- them back to zero afterwards.
+					table.insert(owl.eyes, { part = part, open = part.Transparency })
 				end
 			elseif part.Name == "Wing" then
 				local inBody = body.CFrame:ToObjectSpace(part.CFrame)
@@ -95,7 +98,7 @@ local function build(model)
 	-- A closed eye is a short dark bar where the eye was. Hiding the eye and
 	-- showing this reads as a blink and costs two parts.
 	for _, eye in ipairs(owl.eyes) do
-		if eye.Name == "EyeWhite" then
+		if eye.part.Name == "EyeWhite" then
 			local lid = Instance.new("Part")
 			lid.Name = "Lid_Local"
 			lid.Size = Vector3.new(1.15, 0.16, 0.08)
@@ -108,7 +111,7 @@ local function build(model)
 			lid.Transparency = 1
 			lid.Parent = model
 			-- Sits just in front of where the eye is, in head space
-			local eyeInHead = head.CFrame:ToObjectSpace(eye.CFrame)
+			local eyeInHead = head.CFrame:ToObjectSpace(eye.part.CFrame)
 			owl.lids[lid] = CFrame.new(eyeInHead.X, eyeInHead.Y, -1.62)
 		end
 	end
@@ -132,9 +135,12 @@ end
 -- Running them
 ------------------------------------------------------------------------
 
+-- Transparency rather than LocalTransparencyModifier, which the engine keeps
+-- resetting. Setting it on the client is a local change the server never
+-- argues with, since nothing on the server touches these parts.
 local function setEyesClosed(owl, closed)
 	for _, eye in ipairs(owl.eyes) do
-		eye.LocalTransparencyModifier = closed and 1 or 0
+		eye.part.Transparency = closed and 1 or eye.open
 	end
 	for lid in pairs(owl.lids) do
 		lid.Transparency = closed and 0 or 1
