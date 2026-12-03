@@ -5,7 +5,8 @@
 --   Living Room   (level 1)  mantel and sideboard, 8 trophy spots
 --   Trophy Room   (level 2)  east of the living room, 12 spots on sideboards
 --   Sunroom       (level 3)  west of the living room, 8 plinths under glass
---   Hall of Fame  (level 4)  north of the living room, 12 plinths
+--   Hall of Fame  (level 4)  north of the living room, 12 plinths and
+--                             four gallery shelves, 32 spots in all
 --
 -- Every display spot is a part named TrophySlot_<n>. HomeController on each
 -- player's device stands trophies on them. Doorways to rooms the owner has
@@ -293,6 +294,27 @@ local function plinth(cframe, slotId, scale)
 	slot(slotId, cframe * CFrame.new(0, tall + 0.7, 0), scale)
 end
 
+-- A shelf on brackets against a wall, with one trophy spot per bay. Built
+-- facing out of the wall, the same way the sideboards are.
+local function shelf(cframe, count, firstSlot, height)
+	height = height or 6.2
+	local length = count * SPACING + 0.8
+	local back = cframe * CFrame.new(0, height, 0.5)
+	part(furniture, "ShelfPlank", Vector3.new(length, 0.3, 1.6), back, C.woodDark, Enum.Material.Wood)
+	part(furniture, "ShelfLip", Vector3.new(length, 0.5, 0.2), back * CFrame.new(0, 0.1, 0.8), C.wood, Enum.Material.Wood)
+	for index = 1, count do
+		local x = (index - (count + 1) / 2) * SPACING
+		-- A bracket under every other bay, so the shelf reads as held up
+		if index % 2 == 1 then
+			part(furniture, "ShelfBracket", Vector3.new(0.25, 1.2, 1.2),
+				back * CFrame.new(x - SPACING / 2, -0.7, -0.1), C.brass, Enum.Material.Metal)
+		end
+		slot(firstSlot + index - 1, back * CFrame.new(x, 0.3, 0))
+	end
+	part(furniture, "ShelfBracket", Vector3.new(0.25, 1.2, 1.2),
+		back * CFrame.new(length / 2 - 0.4, -0.7, -0.1), C.brass, Enum.Material.Metal)
+end
+
 local function window(cframe, wide, tall, sill)
 	part(furniture, "WindowFrame", Vector3.new(wide + 0.8, tall + 0.8, 0.3), cframe * CFrame.new(0, sill + tall / 2, 0.2), C.paper, Enum.Material.SmoothPlastic)
 	local pane = part(furniture, "WindowPane", Vector3.new(wide, tall, 0.35), cframe * CFrame.new(0, sill + tall / 2, 0.22), C.glass, Enum.Material.Glass,
@@ -550,6 +572,18 @@ for index, z in ipairs({ -18, -23, -28, -33, -38 }) do
 end
 plinth(facing(-6.5, -40.4, "south"), 39, 1.4)
 plinth(facing(6.5, -40.4, "south"), 40, 1.4)
+
+-- Slots 41 to 60: four gallery shelves along the side walls, above the
+-- plinths. Added December 3 because 40 spots had to hold 76 achievements.
+-- They all belong to the Hall of Fame on purpose: appending them to the top
+-- room is the one place new spots can go without renumbering slots 1 to 40
+-- and shuffling every trophy anybody has already placed. It also makes the
+-- 200,000 Petal room the real payoff its name promises.
+for index, z in ipairs({ -20.5, -34.5 }) do
+	shelf(facing(-17.3, z, "east"), 5, 41 + (index - 1) * 5)
+	shelf(facing(17.3, z, "west"), 5, 51 + (index - 1) * 5)
+end
+
 banner(facing(0, -42.5, "south"), "Hall of Fame", 9)
 for _, x in ipairs({ -11.5, 11.5 }) do
 	for _, z in ipairs({ -15.5, -40.5 }) do

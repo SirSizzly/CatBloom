@@ -20,8 +20,8 @@ HomeConfig.Levels = {
 		blurb = "A room lined with sideboards. Twelve more display spots, and a second storey on your cottage." },
 	{ name = "Sunroom", room = "Sunroom", cost = 60000, slots = 28,
 		blurb = "A bright glass room with eight plinths, and a turret on your cottage." },
-	{ name = "Hall of Fame", room = "Hall of Fame", cost = 200000, slots = 40,
-		blurb = "A grand hall for your proudest twelve, and a glass conservatory behind your cottage." },
+	{ name = "Hall of Fame", room = "Hall of Fame", cost = 200000, slots = 60,
+		blurb = "A grand hall with twelve plinths and four gallery shelves, thirty two spots in all, and a glass conservatory behind your cottage." },
 }
 
 -- Where each room stands, in home-local studs (x east, z south), matching
