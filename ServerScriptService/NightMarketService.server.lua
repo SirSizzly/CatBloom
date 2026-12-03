@@ -162,13 +162,14 @@ if not World then
 	return
 end
 
-local FUR = Color3.fromRGB(128, 122, 130)
-local FUR_DARK = Color3.fromRGB(96, 90, 100)
+local FUR = Color3.fromRGB(112, 106, 118)
+local FUR_DARK = Color3.fromRGB(80, 74, 86)
 local NOSE = Color3.fromRGB(226, 164, 176)
 local DARK = Color3.fromRGB(42, 38, 46)
 local WOOD = Color3.fromRGB(132, 100, 72)
 local WOOD_DARK = Color3.fromRGB(96, 72, 52)
-local CLOTH = Color3.fromRGB(96, 104, 150)
+local CLOTH = Color3.fromRGB(74, 82, 124)
+local CLOTH_DARK = Color3.fromRGB(56, 62, 96)
 local LANTERN = Color3.fromRGB(246, 226, 150)
 
 local pitch
@@ -215,14 +216,14 @@ local function buildStall(parent, base)
 		part(stall, "Slat", Vector3.new(0.16, 2.2, 0.1), base * CFrame.new(slat, 1.1, 1.32), WOOD_DARK, Enum.Material.Wood)
 	end
 	-- A cloth thrown over the low crate, so the goods sit on something
-	part(stall, "Cloth", Vector3.new(4.8, 0.14, 3), base * CFrame.new(0, 2.25, 0), CLOTH)
-	part(stall, "ClothFall", Vector3.new(4.8, 0.7, 0.12), base * CFrame.new(0, 1.95, 1.5), CLOTH)
+	part(stall, "Cloth", Vector3.new(4.5, 0.12, 2.7), base * CFrame.new(0, 2.23, 0), CLOTH)
+	part(stall, "ClothFall", Vector3.new(4.5, 0.6, 0.1), base * CFrame.new(0, 1.95, 1.36), CLOTH_DARK)
 
 	-- The lantern. It is the only light out here at night and it is what makes
 	-- him findable from down the street.
-	part(stall, "Pole", Vector3.new(0.18, 4.6, 0.18), base * CFrame.new(1.9, 2.3, -0.6), WOOD_DARK, Enum.Material.Wood)
-	part(stall, "Arm", Vector3.new(1, 0.16, 0.16), base * CFrame.new(2.35, 4.5, -0.6), WOOD_DARK, Enum.Material.Wood)
-	local glass = egg(stall, "Lantern", Vector3.new(0.9, 1.1, 0.9), base * CFrame.new(2.8, 4, -0.6), LANTERN)
+	part(stall, "Pole", Vector3.new(0.18, 4.6, 0.18), base * CFrame.new(-2.1, 2.3, -0.6), WOOD_DARK, Enum.Material.Wood)
+	part(stall, "Arm", Vector3.new(1, 0.16, 0.16), base * CFrame.new(-2.55, 4.5, -0.6), WOOD_DARK, Enum.Material.Wood)
+	local glass = egg(stall, "Lantern", Vector3.new(0.9, 1.1, 0.9), base * CFrame.new(-3, 4, -0.6), LANTERN)
 	glass.Material = Enum.Material.Neon
 	local light = Instance.new("PointLight")
 	light.Brightness = 2.2
@@ -248,22 +249,22 @@ local function buildRat(parent, base)
 	egg(m, "Belly", Vector3.new(1.4, 1.6, 0.7), base * CFrame.new(0, 1.7, 0.95), Color3.fromRGB(216, 208, 214))
 	-- A coat with a patch on it, which is most of the character
 	part(m, "Coat", Vector3.new(2.5, 2.2, 0.28), base * CFrame.new(0, 1.6, -1.05), CLOTH)
-	part(m, "CoatFront", Vector3.new(0.8, 1.9, 0.24), base * CFrame.new(-1, 1.6, 0.95), CLOTH)
-	part(m, "CoatFront", Vector3.new(0.8, 1.9, 0.24), base * CFrame.new(1, 1.6, 0.95), CLOTH)
-	part(m, "Patch", Vector3.new(0.6, 0.6, 0.1), base * CFrame.new(-1, 1.2, 1.1), Color3.fromRGB(150, 128, 92))
+	part(m, "CoatFront", Vector3.new(0.65, 1.8, 0.2), base * CFrame.new(-0.95, 1.55, 0.95), CLOTH)
+	part(m, "CoatFront", Vector3.new(0.65, 1.8, 0.2), base * CFrame.new(0.95, 1.55, 0.95), CLOTH)
+	part(m, "Patch", Vector3.new(0.45, 0.45, 0.08), base * CFrame.new(-0.95, 1.15, 1.07), Color3.fromRGB(150, 128, 92))
 
 	-- Head, snout first. A rat is mostly snout.
 	egg(m, "Head", Vector3.new(1.7, 1.6, 1.7), base * CFrame.new(0, 3.5, 0.1), FUR)
-	egg(m, "Snout", Vector3.new(0.9, 0.7, 1.1), base * CFrame.new(0, 3.25, 1), FUR)
-	egg(m, "Nose", Vector3.new(0.3, 0.26, 0.26), base * CFrame.new(0, 3.2, 1.6), NOSE)
+	egg(m, "Snout", Vector3.new(0.85, 0.62, 1.7), base * CFrame.new(0, 3.22, 1.15), FUR)
+	egg(m, "Nose", Vector3.new(0.26, 0.24, 0.24), base * CFrame.new(0, 3.16, 1.95), NOSE)
 	for _, side in ipairs({ -1, 1 }) do
-		egg(m, "Ear", Vector3.new(0.95, 0.95, 0.25), base * CFrame.new(side * 0.85, 4.25, -0.05), FUR_DARK)
-		egg(m, "EarInner", Vector3.new(0.6, 0.6, 0.18), base * CFrame.new(side * 0.85, 4.25, 0.05), NOSE)
-		egg(m, "Eye", Vector3.new(0.32, 0.32, 0.26), base * CFrame.new(side * 0.42, 3.72, 0.9), DARK)
-		egg(m, "Shine", Vector3.new(0.12, 0.12, 0.1), base * CFrame.new(side * 0.42 - 0.07, 3.8, 1.02), Color3.new(1, 1, 1))
+		egg(m, "Ear", Vector3.new(0.78, 0.78, 0.22), base * CFrame.new(side * 0.8, 4.2, -0.1), FUR_DARK)
+		egg(m, "EarInner", Vector3.new(0.48, 0.48, 0.16), base * CFrame.new(side * 0.8, 4.2, 0), NOSE)
+		egg(m, "Eye", Vector3.new(0.32, 0.32, 0.26), base * CFrame.new(side * 0.44, 3.68, 0.86), DARK)
+		egg(m, "Shine", Vector3.new(0.12, 0.12, 0.1), base * CFrame.new(side * 0.44 - 0.07, 3.76, 0.98), Color3.new(1, 1, 1))
 		for whisker = -1, 1 do
 			part(m, "Whisker", Vector3.new(0.05, 0.05, 0.9),
-				base * CFrame.new(side * 0.35, 3.25 + whisker * 0.12, 1.5)
+				base * CFrame.new(side * 0.32, 3.22 + whisker * 0.12, 1.85)
 					* CFrame.Angles(0, math.rad(side * -55), 0), Color3.fromRGB(226, 220, 226))
 		end
 		egg(m, "Paw", Vector3.new(0.6, 1.1, 0.6),
@@ -274,8 +275,9 @@ local function buildRat(parent, base)
 	-- The tail, curled round behind him
 	for link = 1, 6 do
 		local along = link / 6
-		egg(m, "Tail", Vector3.new(0.34 - along * 0.16, 0.34 - along * 0.16, 0.7),
-			base * CFrame.new(math.sin(along * 2.2) * 1.5, 0.5 + along * 0.5, -1.3 - along * 0.9), NOSE)
+		egg(m, "Tail", Vector3.new(0.32 - along * 0.14, 0.32 - along * 0.14, 0.8),
+			base * CFrame.new(1.1 + along * 1.5, 0.35 + math.sin(along * 3) * 0.35, -0.6 - along * 0.5)
+				* CFrame.Angles(0, math.rad(-55 + along * 40), 0), NOSE)
 	end
 
 	local tag = Instance.new("BillboardGui")
@@ -328,8 +330,10 @@ local function arrive()
 	local folder = pitchFolder()
 	local base = CFrame.new(NightMarketConfig.Pitch) * CFrame.Angles(0, math.rad(NightMarketConfig.Facing), 0)
 
-	buildStall(folder, base * CFrame.new(0, 0, -2))
-	local rat = buildRat(folder, base * CFrame.new(0, 0, 1.4))
+	-- Side by side, not front to back. The pavement here is three studs deep
+	-- and anything set behind him lands in the planting bed.
+	buildStall(folder, base * CFrame.new(-3.8, 0, 0))
+	local rat = buildRat(folder, base)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "NightMarketPrompt"

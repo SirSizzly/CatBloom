@@ -63,7 +63,7 @@ NightMarketConfig.SeedRarities = { "Rare", "Epic" }
 -- the spawn end of the street, under a tree and beside a lamp post, with ten
 -- studs of clear ground. Everybody walks past it on the way out of the plaza,
 -- so he is met rather than hunted for.
-NightMarketConfig.Pitch = Vector3.new(-134, 0.25, -11)
+NightMarketConfig.Pitch = Vector3.new(-134, 0.25, -9.6)
 NightMarketConfig.Facing = 0              -- Degrees of yaw. 0 looks north, across the street.
 
 ------------------------------------------------------------------------
