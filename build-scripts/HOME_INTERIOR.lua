@@ -302,17 +302,21 @@ local function shelf(cframe, count, firstSlot, height)
 	local back = cframe * CFrame.new(0, height, 0.5)
 	part(furniture, "ShelfPlank", Vector3.new(length, 0.3, 1.6), back, C.woodDark, Enum.Material.Wood)
 	part(furniture, "ShelfLip", Vector3.new(length, 0.5, 0.2), back * CFrame.new(0, 0.1, 0.8), C.wood, Enum.Material.Wood)
+	-- Brackets sit back against the wall and are the same wood as the plank.
+	-- Brass ones hanging in the middle of the shelf read as pegs dangling off
+	-- the front rather than as something holding it up.
+	local function bracket(x)
+		part(furniture, "ShelfBracket", Vector3.new(0.3, 1, 0.9),
+			back * CFrame.new(x, -0.62, -0.45), C.woodDark, Enum.Material.Wood)
+	end
 	for index = 1, count do
 		local x = (index - (count + 1) / 2) * SPACING
-		-- A bracket under every other bay, so the shelf reads as held up
 		if index % 2 == 1 then
-			part(furniture, "ShelfBracket", Vector3.new(0.25, 1.2, 1.2),
-				back * CFrame.new(x - SPACING / 2, -0.7, -0.1), C.brass, Enum.Material.Metal)
+			bracket(x - SPACING / 2)
 		end
 		slot(firstSlot + index - 1, back * CFrame.new(x, 0.3, 0))
 	end
-	part(furniture, "ShelfBracket", Vector3.new(0.25, 1.2, 1.2),
-		back * CFrame.new(length / 2 - 0.4, -0.7, -0.1), C.brass, Enum.Material.Metal)
+	bracket(length / 2 - 0.4)
 end
 
 local function window(cframe, wide, tall, sill)
