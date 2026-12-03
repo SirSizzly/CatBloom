@@ -98,6 +98,25 @@ WorldConfig.Portals = {
 -- Helpers
 ------------------------------------------------------------------------
 
+-- True when a world position sits inside any garden lot's fenced area. The
+-- lots mirror across the street, so one test on the absolute Z covers both
+-- sides. Used by the sprint controller, which drops you back to a walk on a
+-- garden.
+function WorldConfig.InsideAnyLot(position)
+	local lot = WorldConfig.Lot
+	local depth = math.abs(position.Z)
+	if depth < lot.FrontSetback or depth > lot.FrontSetback + lot.Depth then
+		return false
+	end
+	local half = lot.Width / 2
+	for _, centerX in ipairs(lot.CentersX) do
+		if math.abs(position.X - centerX) <= half then
+			return true
+		end
+	end
+	return false
+end
+
 -- CFrame of a lot's front center at ground level. In lot space, +Z points
 -- away from the street and +X runs along it.
 function WorldConfig.GetLotCFrame(lotIndex)
