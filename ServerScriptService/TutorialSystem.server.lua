@@ -13,23 +13,55 @@ local GetTutorialStateRemote = Remotes:WaitForChild("GetTutorialState")
 
 local TUTORIAL_STEPS = {
 	{ id = 1, dialogueText = "Welcome to CatBloom! I am the Curator, and one of the gardens on this street is yours. Together we will fill it with beautiful flowers, friendly cats, and so much more. Let me show you the basics.", completionEvent = "dialogue_next", highlightTarget = "none", reward = nil },
-	{ id = 2, dialogueText = "First, let us walk to your garden. Follow the main street to the lot with your name on the sign and step through the gate.", completionEvent = "reached_garden", highlightTarget = "garden_plot", reward = nil },
-	{ id = 3, dialogueText = "See the mushroom house by your gate? A fairy lives there. Knock on it and choose a friend. Your fairy will follow you wherever you go.", completionEvent = "chose_fairy", highlightTarget = "fairy_house", reward = nil },
-	{ id = 4, dialogueText = "Here is a Petalune seed to get you started. Tap on an empty plot to plant it. Every great garden begins with a single seed.", completionEvent = "planted_seed", highlightTarget = "empty_plot", reward = { seeds = { { id = "PetaluneSeed", quantity = 1 } } } },
-	{ id = 5, dialogueText = "Wonderful! Now give it a little water. Tap on the sprout to water it. Watering helps your flowers grow a bit faster. Your can holds six pours, and you refill it at the well in your garden.", completionEvent = "watered_plant", highlightTarget = "planted_flower", reward = nil },
-	{ id = 6, dialogueText = "Flowers grow over time, even when you are away. Let me show you how that works. Watch closely as your Petalune blooms.", completionEvent = "time_skip_complete", highlightTarget = "planted_flower", reward = nil },
-	{ id = 7, dialogueText = "Look at that, your first flower is ready to harvest! Tap on it to pick it.", completionEvent = "harvested_flower", highlightTarget = "bloomed_flower", reward = nil },
+	{ id = 2, dialogueText = "First, let us walk to your garden. Follow the main street to the lot with your name on the sign and step through the gate.", waitingText = "Walk to your garden", completionEvent = "reached_garden", highlightTarget = "garden_plot", reward = nil },
+	{ id = 3, dialogueText = "See the mushroom house by your gate? A fairy lives there. Knock on it and choose a friend. Your fairy will follow you wherever you go.", waitingText = "Knock on the mushroom house", completionEvent = "chose_fairy", highlightTarget = "fairy_house", reward = nil },
+	{ id = 4, dialogueText = "Here is a Petalune seed to get you started. Tap on an empty plot to plant it. Every great garden begins with a single seed.", waitingText = "Plant the Petalune seed", completionEvent = "planted_seed", highlightTarget = "empty_plot", reward = { seeds = { { id = "PetaluneSeed", quantity = 1 } } } },
+	{ id = 5, dialogueText = "Wonderful! Now give it a little water. Tap on the sprout to water it. Watering helps your flowers grow a bit faster. Your can holds six pours, and you refill it at the well in your garden.", waitingText = "Water the sprout", completionEvent = "watered_plant", highlightTarget = "planted_flower", reward = nil },
+	{ id = 6, dialogueText = "Flowers grow over time, even when you are away. Let me show you how that works. Watch closely as your Petalune blooms.", waitingText = "Watch it grow", completionEvent = "time_skip_complete", highlightTarget = "planted_flower", reward = nil },
+	{ id = 7, dialogueText = "Look at that, your first flower is ready to harvest! Tap on it to pick it.", waitingText = "Harvest the flower", completionEvent = "harvested_flower", highlightTarget = "bloomed_flower", reward = nil },
 	{ id = 8, dialogueText = "Nice work! Harvesting earned you Petals, and the flower went into your inventory. Now let us visit the Seed Shop in the middle of the main street.", completionEvent = "dialogue_next", highlightTarget = "shop", reward = nil },
-	{ id = 9, dialogueText = "With your Petals, you can buy new seeds. Walk up to the shop counter and take a look at what is available.", completionEvent = "bought_seed", highlightTarget = "seed_shop", reward = nil },
-	{ id = 10, dialogueText = "Now for my favorite part: your museum! Step into your cottage and take the museum door, or walk to the grand museum at the end of the street. The Petalune you picked is already on display there, and you kept yours. Every species you discover appears by itself. Go and take a look.", completionEvent = "visited_museum", highlightTarget = "museum_entrance", reward = nil },
-	{ id = 11, dialogueText = "You have already earned your first trophy! Every achievement becomes one. Go into your cottage, walk up to the mantel over the fireplace and place it there. Your home grows as you do.", completionEvent = "placed_trophy", highlightTarget = "none", reward = nil },
-	{ id = 12, dialogueText = "Every flower, cat, and butterfly you discover gets recorded in your Collection Book. Open it up and take a look.", completionEvent = "opened_collection_book", highlightTarget = "collection_book_button", reward = nil },
-	{ id = 13, dialogueText = "One more thing. Every day you will receive new quests with rewards. Check your daily quests to see what is waiting.", completionEvent = "opened_daily_quests", highlightTarget = "quest_button", reward = nil },
+	{ id = 9, dialogueText = "With your Petals, you can buy new seeds. Walk up to the shop counter and take a look at what is available.", waitingText = "Buy a seed at the shop", completionEvent = "bought_seed", highlightTarget = "seed_shop", reward = nil },
+	{ id = 10, dialogueText = "Now for my favorite part: your museum! Step into your cottage and take the museum door, or walk to the grand museum at the end of the street. The Petalune you picked is already on display there, and you kept yours. Every species you discover appears by itself. Go and take a look.", waitingText = "Visit your museum", completionEvent = "visited_museum", highlightTarget = "museum_entrance", reward = nil },
+	{ id = 11, dialogueText = "You have already earned your first trophy! Every achievement becomes one. Go into your cottage, walk up to the mantel over the fireplace and place it there. Your home grows as you do.", waitingText = "Place the trophy on your mantel", completionEvent = "placed_trophy", highlightTarget = "none", reward = nil },
+	{ id = 12, dialogueText = "Every flower, cat, and butterfly you discover gets recorded in your Collection Book. Open it up and take a look.", waitingText = "Open your Collection Book", completionEvent = "opened_collection_book", highlightTarget = "collection_book_button", reward = nil },
+	{ id = 13, dialogueText = "One more thing. Every day you will receive new quests with rewards. Check your daily quests to see what is waiting.", waitingText = "Open your daily quests", completionEvent = "opened_daily_quests", highlightTarget = "quest_button", reward = nil },
 	{ id = 14, dialogueText = "You are all set! Your garden, your home, your museum, your adventure. Rare flowers will attract cute cats, and certain blooms bring butterflies too. Enjoy your time in CatBloom.", completionEvent = "dialogue_next", highlightTarget = "none", reward = { petals = 500, seeds = { { id = "SunbrightSeed", quantity = 1 }, { id = "DewdropSeed", quantity = 1 }, { id = "CloverbloomSeed", quantity = 1 }, { id = "PuffroseSeed", quantity = 1 }, { id = "PetaluneSeed", quantity = 1 } }, guaranteedCat = "MeadowTabby" } },
 }
 
 local TOTAL_STEPS = #TUTORIAL_STEPS
 local SKIP_AFTER_STEP = 0   -- The tutorial can be skipped at any time
+
+-- A step that asks for an action no longer hands you a Next button to walk
+-- past it with. The way out of the tutorial is Skip, which is always there.
+-- The one exception is a step that has sat unfinished for this long: if
+-- something in the game is broken, nobody should be trapped behind it, so
+-- Next comes back as an escape hatch.
+local ACTION_UNLOCK_SECONDS = 180
+
+local function needsAction(step)
+	return step ~= nil and step.completionEvent ~= "dialogue_next"
+end
+
+-- How long is left before the escape hatch appears, 0 meaning it is already
+-- there and nil meaning this step never needed one.
+local function unlockIn(step, tut)
+	if not needsAction(step) then return nil end
+	local startedAt = tut.stepStartedAt or 0
+	if startedAt <= 0 then return ACTION_UNLOCK_SECONDS end
+	return math.max(0, ACTION_UNLOCK_SECONDS - (os.time() - startedAt))
+end
+
+local function stepPayload(step, tut, action)
+	return {
+		action = action, stepIndex = tut.currentStep, totalSteps = TOTAL_STEPS,
+		dialogueText = step.dialogueText, highlightTarget = step.highlightTarget,
+		completionEvent = step.completionEvent,
+		needsAction = needsAction(step),
+		waitingText = step.waitingText,
+		unlockIn = unlockIn(step, tut),
+		canSkip = tut.currentStep > SKIP_AFTER_STEP,
+	}
+end
 
 local function grantRewards(player, rewards)
 	if not rewards or not _G.PlayerData then return end
@@ -63,12 +95,8 @@ local function advanceStep(player, data)
 	end
 
 	local nextStep = TUTORIAL_STEPS[tut.currentStep]
-	TutorialStepRemote:FireClient(player, {
-		action = "show_step", stepIndex = tut.currentStep, totalSteps = TOTAL_STEPS,
-		dialogueText = nextStep.dialogueText, highlightTarget = nextStep.highlightTarget,
-		completionEvent = nextStep.completionEvent,
-		canSkip = tut.currentStep > SKIP_AFTER_STEP,
-	})
+	tut.stepStartedAt = os.time()
+	TutorialStepRemote:FireClient(player, stepPayload(nextStep, tut, "show_step"))
 
 	-- The "watch it bloom" step: after a short pause, finish growing everything
 	-- in the new player's garden so they can harvest right away.
@@ -96,9 +124,28 @@ _G.TutorialAction = function(player, actionType)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data or not data.tutorial or data.tutorial.completed then return end
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
-	-- The Next button moves on from any step, so nobody gets stuck
-	if step and (actionType == step.completionEvent or actionType == "next_pressed") then
+	if not step then return end
+
+	if actionType == step.completionEvent then
 		advanceStep(player, data)
+		return
+	end
+
+	-- Next only moves a talk step along. On a step that asks for an action it
+	-- is refused until the step has gone unfinished long enough to look broken,
+	-- and the client is told so rather than left wondering.
+	if actionType == "next_pressed" then
+		local left = unlockIn(step, data.tutorial)
+		if left == nil or left <= 0 then
+			advanceStep(player, data)
+		else
+			TutorialStepRemote:FireClient(player, {
+				action = "still_waiting",
+				stepIndex = data.tutorial.currentStep,
+				waitingText = step.waitingText,
+				unlockIn = left,
+			})
+		end
 	end
 end
 
@@ -124,12 +171,9 @@ GetTutorialStateRemote.OnServerInvoke = function(player)
 	if not data.tutorial or data.tutorial.completed then return { completed = true } end
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
 	if not step then return { completed = true } end
-	return {
-		completed = false, stepIndex = data.tutorial.currentStep, totalSteps = TOTAL_STEPS,
-		dialogueText = step.dialogueText, highlightTarget = step.highlightTarget,
-		completionEvent = step.completionEvent,
-		canSkip = data.tutorial.currentStep > SKIP_AFTER_STEP,
-	}
+	local payload = stepPayload(step, data.tutorial, "show_step")
+	payload.completed = false
+	return payload
 end
 
 Players.PlayerAdded:Connect(function(player)
@@ -146,12 +190,10 @@ Players.PlayerAdded:Connect(function(player)
 	task.wait(2)
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
 	if step then
-		TutorialStepRemote:FireClient(player, {
-			action = "show_step", stepIndex = data.tutorial.currentStep, totalSteps = TOTAL_STEPS,
-			dialogueText = step.dialogueText, highlightTarget = step.highlightTarget,
-			completionEvent = step.completionEvent,
-			canSkip = data.tutorial.currentStep > SKIP_AFTER_STEP,
-		})
+		-- The clock starts again on arrival. Time spent logged out is not time
+		-- spent stuck on the step.
+		data.tutorial.stepStartedAt = os.time()
+		TutorialStepRemote:FireClient(player, stepPayload(step, data.tutorial, "show_step"))
 	end
 end)
 

@@ -39,6 +39,12 @@ local currentStepIndex = 0
 local isActive = false
 local canSkip = false
 
+-- A step that asks for an action hides Next, so the only way past it is to do
+-- the thing or to skip the tutorial outright. If the step sits unfinished long
+-- enough that something is probably broken, the server unlocks Next and this
+-- ticket is how the client knows when to show it again.
+local unlockTicket = 0
+
 -- Main ScreenGui
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "TutorialGui"
@@ -231,11 +237,11 @@ nextBtnCorner.Parent = nextButton
 -- Waiting indicator (shown when waiting for player action, hidden when Next is visible)
 local waitingLabel = Instance.new("TextLabel")
 waitingLabel.Name = "WaitingLabel"
-waitingLabel.Size = UDim2.new(0, 120, 0, 20)
+waitingLabel.Size = UDim2.new(0, 230, 0, 20)
 waitingLabel.Position = UDim2.new(1, -15, 1, -15)
 waitingLabel.AnchorPoint = Vector2.new(1, 1)
 waitingLabel.BackgroundTransparency = 1
-waitingLabel.Text = "Do the action above..."
+waitingLabel.Text = "Do the thing above to carry on"
 waitingLabel.TextColor3 = COLORS.textSecondary
 waitingLabel.TextSize = 11
 waitingLabel.Font = Enum.Font.GothamMedium
@@ -338,9 +344,24 @@ local function showStep(stepData)
 	-- Update dots
 	updateDots(currentStepIndex)
 
-	-- Determine if Next button or waiting indicator should show
-	nextButton.Visible = true
-	waitingLabel.Visible = false
+	-- A talk step gets Next. A step that asks for an action gets the waiting
+	-- line instead, until the player does it or the server unlocks the step.
+	unlockTicket = unlockTicket + 1
+	local ticket = unlockTicket
+	local left = stepData.unlockIn
+	if stepData.needsAction and left and left > 0 then
+		nextButton.Visible = false
+		waitingLabel.Text = stepData.waitingText or "Do the thing above to carry on"
+		waitingLabel.Visible = true
+		task.delay(left, function()
+			if ticket ~= unlockTicket or not isActive then return end
+			nextButton.Visible = true
+			waitingLabel.Visible = false
+		end)
+	else
+		nextButton.Visible = true
+		waitingLabel.Visible = false
+	end
 
 	-- Show skip button if allowed
 	skipButton.Visible = true
@@ -373,10 +394,11 @@ end
 
 -- Next button handler
 nextButton.MouseButton1Click:Connect(function()
-	if not isActive then
+	if not isActive or not nextButton.Visible then
 		return
 	end
-	-- Send dialogue_next action to server
+	-- The server decides whether this is allowed. It refuses on an action step
+	-- and answers with still_waiting, which puts the waiting line back.
 	TutorialActionRemote:FireServer("next_pressed")
 end)
 
@@ -391,6 +413,25 @@ end)
 -- Listen for server tutorial step updates
 TutorialStepRemote.OnClientEvent:Connect(function(data)
 	if not data then
+		return
+	end
+
+	if data.action == "still_waiting" then
+		-- The server refused a Next on a step that still wants an action.
+		-- Put the button away again and say what is wanted.
+		nextButton.Visible = false
+		waitingLabel.Text = data.waitingText or "Do the thing above to carry on"
+		waitingLabel.Visible = true
+		local left = data.unlockIn or 0
+		if left > 0 then
+			unlockTicket = unlockTicket + 1
+			local ticket = unlockTicket
+			task.delay(left, function()
+				if ticket ~= unlockTicket or not isActive then return end
+				nextButton.Visible = true
+				waitingLabel.Visible = false
+			end)
+		end
 		return
 	end
 
