@@ -11,7 +11,19 @@ local CatPoses = {}
 -- instead of a number: a cat on its side is as low as it is wide, so the body
 -- has to come down by the difference or it floats above the bed it is in.
 CatPoses.POSES = {
+	-- Flopped on its side, for a cat that has thrown itself down on the grass
+	-- beside a bowl. On open ground this reads fine.
 	sleep =  { roll = 74, sink = true },
+	-- Curled in a bed, which is NOT the same pose and was the bug. Every cat
+	-- mesh in this game is modelled standing, so rolling one 74 degrees inside
+	-- a bed gives you a toppled statue with its legs sticking out sideways
+	-- over the rim. James called it stiff and upright and he was right.
+	--
+	-- A rigid mesh cannot fold its legs, so the trick is to stop trying to lay
+	-- it flat and instead tip it gently and let it sink: at 24 degrees with an
+	-- extra third of a stud of drop, the lower legs go down inside the rim and
+	-- what is left above the cushion is a leaning, settled cat.
+	curl =   { roll = 24, pitch = -5, sink = true, extraDrop = 0.35 },
 	sit =    { pitch = 22 },
 	crouch = { pitch = -12, drop = 0.05 },
 	stand =  {},
@@ -44,6 +56,8 @@ end
 function CatPoses.Settle(model, root, ground, poseName)
 	local pose = CatPoses.POSES[poseName] or CatPoses.POSES.stand
 	local drop = pose.sink and CatPoses.LieDrop(model, root, pose.roll) or (pose.drop or 0)
+	-- Settling into something soft goes further than resting on top of it
+	drop = drop + (pose.extraDrop or 0)
 	local settled = ground * CFrame.new(0, -drop, 0)
 		* CFrame.Angles(math.rad(pose.pitch or 0), 0, math.rad(pose.roll or 0))
 	return settled, drop

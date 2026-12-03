@@ -221,7 +221,7 @@ local function show(player, species)
 						TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = stand }):Play()
 						task.wait(0.4)
 						root.CFrame = stand
-						napCF = CatPoses.Settle(model, root, stand, "sleep")
+						napCF = CatPoses.Settle(model, root, stand, "curl")
 						TweenService:Create(root, TweenInfo.new(0.5), { CFrame = napCF }):Play()
 						task.wait(0.5)
 					end
