@@ -25,6 +25,7 @@ local BUTTONS = {
 	{ "ClearCats", "Forget my cats" }, { "FreshStart", "Wipe save (new player)" }, { "SpawnCats", "Cats visit garden" },
 	{ "SpawnButterfly", "Spawn a butterfly" }, { "SkipTutorial", "Skip tutorial" },
 	{ "ReplayTutorial", "Replay tutorial" }, { "EndReplay", "End replay, restore" },
+	{ "ResetTools", "Reset tools, refund" },
 	{ "Day", "Midday" }, { "Dusk", "Dusk" }, { "Night", "Night" }, { "WeatherSunny", "Sunny" },
 	{ "WeatherRain", "Rain" }, { "WeatherStorm", "Storm" }, { "WeatherSnow", "Snow" }, { "WeatherFog", "Fog" },
 }

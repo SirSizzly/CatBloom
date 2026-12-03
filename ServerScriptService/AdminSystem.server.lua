@@ -293,6 +293,32 @@ commands.SkipTutorial = function(player)
 	return "Tutorial marked complete."
 end
 
+-- Tool testing: put every tool back to tier 0 and hand back exactly what was
+-- spent getting there, worked out from the tiers rather than from a record, so
+-- it is right however the tiers were reached.
+commands.ResetTools = function(player)
+	local ToolUpgradeConfig = require(ServerStorage:WaitForChild("ToolUpgradeConfig"))
+	local data = _G.PlayerData.GetData(player)
+	local back = 0
+	for _, track in ipairs(ToolUpgradeConfig.Tracks) do
+		local tier = ToolUpgradeConfig.Tier(data, track.id)
+		for index = 1, tier do
+			back = back + (track.costs[index] or 0)
+		end
+	end
+	data.toolUpgrades = {}
+	if back > 0 then
+		_G.PlayerData.AddCurrency(player, "dewdrops", back)
+	end
+	if _G.RefillWateringCan then
+		pcall(_G.RefillWateringCan, player)
+	end
+	if _G.PushToolUpgrades then
+		pcall(_G.PushToolUpgrades, player)
+	end
+	return "Tools back to tier 0, " .. back .. " Dewdrops returned."
+end
+
 -- Tutorial testing: run the onboarding again from the first step, then put
 -- your own progress back. The saved copy goes into the save itself rather
 -- than into a variable, because a Studio restart in the middle of a replay
