@@ -23,7 +23,12 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
+
+-- Trades come from OrderConfig rather than a second list here, so what a
+-- villager carries can never drift from what they ask you for.
+local OrderConfig = require(ServerStorage:WaitForChild("OrderConfig"))
 
 local FOLDER_NAME = "Villagers"
 
@@ -80,6 +85,106 @@ local ROUTES = {
 		{ 6, 10.5 }, { 6, 4 }, { 16, 2 }, { 20, -2 }, { 10, -4 }, { 6, 3 },
 	},
 }
+
+------------------------------------------------------------------------
+-- What they carry
+------------------------------------------------------------------------
+
+-- Each one carries their trade, which is most of what tells you who they are
+-- at a distance. Welded to the collider like everything else, so a prop rides
+-- the stride bob for free and never needs a line in the walk loop.
+--
+-- Built as rounded shapes rather than slabs, the same rule the bodies follow.
+-- A flat block basket came out reading as a clipboard on the first pass.
+local PROP_COLORS = {
+	wicker    = Color3.fromRGB(198, 158, 104),
+	wickerRim = Color3.fromRGB(172, 132, 82),
+	crust     = Color3.fromRGB(216, 166, 104),
+	cloth     = Color3.fromRGB(120, 134, 210),
+	clothPale = Color3.fromRGB(168, 180, 232),
+	honey     = Color3.fromRGB(240, 186, 86),
+	honeyDark = Color3.fromRGB(198, 146, 58),
+	glass     = Color3.fromRGB(214, 232, 236),
+	cork      = Color3.fromRGB(190, 156, 112),
+	leaf      = Color3.fromRGB(150, 196, 142),
+}
+
+local function propPart(parent, root, name, shape, size, offset, color, extra)
+	local piece = Instance.new("Part")
+	piece.Name = name
+	piece.Shape = shape
+	piece.Size = size
+	piece.Color = color
+	piece.Material = Enum.Material.SmoothPlastic
+	piece.CanCollide = false
+	piece.CanQuery = false
+	piece.CanTouch = false
+	piece.CastShadow = false
+	piece.Anchored = false
+	piece.CFrame = root.CFrame * offset
+	for key, value in pairs(extra or {}) do
+		piece[key] = value
+	end
+	piece.Parent = parent
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = piece
+	weld.Parent = piece
+	return piece
+end
+
+local BALL, CYL, BLOCK = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.PartType.Block
+
+-- Carried out in front at about belly height, on local +Z, which is the side
+-- the snout and eyes are built on and so the side they face.
+local function giveProp(model, root, trade)
+	local holder = Instance.new("Folder")
+	holder.Name = "Carried"
+	holder.Parent = model
+
+	-- The collider is built as (w * 0.9, h * 1.8, w * 0.8), so the body it
+	-- belongs to can be read back off it rather than passed around.
+	local w = root.Size.X / 0.9
+	local h = root.Size.Y / 1.8
+	local at = CFrame.new(0, -h * 0.28, w * 0.52)
+
+	if trade == "baker" then
+		propPart(holder, root, "Basket", CYL, Vector3.new(w * 0.46, w * 0.52, w * 0.52),
+			at * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.wicker)
+		propPart(holder, root, "BasketRim", CYL, Vector3.new(w * 0.08, w * 0.58, w * 0.58),
+			at * CFrame.new(0, w * 0.22, 0) * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.wickerRim)
+		propPart(holder, root, "Loaf", BALL, Vector3.new(w * 0.34, w * 0.34, w * 0.34),
+			at * CFrame.new(-w * 0.1, w * 0.26, 0), PROP_COLORS.crust)
+		propPart(holder, root, "Roll", BALL, Vector3.new(w * 0.24, w * 0.24, w * 0.24),
+			at * CFrame.new(w * 0.13, w * 0.24, 0.1), PROP_COLORS.crust)
+
+	elseif trade == "dyer" then
+		-- A bolt of cloth under the arm, half dyed and half still pale
+		propPart(holder, root, "Bolt", CYL, Vector3.new(w * 0.9, w * 0.3, w * 0.3),
+			at * CFrame.new(0, w * 0.06, 0) * CFrame.Angles(0, math.rad(12), 0), PROP_COLORS.cloth)
+		propPart(holder, root, "BoltEnd", CYL, Vector3.new(w * 0.26, w * 0.33, w * 0.33),
+			at * CFrame.new(w * 0.34, w * 0.06, 0) * CFrame.Angles(0, math.rad(12), 0), PROP_COLORS.clothPale)
+
+	elseif trade == "beekeeper" then
+		propPart(holder, root, "HoneyPot", BALL, Vector3.new(w * 0.42, w * 0.42, w * 0.42),
+			at, PROP_COLORS.honey)
+		propPart(holder, root, "PotNeck", CYL, Vector3.new(w * 0.1, w * 0.26, w * 0.26),
+			at * CFrame.new(0, w * 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.honeyDark)
+		propPart(holder, root, "PotLid", CYL, Vector3.new(w * 0.06, w * 0.32, w * 0.32),
+			at * CFrame.new(0, w * 0.27, 0) * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.wickerRim)
+
+	elseif trade == "collector" then
+		-- A specimen jar, which is the whole joke of a collector with a
+		-- glasshouse and too much time
+		propPart(holder, root, "Jar", CYL, Vector3.new(w * 0.5, w * 0.34, w * 0.34),
+			at * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.glass,
+			{ Transparency = 0.45, Material = Enum.Material.Glass })
+		propPart(holder, root, "Cork", CYL, Vector3.new(w * 0.09, w * 0.22, w * 0.22),
+			at * CFrame.new(0, w * 0.28, 0) * CFrame.Angles(0, 0, math.rad(90)), PROP_COLORS.cork)
+		propPart(holder, root, "Sprig", BLOCK, Vector3.new(w * 0.05, w * 0.3, w * 0.05),
+			at * CFrame.new(0, w * 0.02, 0) * CFrame.Angles(0, 0, math.rad(14)), PROP_COLORS.leaf)
+	end
+end
 
 ------------------------------------------------------------------------
 -- Rigging a built villager so it can move as one piece
@@ -175,6 +280,15 @@ local function setup()
 			if not root then
 				warn(("[VillagerLife] %s has no Collider to drive, so they stay put"):format(id))
 			else
+				-- After rigging, so the prop is welded to a root that is
+				-- already the one thing being driven
+				local entry = OrderConfig.VillagerById[id]
+				if entry and entry.trade and not model:FindFirstChild("Carried") then
+					local ok, err = pcall(giveProp, model, root, entry.trade)
+					if not ok then
+						warn(("[VillagerLife] %s is walking empty handed: %s"):format(id, tostring(err)))
+					end
+				end
 				local start = root.Position
 				local walker
 				-- Our own connection to the same prompt VillagerOrders uses.
