@@ -335,35 +335,75 @@ local function buildBoard(parent, base)
 	local model = Instance.new("Model")
 	model.Name = "OrderBoard"
 
-	local wood = Color3.fromRGB(176, 134, 92)
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local mesh = assets and assets:FindFirstChild("Decor_order_board")
-	if mesh then
-		local body = mesh:Clone()
-		for _, d in ipairs(body:GetDescendants()) do
-			if d:IsA("BasePart") then
-				d.Anchored = true
-				d.CanCollide = false
-				d.CanQuery = false
-				d.CastShadow = false
-			end
-		end
-		body.Parent = model
-		local extents = body:GetExtentsSize()
-		if extents.Y > 0 then
-			body:ScaleTo(body:GetScale() * (4.5 / extents.Y))
-		end
-		body:PivotTo(base * CFrame.new(0, 2.2, 0))
-	else
-		-- A missing mesh costs the look, never the feature
-		for _, side in ipairs({ -1, 1 }) do
-			part(model, "Post", Vector3.new(0.3, 4, 0.3),
-				base * CFrame.new(side * 1.4, 2, 0), wood, Enum.Material.Wood)
-		end
-		part(model, "Face", Vector3.new(3.4, 2.4, 0.24),
-			base * CFrame.new(0, 3.2, 0), Color3.fromRGB(226, 212, 186), Enum.Material.Wood)
-		part(model, "Roof", Vector3.new(4, 0.3, 1.2),
-			base * CFrame.new(0, 4.5, 0), wood, Enum.Material.Wood)
+	-- Built from parts rather than a generated mesh.
+	--
+	-- The mesh it used was bare orange timber, which is exactly the "does not
+	-- match the theme" James called out, and a second generation came back
+	-- orange again. Parts are the honest answer here: the palette is the one
+	-- the cottages and the street signs already use, so it cannot drift.
+	local cream = Color3.fromRGB(250, 243, 228)
+	local sage = Color3.fromRGB(150, 176, 148)
+	local roof = Color3.fromRGB(196, 136, 150)
+	local paper = Color3.fromRGB(255, 253, 247)
+	local blossom = Color3.fromRGB(242, 184, 204)
+
+	for _, side in ipairs({ -1, 1 }) do
+		part(model, "Post", Vector3.new(0.34, 4.4, 0.34),
+			base * CFrame.new(side * 1.75, 2.2, 0), cream, Enum.Material.WoodPlanks)
+		part(model, "PostFoot", Vector3.new(0.52, 0.3, 0.52),
+			base * CFrame.new(side * 1.75, 0.15, 0), sage, Enum.Material.SmoothPlastic)
+	end
+
+	-- The face, with a frame a little proud of it so it casts a line
+	part(model, "Face", Vector3.new(3.5, 2.5, 0.16),
+		base * CFrame.new(0, 3.2, 0), cream, Enum.Material.WoodPlanks)
+	part(model, "FrameTop", Vector3.new(3.9, 0.26, 0.3), base * CFrame.new(0, 4.52, 0), sage, Enum.Material.Wood)
+	part(model, "FrameBottom", Vector3.new(3.9, 0.26, 0.3), base * CFrame.new(0, 1.88, 0), sage, Enum.Material.Wood)
+	for _, side in ipairs({ -1, 1 }) do
+		part(model, "FrameSide", Vector3.new(0.26, 2.9, 0.3), base * CFrame.new(side * 1.82, 3.2, 0), sage, Enum.Material.Wood)
+	end
+
+	-- A little pitched roof, so rain has somewhere to go and the eye has a top
+	local function slope(name, offsetX, turn)
+		local w = Instance.new("WedgePart")
+		w.Name = name
+		w.Size = Vector3.new(0.3, 0.7, 2.3)
+		w.CFrame = base * CFrame.new(offsetX, 5.1, 0) * CFrame.Angles(0, turn, 0) * CFrame.Angles(0, 0, math.rad(90))
+		w.Color = roof
+		w.Material = Enum.Material.Slate
+		w.Anchored = true
+		w.CanCollide = false
+		w.CanQuery = false
+		w.CastShadow = false
+		w.Parent = model
+	end
+	slope("RoofLeft", -1.1, 0)
+	slope("RoofRight", 1.1, math.pi)
+	part(model, "Ridge", Vector3.new(4.6, 0.22, 0.4), base * CFrame.new(0, 5.5, 0), sage, Enum.Material.Wood)
+
+	-- Notes pinned to it, slightly askew, because a tidy board looks unused
+	local notes = { { -1.0, 3.6, 4 }, { 0.15, 3.5, -6 }, { 1.05, 3.75, 3 }, { -0.5, 2.7, -3 }, { 0.85, 2.65, 5 } }
+	for index, n in ipairs(notes) do
+		part(model, "Note" .. index, Vector3.new(0.72, 0.9, 0.06),
+			base * CFrame.new(n[1], n[2], -0.12) * CFrame.Angles(0, 0, math.rad(n[3])),
+			paper, Enum.Material.SmoothPlastic)
+	end
+
+	-- A sprig along the top, tying it to everything else in the village
+	for index = 1, 5 do
+		local bx = -1.5 + (index - 1) * 0.75
+		local bloom = Instance.new("Part")
+		bloom.Name = "Blossom" .. index
+		bloom.Shape = Enum.PartType.Ball
+		bloom.Size = Vector3.new(0.46, 0.46, 0.46)
+		bloom.CFrame = base * CFrame.new(bx, 4.74 + (index % 2) * 0.12, -0.1)
+		bloom.Color = index % 2 == 0 and blossom or Color3.fromRGB(214, 198, 236)
+		bloom.Material = Enum.Material.SmoothPlastic
+		bloom.Anchored = true
+		bloom.CanCollide = false
+		bloom.CanQuery = false
+		bloom.CastShadow = false
+		bloom.Parent = model
 	end
 
 	-- Something to walk into and something to pull
