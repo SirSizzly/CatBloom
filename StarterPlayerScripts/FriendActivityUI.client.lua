@@ -91,7 +91,6 @@ local listLayout = Instance.new("UIGridLayout")
 listLayout.CellSize = UDim2.new(0, 286, 0, 60)
 listLayout.CellPadding = UDim2.new(0, 8, 0, 6)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-listLayout.Padding = UDim.new(0, 6)
 listLayout.Parent = scrollFrame
 
 -- Empty state label

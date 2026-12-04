@@ -209,7 +209,6 @@ local questLayout = Instance.new("UIGridLayout")
 questLayout.CellSize = UDim2.new(0, 286, 0, 85)
 questLayout.CellPadding = UDim2.new(0, 8, 0, 6)
 questLayout.SortOrder = Enum.SortOrder.LayoutOrder
-questLayout.Padding = UDim.new(0, 8)
 questLayout.Parent = questScroll
 
 ------------------------------------------------------------
