@@ -27,6 +27,14 @@ local function popFlower(plotPart)
 	if not view then
 		return
 	end
+	-- Fired when the prompt goes, which is before the server has agreed, so a
+	-- refused harvest used to lift a ghost off a flower that is still there.
+	-- The server is still the only thing that pays; this is just so the hands
+	-- and the eyes agree.
+	local stage = plotPart:GetAttribute("Stage")
+	if stage ~= nil and stage ~= "Harvestable" then
+		return
+	end
 	local ghost = Instance.new("Model")
 	ghost.Name = "HarvestPop"
 	for _, item in ipairs(view:GetChildren()) do
