@@ -47,7 +47,7 @@ screenGui.Parent = playerGui
 -- Settings panel
 local settingsPanel = Instance.new("Frame")
 settingsPanel.Name = "SettingsPanel"
-settingsPanel.Size = UDim2.new(0, 320, 0, 500)
+settingsPanel.Size = UDim2.new(0, 480, 0, 320)
 settingsPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 settingsPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 settingsPanel.BackgroundColor3 = COLORS.background

@@ -110,7 +110,7 @@ bannerBtn.Parent = banner
 
 local eventPanel = Instance.new("Frame")
 eventPanel.Name = "EventPanel"
-eventPanel.Size = UDim2.new(0, 320, 0, 420)
+eventPanel.Size = UDim2.new(0, 600, 0, 320)
 eventPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 eventPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 eventPanel.BackgroundColor3 = COLORS.background
@@ -205,7 +205,9 @@ questScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 questScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 questScroll.Parent = eventPanel
 
-local questLayout = Instance.new("UIListLayout")
+local questLayout = Instance.new("UIGridLayout")
+questLayout.CellSize = UDim2.new(0, 286, 0, 85)
+questLayout.CellPadding = UDim2.new(0, 8, 0, 6)
 questLayout.SortOrder = Enum.SortOrder.LayoutOrder
 questLayout.Padding = UDim.new(0, 8)
 questLayout.Parent = questScroll

@@ -93,10 +93,24 @@ local function isPanel(frame)
 end
 
 -- Room for a panel between the currency pills and the menu dock
+-- The only chrome a centered panel has to clear is the menu dock along the
+-- bottom, which is 62 tall sitting 8 off the edge. Doubling that keeps a
+-- centered panel clear of it at both ends. The top bar is currency pills and
+-- a modal is welcome to cover those: one menu shows at a time, so closing it
+-- brings them straight back. Reserving 190 on a 374 tall phone left 200 of
+-- usable height and scaled every panel to 0.4.
+local DOCK_ROOM = 70
+
 local function availableSize()
 	local camera = workspace.CurrentCamera
 	local view = camera and camera.ViewportSize or Vector2.new(1280, 720)
-	return Vector2.new(math.max(view.X - 40, 240), math.max(view.Y - 190, 200))
+	return Vector2.new(math.max(view.X - 40, 240), math.max(view.Y - DOCK_ROOM * 2, 200))
+end
+
+-- A panel that scrolls its own content has somewhere to put the overflow, so
+-- it can be clamped to the screen instead of shrunk to fit it.
+local function scrolls(frame)
+	return frame:FindFirstChildWhichIsA("ScrollingFrame", true) ~= nil
 end
 
 local function fitPanel(frame)
@@ -108,8 +122,22 @@ local function fitPanel(frame)
 			limit.MaxSize = Vector2.new(math.min(THEME.maxPanelSize.X, room.X), math.min(THEME.maxPanelSize.Y, room.Y))
 		end
 	else
-		-- Built at a fixed pixel size: shrink the whole thing evenly if the screen is small
+		-- Built at a fixed pixel size. Shrinking the whole frame with a UIScale
+		-- is what drags a 44 pixel button down to 18, so it is the last resort:
+		-- if the panel scrolls, clamp it to the room available and let the
+		-- scroll frame give up the difference at full size instead.
+		local limit = frame:FindFirstChild("ThemeLimit")
 		local scale = frame:FindFirstChild("ThemeScale")
+		if limit and scrolls(frame) then
+			limit.MaxSize = Vector2.new(math.min(size.X.Offset, room.X), math.min(size.Y.Offset, room.Y))
+			if scale then
+				scale.Scale = 1
+			end
+			return
+		end
+		if limit then
+			limit.MaxSize = Vector2.new(math.huge, math.huge)
+		end
 		if scale then
 			scale.Scale = math.min(1, room.X / size.X.Offset, room.Y / size.Y.Offset)
 		end
@@ -162,6 +190,8 @@ local function trackPanel(frame, screen)
 		if isShowing(frame) then
 			panels[frame].shownBy = "Visible"
 			closeOthers(frame)
+			-- By now the panel is built, so whether it scrolls is knowable
+			fitPanel(frame)
 		end
 		markPanelState()
 	end)
@@ -186,11 +216,12 @@ local function stylePanel(frame, screen)
 	frame.BackgroundTransparency = 0
 	frame.BorderSizePixel = 0
 
-	if frame.Size.X.Scale > 0 or frame.Size.Y.Scale > 0 then
-		local limit = Instance.new("UISizeConstraint")
-		limit.Name = "ThemeLimit"
-		limit.Parent = frame
-	else
+	local limit = Instance.new("UISizeConstraint")
+	limit.Name = "ThemeLimit"
+	limit.Parent = frame
+	if frame.Size.X.Scale == 0 and frame.Size.Y.Scale == 0 then
+		-- Which of the two gets used is decided in fitPanel, once the panel has
+		-- its content: at this point the scroll frame has not been built yet.
 		local scale = Instance.new("UIScale")
 		scale.Name = "ThemeScale"
 		scale.Parent = frame

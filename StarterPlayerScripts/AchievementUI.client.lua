@@ -75,7 +75,7 @@ toggleCorner.Parent = toggleBtn
 -- Main panel
 local mainPanel = Instance.new("Frame")
 mainPanel.Name = "AchievementPanel"
-mainPanel.Size = UDim2.new(0, 340, 0, 480)
+mainPanel.Size = UDim2.new(0, 600, 0, 320)
 mainPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 mainPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 mainPanel.BackgroundColor3 = C.bg
@@ -155,9 +155,10 @@ scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 scrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 scrollFrame.Parent = mainPanel
 
-local contentLayout = Instance.new("UIListLayout")
+local contentLayout = Instance.new("UIGridLayout")
+contentLayout.CellSize = UDim2.new(0, 286, 0, 80)
+contentLayout.CellPadding = UDim2.new(0, 8, 0, 6)
 contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
-contentLayout.Padding = UDim.new(0, 6)
 contentLayout.Parent = scrollFrame
 
 ------------------------------------------------------------------------

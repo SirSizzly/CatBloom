@@ -64,7 +64,7 @@ screenGui.Parent = playerGui
 -- Main panel
 local panel = Instance.new("Frame")
 panel.Name = "AccessibilityPanel"
-panel.Size = UDim2.new(0, 320, 0, 500)
+panel.Size = UDim2.new(0, 480, 0, 320)
 panel.Position = UDim2.new(0.5, 0, 0.5, 0)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.BackgroundColor3 = COLORS.background

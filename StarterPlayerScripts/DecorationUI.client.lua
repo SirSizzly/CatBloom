@@ -86,7 +86,7 @@ screenGui.Parent = playerGui
 
 local decoPanel = Instance.new("Frame")
 decoPanel.Name = "DecoPanel"
-decoPanel.Size = UDim2.new(0, 440, 0, 420)
+decoPanel.Size = UDim2.new(0, 440, 0, 320)
 decoPanel.Position = UDim2.new(0.5, 0, 0.5, -26)
 decoPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 decoPanel.BackgroundColor3 = COLORS.panel

@@ -71,7 +71,7 @@ toggleCorner.Parent = toggleButton
 -- Main panel
 local mainPanel = Instance.new("Frame")
 mainPanel.Name = "LeaderboardPanel"
-mainPanel.Size = UDim2.new(0, 320, 0, 480)
+mainPanel.Size = UDim2.new(0, 600, 0, 320)
 mainPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 mainPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 mainPanel.BackgroundColor3 = COLORS.background
@@ -153,9 +153,10 @@ listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 listFrame.Parent = mainPanel
 
-local listLayout = Instance.new("UIListLayout")
+local listLayout = Instance.new("UIGridLayout")
+listLayout.CellSize = UDim2.new(0, 286, 0, 32)
+listLayout.CellPadding = UDim2.new(0, 8, 0, 2)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-listLayout.Padding = UDim.new(0, 2)
 listLayout.Parent = listFrame
 
 -- Player rank bar at bottom

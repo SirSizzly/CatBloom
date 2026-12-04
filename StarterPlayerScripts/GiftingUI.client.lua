@@ -37,7 +37,7 @@ screenGui.Parent = playerGui
 -- Gift sending panel (hidden by default, opened from item detail popup)
 local sendPanel = Instance.new("Frame")
 sendPanel.Name = "SendGiftPanel"
-sendPanel.Size = UDim2.new(0, 300, 0, 400)
+sendPanel.Size = UDim2.new(0, 520, 0, 300)
 sendPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 sendPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 sendPanel.BackgroundColor3 = COLORS.background
@@ -83,7 +83,7 @@ closeBtnCorner.Parent = closeBtn
 -- Item being gifted display
 local itemDisplay = Instance.new("Frame")
 itemDisplay.Name = "ItemDisplay"
-itemDisplay.Size = UDim2.new(1, -20, 0, 50)
+itemDisplay.Size = UDim2.new(0, 240, 0, 50)
 itemDisplay.Position = UDim2.new(0, 10, 0, 50)
 itemDisplay.BackgroundColor3 = COLORS.panel
 itemDisplay.Parent = sendPanel
@@ -106,8 +106,8 @@ itemNameLabel.Parent = itemDisplay
 
 -- Friend picker section
 local friendLabel = Instance.new("TextLabel")
-friendLabel.Size = UDim2.new(1, -20, 0, 24)
-friendLabel.Position = UDim2.new(0, 10, 0, 110)
+friendLabel.Size = UDim2.new(0, 244, 0, 24)
+friendLabel.Position = UDim2.new(0, 266, 0, 50)
 friendLabel.BackgroundTransparency = 1
 friendLabel.Text = "Send to:"
 friendLabel.TextColor3 = COLORS.text
@@ -119,8 +119,8 @@ friendLabel.Parent = sendPanel
 -- Search box
 local searchBox = Instance.new("TextBox")
 searchBox.Name = "SearchBox"
-searchBox.Size = UDim2.new(1, -20, 0, 32)
-searchBox.Position = UDim2.new(0, 10, 0, 136)
+searchBox.Size = UDim2.new(0, 244, 0, 36)
+searchBox.Position = UDim2.new(0, 266, 0, 78)
 searchBox.BackgroundColor3 = COLORS.panel
 searchBox.PlaceholderText = "Search friends..."
 searchBox.PlaceholderColor3 = COLORS.textSecondary
@@ -138,8 +138,8 @@ searchCorner.Parent = searchBox
 -- Friend list scroll frame
 local friendScroll = Instance.new("ScrollingFrame")
 friendScroll.Name = "FriendList"
-friendScroll.Size = UDim2.new(1, -20, 0, 110)
-friendScroll.Position = UDim2.new(0, 10, 0, 174)
+friendScroll.Size = UDim2.new(0, 244, 0, 144)
+friendScroll.Position = UDim2.new(0, 266, 0, 120)
 friendScroll.BackgroundColor3 = COLORS.panel
 friendScroll.ScrollBarThickness = 3
 friendScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -157,8 +157,8 @@ friendLayout.Parent = friendScroll
 
 -- Gift wrapping option
 local wrapFrame = Instance.new("Frame")
-wrapFrame.Size = UDim2.new(1, -20, 0, 36)
-wrapFrame.Position = UDim2.new(0, 10, 0, 294)
+wrapFrame.Size = UDim2.new(0, 240, 0, 44)
+wrapFrame.Position = UDim2.new(0, 10, 0, 112)
 wrapFrame.BackgroundTransparency = 1
 wrapFrame.Parent = sendPanel
 
@@ -194,8 +194,8 @@ wrapLabel.Parent = wrapFrame
 -- Send button
 local sendBtn = Instance.new("TextButton")
 sendBtn.Name = "SendButton"
-sendBtn.Size = UDim2.new(1, -20, 0, 46)
-sendBtn.Position = UDim2.new(0, 10, 1, -56)
+sendBtn.Size = UDim2.new(0, 240, 0, 48)
+sendBtn.Position = UDim2.new(0, 10, 0, 168)
 sendBtn.BackgroundColor3 = COLORS.giftPink
 sendBtn.Text = "Send Gift"
 sendBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -210,14 +210,15 @@ sendBtnCorner.Parent = sendBtn
 -- Status message
 local statusLabel = Instance.new("TextLabel")
 statusLabel.Name = "Status"
-statusLabel.Size = UDim2.new(1, -20, 0, 20)
-statusLabel.Position = UDim2.new(0, 10, 0, 335)
+statusLabel.Size = UDim2.new(0, 240, 0, 40)
+statusLabel.Position = UDim2.new(0, 10, 0, 224)
 statusLabel.BackgroundTransparency = 1
 statusLabel.Text = ""
 statusLabel.TextColor3 = COLORS.textSecondary
 statusLabel.TextSize = 11
 statusLabel.Font = Enum.Font.Gotham
 statusLabel.TextXAlignment = Enum.TextXAlignment.Center
+statusLabel.TextWrapped = true
 statusLabel.Parent = sendPanel
 
 -- State

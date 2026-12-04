@@ -59,7 +59,7 @@ toggleCorner.Parent = toggleButton
 -- Main quest panel
 local questPanel = Instance.new("Frame")
 questPanel.Name = "QuestPanel"
-questPanel.Size = UDim2.new(0, 320, 0, 450)
+questPanel.Size = UDim2.new(0, 480, 0, 320)
 questPanel.Position = UDim2.new(0, 10, 1, -180)
 questPanel.AnchorPoint = Vector2.new(0, 1)
 questPanel.BackgroundColor3 = COLORS.background

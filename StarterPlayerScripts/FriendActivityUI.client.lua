@@ -33,7 +33,7 @@ screenGui.Parent = playerGui
 -- Activity panel (opened from Social tab)
 local activityPanel = Instance.new("Frame")
 activityPanel.Name = "ActivityPanel"
-activityPanel.Size = UDim2.new(0, 300, 0, 400)
+activityPanel.Size = UDim2.new(0, 600, 0, 320)
 activityPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
 activityPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 activityPanel.BackgroundColor3 = COLORS.background
@@ -87,7 +87,9 @@ scrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 scrollFrame.Parent = activityPanel
 
-local listLayout = Instance.new("UIListLayout")
+local listLayout = Instance.new("UIGridLayout")
+listLayout.CellSize = UDim2.new(0, 286, 0, 60)
+listLayout.CellPadding = UDim2.new(0, 8, 0, 6)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Padding = UDim.new(0, 6)
 listLayout.Parent = scrollFrame
