@@ -415,7 +415,11 @@ local function buildLot(lotIndex)
 	end
 
 	-- Yard details
-	tree(lot, (base * CFrame.new(16, 0, 9)).Position, 0.8, lotIndex % 2 == 0 and C.blossom or C.leafLight)
+	-- Clear of the cottage. At (16, 9) with the house forty percent bigger the
+	-- canopy was inside the wall on six of the eight lots: the trunk was clear,
+	-- the puffs that hang off it were not, which a footprint test centred on
+	-- the model's pivot never saw. Moved out to the side and back.
+	tree(lot, (base * CFrame.new(23, 0, 30)).Position, 0.8, lotIndex % 2 == 0 and C.blossom or C.leafLight)
 	local barrel = model(lot, "RainBarrel")
 	pillar(barrel, "Barrel", 3, 2.6, base * CFrame.new(15.5, 1.3, 20), Enum.Material.WoodPlanks, C.wood)
 	pillar(barrel, "Water", 2.5, 0.2, base * CFrame.new(15.5, 2.62, 20), Enum.Material.SmoothPlastic, C.water)
