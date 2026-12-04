@@ -677,6 +677,12 @@ HarvestFlowerRemote.OnServerEvent:Connect(function(player, slotIndex)
 		if HarvestStreakRemote then
 			HarvestStreakRemote:FireClient(player, { count = streakCount, multiplier = streakMult, window = window or HarvestExtras.STREAK_WINDOW })
 		end
+		-- The longest chain ever reached. A snapshot rather than a running
+		-- total, because the thing worth a trophy is the best run, not the
+		-- number of harvests that happened to land inside a window.
+		if _G.AchievementCheck and _G.AchievementCheck.Snapshot then
+			pcall(_G.AchievementCheck.Snapshot, player, "bestHarvestStreak", streakCount)
+		end
 	end
 	local boostMult = _G.ServerBoost and _G.ServerBoost("petals") or 1
 	-- Bountiful Harvest pass: a quarter more on every harvest (and the cat

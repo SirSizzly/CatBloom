@@ -40,28 +40,39 @@ NightMarketConfig.OpenDuring = { Night = true }
 
 -- What he charges.
 --
--- Priced off what the grown flower sells for, not off the seed price. Juniper
--- marks the seed price up because he is selling convenience and the markup has
--- to sting. The rat is doing something else: James's rule for him is that
--- buying a seed should land close to break even, so a player can take the
--- risk on a species they have never grown, see it, and learn what goes into
--- making it. Pegging to the sell price is the only way to get the same thin
--- margin at every rarity, because the seed to sell ratio is not the same
--- across the tiers (2.63 at Epic, 2.87 at Rare).
+-- Priced off what the grown flower sells for, not off the seed price, and
+-- deliberately cheaper than Juniper.
 --
--- At 0.95 every seed leaves about five percent if you grow it and sell it.
--- Measured against the live prices on December 3 2026:
+-- James settled this on December 4: the rat should undercut what you can
+-- normally get, because he is already the rare part. Juniper parks in
+-- daylight twice a day on a published schedule and you can plan around him.
+-- The rat is only out at night, one Rare and one Epic with your name on them,
+-- gone until tomorrow. Finding him is the cost. Charging Juniper's markup on
+-- top of that would be charging twice for the same scarcity.
 --
---   Rare seed:    589 to 2,137 Petals   (the flower sells for 620 to 2,250)
---   Epic seed:  5,130 to 12,350 Petals  (the flower sells for 5,400 to 13,000)
+-- So the two traders are priced for what they actually sell:
 --
--- Five percent over the six to twelve hours an Epic takes to grow is a worse
--- rate than a Common square, so this can never be farmed. What it buys is the
--- species, and the real brake is that there is one of each per player per day.
+--   Juniper  sells convenience   seed price marked up 4x Uncommon, 6x Rare
+--   Scrounge sells the chance    the flower's sell price, less a margin
+--
+-- Pegging to the sell price is the only way to get the same thin margin at
+-- every rarity, because the seed to sell ratio is not the same across the
+-- tiers (2.63 at Epic, 2.87 at Rare). A seed price markup would drift.
+--
+-- At 0.82 a seed leaves about eighteen percent if you grow it and sell it,
+-- which is a real discount on Juniper without being free money. Measured
+-- against the live prices on December 4 2026:
+--
+--   Rare seed:    508 to 1,845 Petals   (the flower sells for 620 to 2,250)
+--   Epic seed:  4,428 to 10,660 Petals  (the flower sells for 5,400 to 13,000)
+--
+-- Eighteen percent over the six to twelve hours an Epic takes to grow is
+-- still a worse rate than a Common square, so this can never be farmed. What
+-- it buys is the species, and the real brake is one of each per player a day.
 --
 -- The occasional spare seed from a cat with seedBonus is what makes it a risk
 -- worth taking rather than a flat rental: sometimes you keep the species.
-NightMarketConfig.SellFraction = 0.95
+NightMarketConfig.SellFraction = 0.82
 NightMarketConfig.SeedRarities = { "Rare", "Epic" }
 
 -- Where he sets up. Measured in Studio on December 3: the south pavement near

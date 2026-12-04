@@ -127,6 +127,10 @@ BuyToolUpgrade.OnServerInvoke = function(player, trackId)
 			cost = buy.cost,
 		})
 	end
+	-- Counted, so the shelf has something to say about it
+	if _G.AchievementCheck and _G.AchievementCheck.Increment then
+		pcall(_G.AchievementCheck.Increment, player, "toolTiersBought", 1)
+	end
 	if _G.Notify then
 		pcall(_G.Notify, player, {
 			type = "success",

@@ -669,6 +669,12 @@ _G.PetDailyCat = function(player)
 	if not player or not player.Parent then
 		return { petted = false, reason = "gone" }
 	end
+	-- Counted whether or not there is trust to win, because meeting the cat
+	-- out on the street is the thing worth acknowledging, and a player who
+	-- already owns today's species would otherwise never get credit for it
+	if _G.AchievementCheck and _G.AchievementCheck.Increment then
+		pcall(_G.AchievementCheck.Increment, player, "streetCatPets", 1)
+	end
 	for _, cat in ipairs(playerGardenCats[player.UserId] or {}) do
 		if cat.daily then
 			return petCat(player, cat)

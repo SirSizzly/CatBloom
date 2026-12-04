@@ -135,6 +135,9 @@ BuyFromNightMarket.OnServerInvoke = function(player, slot)
 	end
 	if _G.AchievementCheck and _G.AchievementCheck.Increment then
 		pcall(_G.AchievementCheck.Increment, player, "traderPurchases", 1)
+		-- And counted separately, because finding the rat at all means being
+		-- out after dark, which is a different thing from catching Juniper
+		pcall(_G.AchievementCheck.Increment, player, "nightMarketBuys", 1)
 	end
 
 	if _G.LogAnalytics then
