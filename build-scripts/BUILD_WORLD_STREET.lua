@@ -947,7 +947,7 @@ local function nameTag(head, displayName)
 	tag.Name = "NameTag"
 	tag.Size = UDim2.fromOffset(160, 30)
 	tag.StudsOffset = Vector3.new(0, 3, 0)
-	tag.MaxDistance = 60
+	tag.MaxDistance = 34
 	tag.Parent = head
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
