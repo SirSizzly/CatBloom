@@ -198,7 +198,7 @@ myLabel.Parent = mySide
 
 local myItemsGrid = Instance.new("ScrollingFrame")
 myItemsGrid.Name = "ItemGrid"
-myItemsGrid.Size = UDim2.new(1, -8, 1, -60)
+myItemsGrid.Size = UDim2.new(1, -8, 1, -78)
 myItemsGrid.Position = UDim2.new(0, 4, 0, 26)
 myItemsGrid.BackgroundTransparency = 1
 myItemsGrid.ScrollBarThickness = 2
