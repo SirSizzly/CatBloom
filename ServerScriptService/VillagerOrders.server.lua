@@ -293,7 +293,7 @@ local function buildVillager(parent, villager, base)
 	tag.Size = UDim2.fromOffset(210, 44)
 	tag.StudsOffset = Vector3.new(0, w * 0.9, 0)
 	tag.AlwaysOnTop = false
-	tag.MaxDistance = 90
+	tag.MaxDistance = 34
 	tag.Parent = head
 
 	local label = Instance.new("TextLabel")
@@ -377,7 +377,7 @@ local function buildBoard(parent, base)
 	sign.Name = "BoardTag"
 	sign.Size = UDim2.fromOffset(230, 44)
 	sign.StudsOffset = Vector3.new(0, 3.4, 0)
-	sign.MaxDistance = 110
+	sign.MaxDistance = 52
 	sign.Parent = anchor
 
 	local label = Instance.new("TextLabel")

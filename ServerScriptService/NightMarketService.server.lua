@@ -289,7 +289,7 @@ local function buildRat(parent, base)
 	tag.Size = UDim2.new(0, 190, 0, 26)
 	tag.StudsOffset = Vector3.new(0, 3.4, 0)
 	tag.AlwaysOnTop = false
-	tag.MaxDistance = 70
+	tag.MaxDistance = 34
 	tag.Parent = collider
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.new(1, 0, 1, 0)

@@ -453,7 +453,7 @@ local function addCat(player, cat)
 	tag.Name = "NameTag"
 	tag.Size = UDim2.fromOffset(150, 44)
 	tag.StudsOffset = Vector3.new(0, 2.8, 0)
-	tag.MaxDistance = 40
+	tag.MaxDistance = 28
 	tag.Parent = root
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)

@@ -337,7 +337,7 @@ local function buildMerchant(parent, base)
 	tag.Name = "NameTag"
 	tag.Size = UDim2.fromOffset(190, 30)
 	tag.StudsOffset = Vector3.new(0, 3.4, 0)
-	tag.MaxDistance = 70
+	tag.MaxDistance = 34
 	tag.Parent = head
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)

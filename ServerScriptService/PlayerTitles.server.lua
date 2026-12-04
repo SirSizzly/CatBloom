@@ -64,7 +64,7 @@ local function showOn(character, title)
 		tag.Size = UDim2.fromOffset(220, 20)
 		-- Roblox draws the name about 1.8 studs over the head; this rides above it
 		tag.StudsOffset = Vector3.new(0, 2.75, 0)
-		tag.MaxDistance = 60
+		tag.MaxDistance = 32
 		tag.AlwaysOnTop = false
 		tag.Adornee = head
 		local label = Instance.new("TextLabel")
