@@ -129,6 +129,36 @@ local function questMatchesAction(quest, actionType, params)
 end
 
 -- Global hook for other systems
+-- The daily quest closest to paying out, for the goal pill.
+--
+-- "One more and it pays" is the cheapest thing the pill can ever offer, so
+-- it is worth surfacing. Returns nil when nothing is part done, because a
+-- quest at zero is not a nudge, it is the quest panel.
+_G.QuestsNearlyDone = function(player)
+	local data = _G.PlayerData and _G.PlayerData.GetData(player)
+	local quests = data and data.quests and data.quests.daily
+	if type(quests) ~= "table" then
+		return nil
+	end
+	local best
+	for _, quest in ipairs(quests) do
+		if type(quest) == "table" and not quest.completed
+			and (quest.targetCount or 0) > 0 and (quest.progress or 0) > 0
+		then
+			local left = quest.targetCount - quest.progress
+			if not best or left < best.left then
+				best = {
+					title = quest.title or "A daily quest",
+					have = quest.progress,
+					need = quest.targetCount,
+					left = left,
+				}
+			end
+		end
+	end
+	return best
+end
+
 _G.QuestProgress = function(player, actionType, amount, params)
 	local data = _G.PlayerData and _G.PlayerData.GetData(player)
 	if not data or not data.quests then return end

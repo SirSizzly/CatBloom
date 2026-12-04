@@ -157,6 +157,81 @@ local function goalsFor(player)
 		})
 	end
 
+	-- The next square of land.
+	--
+	-- This was the obvious missing one: buying land is the main Petal sink in
+	-- the game and the pill never mentioned it. Shown as how close the purse
+	-- is to the price, so it climbs while you harvest rather than sitting
+	-- still until you can afford it.
+	local okConfig, WorldConfig = pcall(require, game.ReplicatedStorage:WaitForChild("WorldConfig", 5))
+	if okConfig and WorldConfig and data.garden then
+		local bought = WorldConfig.PlotsBought(data.garden)
+		local hasPass = _G.HasGamePass and _G.HasGamePass(player, "ExpandedGarden") or false
+		local cap = WorldConfig.GetPlotCap(hasPass)
+		if bought < cap then
+			local price = WorldConfig.PlotPrice(bought + 1)
+			local petals = (data.currency and data.currency.petals) or 0
+			table.insert(goals, {
+				kind = "land", icon = "🟩",
+				text = "Square " .. (bought + 1) .. " costs " .. price .. " Petals",
+				detail = "Clear it at the sign by the wild land.",
+				progress = price > 0 and math.min(petals / price, 0.99) or 0,
+			})
+		end
+	end
+
+	-- A tool tier not taken yet
+	local okTools, ToolUpgradeConfig = pcall(require, game.ServerStorage:WaitForChild("ToolUpgradeConfig", 5))
+	if okTools and ToolUpgradeConfig and ToolUpgradeConfig.State then
+		local okState, state = pcall(ToolUpgradeConfig.State, data)
+		if okState and type(state) == "table" then
+			local dew = state.dewdrops or 0
+			for _, track in ipairs(state.tracks or {}) do
+				-- cost is nil once a track is maxed, which is the signal to
+				-- skip it rather than offer a tier that does not exist
+				if type(track) == "table" and track.cost and track.name then
+					table.insert(goals, {
+						kind = "tool", icon = "🔧",
+						text = track.name .. ": next tier for " .. track.cost .. " Dewdrops",
+						detail = "More tool, less walking.",
+						progress = track.cost > 0 and math.min(dew / track.cost, 0.99) or 0,
+					})
+					break
+				end
+			end
+		end
+	end
+
+	-- A daily quest one step from done, which is the cheapest win on the list
+	if _G.QuestsNearlyDone then
+		local okQ, near = pcall(_G.QuestsNearlyDone, player)
+		if okQ and type(near) == "table" and near.title then
+			table.insert(goals, {
+				kind = "quest", icon = "📜",
+				text = near.title .. ": " .. near.have .. " of " .. near.need,
+				detail = "One more and it pays out.",
+				progress = near.need > 0 and near.have / near.need or 0,
+			})
+		end
+	end
+
+	-- A journal page still out there
+	local pages = data.journal and data.journal.pages
+	if type(pages) == "table" then
+		local found = 0
+		for _ in pairs(pages) do
+			found += 1
+		end
+		if found > 0 and found < 12 then
+			table.insert(goals, {
+				kind = "journal", icon = "📖",
+				text = "Journal: " .. found .. " of 12 pages",
+				detail = "They turn up in the dirt when you harvest.",
+				progress = found / 12,
+			})
+		end
+	end
+
 	table.sort(goals, function(x, y)
 		return x.progress > y.progress
 	end)
