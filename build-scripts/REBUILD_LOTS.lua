@@ -58,7 +58,10 @@ local C = {
 	window = Color3.fromRGB(170, 205, 235),
 	metal = Color3.fromRGB(70, 72, 78),
 	text = Color3.fromRGB(80, 60, 46),
-	plaster = Color3.fromRGB(250, 240, 220),
+	plaster = Color3.fromRGB(252, 243, 226),
+	plasterLower = Color3.fromRGB(228, 212, 188),
+	trim = Color3.fromRGB(150, 176, 148),
+	shutter = Color3.fromRGB(164, 150, 196),
 	roofTile = Color3.fromRGB(204, 104, 90),
 	picket = Color3.fromRGB(250, 248, 240),
 	hedge = Color3.fromRGB(108, 172, 114),
@@ -342,8 +345,21 @@ local function buildLot(lotIndex)
 	local frontZ = -hd / 2
 	part(house, "Foundation", Vector3.new(hw + 1, 0.8, hd + 1), hc * CFrame.new(0, 0.4, 0), Enum.Material.Cobblestone, C.stone)
 	part(house, "Walls", Vector3.new(hw, wallH, hd), hc * CFrame.new(0, wallH / 2 + 0.4, 0), Enum.Material.SmoothPlastic, C.plaster)
+
+	-- A flat cream box with a red lid read as a shed with a hat on. What a
+	-- cottage needs is somewhere for the eye to stop: a painted band round
+	-- the bottom, a timber beam under the eaves, and corner posts that look
+	-- structural rather than decorative. All of it sits a hair proud of the
+	-- wall so it catches its own shadow.
+	part(house, "WallBase", Vector3.new(hw + 0.14, 2.6, hd + 0.14), hc * CFrame.new(0, 1.7, 0),
+		Enum.Material.SmoothPlastic, C.plasterLower, soft)
+	part(house, "WallBaseCap", Vector3.new(hw + 0.3, 0.26, hd + 0.3), hc * CFrame.new(0, 3.05, 0),
+		Enum.Material.SmoothPlastic, C.cream, soft)
+	part(house, "EavesBeam", Vector3.new(hw + 0.3, 0.55, hd + 0.3), hc * CFrame.new(0, wallH + 0.1, 0),
+		Enum.Material.Wood, C.trim, soft)
 	for _, x in ipairs({ -hw / 2, hw / 2 }) do
-		part(house, "CornerBeam", Vector3.new(0.8, wallH, 0.8), hc * CFrame.new(x, wallH / 2 + 0.4, frontZ), Enum.Material.Wood, C.darkWood, soft)
+		part(house, "CornerBeam", Vector3.new(0.9, wallH, 0.9), hc * CFrame.new(x, wallH / 2 + 0.4, frontZ), Enum.Material.Wood, C.trim, soft)
+		part(house, "CornerBeamBack", Vector3.new(0.9, wallH, 0.9), hc * CFrame.new(x, wallH / 2 + 0.4, -frontZ), Enum.Material.Wood, C.trim, soft)
 	end
 	local roofY = wallH + 0.4 + roofH / 2
 	wedge(house, "RoofFront", Vector3.new(hw + 2.4, roofH, hd / 2 + 1.4), hc * CFrame.new(0, roofY, -(hd / 4 + 0.7)),
@@ -360,6 +376,14 @@ local function buildLot(lotIndex)
 		local glass = part(house, "Window", Vector3.new(3, 3, 0.2), hc * CFrame.new(x, 5.4, frontZ - 0.25), Enum.Material.Neon, C.lamp, soft)
 		glass.Transparency = 0.15
 		part(house, "WindowBar", Vector3.new(0.25, 3, 0.1), hc * CFrame.new(x, 5.4, frontZ - 0.38), Enum.Material.Wood, C.darkWood, soft)
+		-- Shutters. Two small boards either side do more for a facade than
+		-- any amount of extra trim, because they say somebody lives here.
+		for _, side in ipairs({ -1, 1 }) do
+			part(house, "Shutter", Vector3.new(1.1, 3.9, 0.22), hc * CFrame.new(x + side * 2.5, 5.4, frontZ - 0.16),
+				Enum.Material.WoodPlanks, C.shutter, soft)
+		end
+		part(house, "WindowSill", Vector3.new(4.6, 0.3, 0.6), hc * CFrame.new(x, 3.5, frontZ - 0.35),
+			Enum.Material.SmoothPlastic, C.cream, soft)
 		part(house, "FlowerBox", Vector3.new(3.8, 0.8, 1), hc * CFrame.new(x, 3.2, frontZ - 0.6), Enum.Material.WoodPlanks, C.wood, soft)
 		for k = -1, 1 do
 			ball(house, "BoxBloom", 0.9, hc * CFrame.new(x + k * 1.1, 3.9, frontZ - 0.6), Enum.Material.SmoothPlastic, blooms[k + 2], soft)
@@ -387,6 +411,16 @@ local function buildLot(lotIndex)
 	label(plaque, Enum.NormalId.Front, "Home")
 	part(door, "Step", Vector3.new(4.8, 0.45, 2.2), hc * CFrame.new(0, 0.22, doorZ - 1.5), Enum.Material.Cobblestone, C.stone)
 	part(door, "Doormat", Vector3.new(3.0, 0.1, 1.4), hc * CFrame.new(0, 0.5, doorZ - 1.4), Enum.Material.SmoothPlastic, C.blossom, soft)
+	-- A little porch roof. The door was a rectangle in a flat wall with a
+	-- lamp next to it; a canopy gives it a shadow and somewhere to stand.
+	part(door, "PorchBeam", Vector3.new(6.2, 0.4, 0.5), hc * CFrame.new(0, 7.0, doorZ - 0.5), Enum.Material.Wood, C.trim, soft)
+	wedge(door, "PorchRoofLeft", Vector3.new(3.2, 1.1, 1.9), hc * CFrame.new(-1.6, 7.6, doorZ - 1.2),
+		Enum.Material.Slate, C.roofTile, soft)
+	wedge(door, "PorchRoofRight", Vector3.new(3.2, 1.1, 1.9), hc * CFrame.new(1.6, 7.6, doorZ - 1.2) * CFrame.Angles(0, math.pi, 0),
+		Enum.Material.Slate, C.roofTile, soft)
+	for _, side in ipairs({ -1, 1 }) do
+		part(door, "PorchPost", Vector3.new(0.4, 6.8, 0.4), hc * CFrame.new(side * 2.9, 3.4, doorZ - 1.9), Enum.Material.Wood, C.trim, soft)
+	end
 	local lantern = ball(door, "Lantern", 0.8, hc * CFrame.new(-2.9, 6.0, doorZ - 0.6), Enum.Material.Neon, C.lamp, soft)
 	local lanternLight = Instance.new("PointLight")
 	lanternLight.Range = 14
