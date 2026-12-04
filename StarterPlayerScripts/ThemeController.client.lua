@@ -228,7 +228,7 @@ local function stylePanel(frame, screen)
 	frame.BackgroundTransparency = 0
 	frame.BorderSizePixel = 0
 
-	local limit = Instance.new("UISizeConstraint")
+	local limit = frame:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
 	limit.Name = "ThemeLimit"
 	limit.Parent = frame
 	if frame.Size.X.Scale == 0 and frame.Size.Y.Scale == 0 then
@@ -385,7 +385,10 @@ local function fitWithoutStyling(frame)
 		return
 	end
 	fitOnly[frame] = true
-	local limit = Instance.new("UISizeConstraint")
+	-- Adopted, not added: the decoration panel brings its own size constraint
+	-- and two on one frame conflict, with the one already there winning. So a
+	-- second ThemeLimit was simply ignored and the panel stayed 320 tall.
+	local limit = frame:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
 	limit.Name = "ThemeLimit"
 	limit.Parent = frame
 	if frame.Size.X.Scale == 0 and frame.Size.Y.Scale == 0 then
