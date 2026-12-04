@@ -41,6 +41,28 @@ local LEAN_EASE = 4
 local PAUSE_MIN, PAUSE_MAX = 2.5, 7
 local GLANCE_RANGE = 15
 
+-- Talking. A villager stops dead while you are speaking to them, turns to
+-- face you and stays put until you walk off, because carrying on down the
+-- street mid sentence is the single thing that would most break the illusion.
+--
+-- There is no close event to listen for, so the hold is released by distance.
+-- That also covers a player who just walks away without shutting the panel,
+-- which is most of them.
+local TALK_RANGE = 13
+local TALK_CAP = 90            -- never freeze forever on a stuck conversation
+local TALK_TURN_RATE = 5.5
+
+-- The talking motion. They are one welded piece with no skeleton, so this is
+-- whole body: a slow breath, a nod on a rhythm, and a sway between nods. On a
+-- round animal that reads as talking, which is how Animal Crossing does it.
+local BREATH_HEIGHT = 0.055
+local BREATH_RATE = 2.1
+local NOD_PITCH = math.rad(9)
+local NOD_EVERY_MIN, NOD_EVERY_MAX = 1.1, 2.6
+local NOD_TIME = 0.42
+local SWAY_ROLL = math.rad(3.5)
+local SWAY_RATE = 1.3
+
 -- Where each one goes, as (x, z) on the street. The first entry is their post,
 -- so every loop comes home. Routes overlap on purpose: two villagers passing
 -- each other mid street is most of what makes a village look inhabited.
@@ -154,7 +176,22 @@ local function setup()
 				warn(("[VillagerLife] %s has no Collider to drive, so they stay put"):format(id))
 			else
 				local start = root.Position
-				table.insert(walkers, {
+				local walker
+				-- Our own connection to the same prompt VillagerOrders uses.
+				-- Listening here rather than editing that file keeps the order
+				-- logic and the walking logic from knowing about each other.
+				local head = model:FindFirstChild("Head")
+				local prompt = head and head:FindFirstChildWhichIsA("ProximityPrompt")
+				if prompt then
+					prompt.Triggered:Connect(function(who)
+						if walker then
+							walker.talkingTo = who
+							walker.talkSince = os.clock()
+							walker.nextNod = 0
+						end
+					end)
+				end
+				walker = {
 					id = id,
 					root = root,
 					route = route,
@@ -166,7 +203,13 @@ local function setup()
 					lean = 0,
 					phase = math.random() * math.pi * 2,
 					waiting = math.random() * PAUSE_MAX,
-				})
+					talkingTo = nil,
+					talkSince = 0,
+					nextNod = 0,
+					nod = 0,
+					breath = math.random() * math.pi * 2,
+				}
+				table.insert(walkers, walker)
 			end
 		end
 	end
@@ -186,6 +229,46 @@ local function step(w, dt)
 	local distance = toGoal.Magnitude
 
 	local moving = false
+
+	-- Talking beats everything else. Held by distance rather than by a close
+	-- event, so a player who wanders off mid sentence releases them too.
+	if w.talkingTo then
+		local char = w.talkingTo.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local stillHere = hrp and (hrp.Position - pos).Magnitude <= TALK_RANGE
+		if not stillHere or os.clock() - w.talkSince > TALK_CAP then
+			w.talkingTo = nil
+			-- A beat before setting off again, so they do not turn on their
+			-- heel the instant you step back
+			w.waiting = math.max(w.waiting, 1.2)
+		else
+			local want = yawTo(flat, Vector3.new(hrp.Position.X, 0, hrp.Position.Z))
+			w.yaw += shortestTurn(w.yaw, want) * math.min(dt * TALK_TURN_RATE, 1)
+
+			-- Breath, and a nod every second or two with a sway in between
+			w.breath += dt * BREATH_RATE
+			w.nextNod -= dt
+			if w.nextNod <= 0 then
+				w.nextNod = NOD_EVERY_MIN + math.random() * (NOD_EVERY_MAX - NOD_EVERY_MIN)
+				w.nod = NOD_TIME
+			end
+			local pitch = 0
+			if w.nod > 0 then
+				w.nod -= dt
+				-- One smooth dip and back up, not a sawtooth
+				pitch = math.sin((1 - w.nod / NOD_TIME) * math.pi) * NOD_PITCH
+			end
+			local sway = math.sin(w.breath * SWAY_RATE) * SWAY_ROLL
+			w.lean += (sway - w.lean) * math.min(dt * LEAN_EASE, 1)
+			local lift = math.sin(w.breath) * BREATH_HEIGHT
+			w.bob = (w.bob or 0) + (lift - (w.bob or 0)) * math.min(dt * 8, 1)
+
+			w.root.CFrame = CFrame.new(flat.X, w.baseY + w.bob, flat.Z)
+				* CFrame.Angles(0, w.yaw, 0)
+				* CFrame.Angles(pitch, 0, w.lean)
+			return
+		end
+	end
 
 	if w.waiting > 0 then
 		w.waiting -= dt
