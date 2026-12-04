@@ -82,14 +82,18 @@ local function styleText(item)
 end
 
 -- A panel is a top-level frame big enough to be a menu, however its size was written
-local function isPanel(frame)
-	if not frame:IsA("Frame") or SKIP_PANEL[frame.Name] then
+local function isPanelShape(frame)
+	if not frame:IsA("Frame") then
 		return false
 	end
 	local size = frame.Size
 	local scaled = size.X.Scale >= 0.5 and size.Y.Scale >= 0.3
 	local fixed = size.X.Offset >= 240 and size.Y.Offset >= 180
 	return scaled or fixed
+end
+
+local function isPanel(frame)
+	return isPanelShape(frame) and not SKIP_PANEL[frame.Name]
 end
 
 -- Room for a panel between the currency pills and the menu dock
@@ -356,12 +360,45 @@ end
 playerGui.ChildAdded:Connect(watchScreen)
 
 -- Refit every panel when the window or the phone's orientation changes
+-- Panels the theme leaves alone, kept here so they are still fitted
+local fitOnly = {}
+
 local function refitAll()
 	for frame in pairs(panels) do
 		if frame.Parent then
 			fitPanel(frame)
 		end
 	end
+	for frame in pairs(fitOnly) do
+		if frame.Parent then
+			fitPanel(frame)
+		end
+	end
+end
+
+-- SKIP_PANEL keeps a few screens looking like themselves. That is about
+-- styling. Whether a panel fits on the screen is not a styling question, and
+-- the decoration panel was 320 tall with nothing fitting it at all, on a
+-- phone that has 234 to give. So the instruments go on and nothing else does.
+local function fitWithoutStyling(frame)
+	if fitOnly[frame] or not isPanelShape(frame) then
+		return
+	end
+	fitOnly[frame] = true
+	local limit = Instance.new("UISizeConstraint")
+	limit.Name = "ThemeLimit"
+	limit.Parent = frame
+	if frame.Size.X.Scale == 0 and frame.Size.Y.Scale == 0 then
+		local scale = Instance.new("UIScale")
+		scale.Name = "ThemeScale"
+		scale.Parent = frame
+	end
+	fitPanel(frame)
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			fitPanel(frame)
+		end
+	end)
 end
 local camera = workspace.CurrentCamera
 if camera then
@@ -382,6 +419,20 @@ local function touchPass(screen)
 	if not screen:IsA("ScreenGui") then
 		return
 	end
+	for _, child in ipairs(screen:GetChildren()) do
+		if SKIP_PANEL[child.Name] then
+			fitWithoutStyling(child)
+		end
+	end
+	screen.ChildAdded:Connect(function(child)
+		if SKIP_PANEL[child.Name] then
+			task.defer(function()
+				if child.Parent then
+					fitWithoutStyling(child)
+				end
+			end)
+		end
+	end)
 	for _, item in ipairs(screen:GetDescendants()) do
 		if (item:IsA("TextButton") or item:IsA("ImageButton")) and looksLikeClose(item) then
 			growTouchTarget(item)
