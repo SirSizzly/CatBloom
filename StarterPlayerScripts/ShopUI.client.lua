@@ -280,6 +280,49 @@ local function createShopCard(itemData, layoutOrder, onBuy, previewCategory, bul
 	return card
 end
 
+------------------------------------------------------------------------
+-- Dressing the pass, boost and Dewdrop cards
+------------------------------------------------------------------------
+
+-- These were a name, a line of small grey text and a button, with the whole
+-- middle of the card left blank. Nothing to look at is nothing to want, so
+-- each one now gets a coloured band with a glyph in it, which is also what
+-- tells them apart at a glance when four sit in a row.
+--
+-- Matched on keywords rather than exact names, so renaming a pass in the
+-- catalog does not quietly drop it back to a blank card.
+local CARD_ART = {
+	{ match = "expanded garden", glyph = "\u{1F331}", band = Color3.fromRGB(176, 214, 166) },
+	{ match = "bountiful",       glyph = "\u{1F9FA}", band = Color3.fromRGB(240, 206, 140) },
+	{ match = "museum",          glyph = "\u{1F3DB}", band = Color3.fromRGB(198, 186, 232) },
+	{ match = "double luck",     glyph = "\u{1F340}", band = Color3.fromRGB(168, 212, 174) },
+	{ match = "vip",             glyph = "\u{2B50}",  band = Color3.fromRGB(246, 212, 126), badge = "Best deal" },
+	{ match = "auto harvest",    glyph = "\u{1F33E}", band = Color3.fromRGB(214, 220, 158) },
+	{ match = "cat slot",        glyph = "\u{1F431}", band = Color3.fromRGB(240, 196, 196) },
+	{ match = "golden hour",     glyph = "\u{1F31E}", band = Color3.fromRGB(248, 214, 142) },
+	{ match = "sunshower",       glyph = "\u{1F327}", band = Color3.fromRGB(180, 208, 236) },
+	{ match = "cat parade",      glyph = "\u{1F408}", band = Color3.fromRGB(238, 196, 206) },
+	{ match = "butterfly",       glyph = "\u{1F98B}", band = Color3.fromRGB(198, 196, 236) },
+	{ match = "5,000",           glyph = "\u{1F6E2}", band = Color3.fromRGB(150, 196, 230), badge = "Best value" },
+	{ match = "1,000",           glyph = "\u{1F6A7}", band = Color3.fromRGB(168, 204, 234) },
+	{ match = "dewdrop",         glyph = "\u{1F4A7}", band = Color3.fromRGB(186, 216, 238) },
+	{ match = "seed pouch",      glyph = "\u{1F330}", band = Color3.fromRGB(214, 206, 170) },
+	{ match = "rare seed",       glyph = "\u{2728}",  band = Color3.fromRGB(206, 198, 238) },
+	{ match = "petal sack",      glyph = "\u{1F338}", band = Color3.fromRGB(244, 196, 212) },
+	{ match = "petal pouch",     glyph = "\u{1F33A}", band = Color3.fromRGB(246, 204, 204) },
+}
+local CARD_ART_FALLBACK = { glyph = "\u{1F381}", band = Color3.fromRGB(222, 216, 206) }
+
+local function artFor(name)
+	local lower = string.lower(tostring(name or ""))
+	for _, entry in ipairs(CARD_ART) do
+		if string.find(lower, entry.match, 1, true) then
+			return entry
+		end
+	end
+	return CARD_ART_FALLBACK
+end
+
 -- Helper: create a game pass card
 local function createPassCard(passInfo, layoutOrder, onBuy)
 	local card = Instance.new("Frame")
@@ -297,14 +340,66 @@ local function createPassCard(passInfo, layoutOrder, onBuy)
 	cStroke.Thickness = 1.5
 	cStroke.Parent = card
 
+	local art = artFor(passInfo.name)
+
+	-- The band across the top. UICorner rounds all four, so a square patch
+	-- across its bottom edge gives rounded top corners and a flat join.
+	local band = Instance.new("Frame")
+	band.Name = "Band"
+	band.Size = UDim2.new(1, 0, 0, 68)
+	band.BackgroundColor3 = art.band
+	band.BorderSizePixel = 0
+	band.ZIndex = 12
+	band.Parent = card
+	local bandCorner = Instance.new("UICorner")
+	bandCorner.CornerRadius = UDim.new(0, 8)
+	bandCorner.Parent = band
+	local bandFoot = Instance.new("Frame")
+	bandFoot.Size = UDim2.new(1, 0, 0, 10)
+	bandFoot.Position = UDim2.new(0, 0, 1, -10)
+	bandFoot.BackgroundColor3 = art.band
+	bandFoot.BorderSizePixel = 0
+	bandFoot.ZIndex = 12
+	bandFoot.Parent = band
+
+	local glyph = Instance.new("TextLabel")
+	glyph.Name = "Glyph"
+	glyph.Size = UDim2.fromScale(1, 1)
+	glyph.BackgroundTransparency = 1
+	glyph.Text = art.glyph
+	glyph.TextSize = 36
+	glyph.Font = Enum.Font.GothamBold
+	glyph.ZIndex = 13
+	glyph.Parent = band
+
+	-- Owned and best value both ride the same corner pill
+	local badgeText = passInfo.owned and "Owned" or art.badge
+	if badgeText then
+		local badge = Instance.new("TextLabel")
+		badge.Name = "Badge"
+		badge.AnchorPoint = Vector2.new(1, 0)
+		badge.Position = UDim2.new(1, -6, 0, 6)
+		badge.Size = UDim2.fromOffset(62, 20)
+		badge.BackgroundColor3 = passInfo.owned and COLORS.completed or Color3.fromRGB(96, 80, 68)
+		badge.Text = badgeText
+		badge.TextColor3 = passInfo.owned and COLORS.accentDark or Color3.fromRGB(255, 250, 240)
+		badge.TextSize = 10
+		badge.Font = Enum.Font.GothamBold
+		badge.ZIndex = 14
+		badge.Parent = card
+		local badgeCorner = Instance.new("UICorner")
+		badgeCorner.CornerRadius = UDim.new(1, 0)
+		badgeCorner.Parent = badge
+	end
+
 	-- Name
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(1, -6, 0, 18)
-	nameLabel.Position = UDim2.new(0, 3, 0, 8)
+	nameLabel.Size = UDim2.new(1, -12, 0, 22)
+	nameLabel.Position = UDim2.new(0, 6, 0, 74)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = passInfo.name or ""
 	nameLabel.TextColor3 = COLORS.textPrimary
-	nameLabel.TextSize = 10
+	nameLabel.TextSize = 13
 	nameLabel.Font = Enum.Font.GothamBold
 	nameLabel.TextWrapped = true
 	nameLabel.ZIndex = 13
@@ -312,27 +407,27 @@ local function createPassCard(passInfo, layoutOrder, onBuy)
 
 	-- Description
 	local descLabel = Instance.new("TextLabel")
-	descLabel.Size = UDim2.new(1, -6, 0, 36)
-	descLabel.Position = UDim2.new(0, 3, 0, 28)
+	descLabel.Size = UDim2.new(1, -12, 0, 56)
+	descLabel.Position = UDim2.new(0, 6, 0, 98)
 	descLabel.BackgroundTransparency = 1
 	descLabel.Text = passInfo.description or ""
 	descLabel.TextColor3 = COLORS.textSecondary
-	descLabel.TextSize = 8
+	descLabel.TextSize = 11
 	descLabel.Font = Enum.Font.Gotham
 	descLabel.TextWrapped = true
 	descLabel.TextYAlignment = Enum.TextYAlignment.Top
 	descLabel.ZIndex = 13
 	descLabel.Parent = card
 
-	-- Price / Owned
+	-- Price / Owned. 44 tall, which is the size a thumb actually hits.
 	local buyBtn = Instance.new("TextButton")
-	buyBtn.Size = UDim2.new(1, -12, 0, 34)
-	buyBtn.Position = UDim2.new(0, 6, 1, -40)
+	buyBtn.Size = UDim2.new(1, -12, 0, 44)
+	buyBtn.Position = UDim2.new(0, 6, 1, -50)
 	buyBtn.BackgroundColor3 = passInfo.owned and COLORS.completed or COLORS.streakGold
 	buyBtn.Text = passInfo.owned and "Owned"
 		or (passInfo.costDewdrops and ("💧 " .. tostring(passInfo.costDewdrops)) or ("R$ " .. tostring(passInfo.robux or 0)))
 	buyBtn.TextColor3 = passInfo.owned and COLORS.accentDark or Color3.fromRGB(255, 255, 255)
-	buyBtn.TextSize = 11
+	buyBtn.TextSize = 14
 	buyBtn.Font = Enum.Font.GothamBold
 	buyBtn.ZIndex = 13
 	buyBtn.Parent = card
@@ -381,7 +476,7 @@ local function refreshShop(tabName)
 
 	-- Adjust grid cell size per tab
 	if tabName == "Passes" or tabName == "Dewdrops" or tabName == "Boosts" or tabName == "CatSlots" or tabName == "Exchange" then
-		contentLayout.CellSize = UDim2.new(0, 140, 0, 140)
+		contentLayout.CellSize = UDim2.new(0, 164, 0, 212)
 	elseif tabName == "Seeds" then
 		contentLayout.CellSize = UDim2.new(0, 90, 0, 166)
 	else
