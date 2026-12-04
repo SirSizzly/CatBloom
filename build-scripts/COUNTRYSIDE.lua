@@ -207,7 +207,31 @@ for _, oak in ipairs(oaks) do
 	local ground = groundAt(pivot.Position.X, pivot.Position.Z) or (pivot.Position.Y - size.Y / 2)
 	local leaf = rng:NextNumber() < 0.11 and pick(BLOSSOM) or pick(LEAF)
 	local tree = pastelTree(scenery, Vector3.new(pivot.Position.X, ground, pivot.Position.Z), scale, leaf)
-	tree:PivotTo(tree:GetPivot() * CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0))
+	-- Spin each one so they are not all facing the same way, but build the
+	-- CFrame from world up rather than multiplying the pivot.
+	--
+	-- The pivot is the trunk, and a cylinder's axis is its local X, so the
+	-- trunk carries a quarter turn about Z to stand upright. That means its
+	-- local Y points along world X, and `pivot * CFrame.Angles(0, t, 0)`
+	-- spins the tree about a horizontal axis. It tipped 60 of these 62 over
+	-- before this line was written the other way round.
+	local trunk = tree.PrimaryPart
+	tree:PivotTo(CFrame.new(trunk.Position)
+		* CFrame.Angles(0, rng:NextNumber() * math.pi * 2, 0)
+		* CFrame.Angles(0, 0, math.rad(90)))
+	-- Tipping or spinning moves the lowest point, so seat it afterwards
+	do
+		local low = math.huge
+		for _, d in ipairs(tree:GetDescendants()) do
+			if d:IsA("BasePart") then
+				local half = (math.abs(d.CFrame.UpVector.Y) * d.Size.Y
+					+ math.abs(d.CFrame.RightVector.Y) * d.Size.X
+					+ math.abs(d.CFrame.LookVector.Y) * d.Size.Z) / 2
+				low = math.min(low, d.Position.Y - half)
+			end
+		end
+		tree:PivotTo(tree:GetPivot() + Vector3.new(0, ground - low, 0))
+	end
 	claim(pivot.Position.X, pivot.Position.Z, 8)
 	oak.Parent = archive
 	swapped = swapped + 1
