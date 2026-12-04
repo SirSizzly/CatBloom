@@ -659,6 +659,24 @@ end)
 
 print("[ButterflySpawner] Butterfly system initialized")
 
+-- Where one of this player's butterflies is sitting, if any is.
+--
+-- A butterfly has no model on the server: it is a position in a table and the
+-- client draws it. So anything on the server that wants to point at one, the
+-- fairy for instance, has to ask here.
+_G.ButterflyResting = function(player)
+	local list = player and activeButterflies[player.UserId]
+	if not list then
+		return nil
+	end
+	for _, instance in ipairs(list) do
+		if instance.position and not instance.caught and not instance.expired then
+			return instance.position, instance.name, instance.rarity
+		end
+	end
+	return nil
+end
+
 -- Hook for AdminSystem (server only)
 _G.AdminSpawnButterfly = function(player, butterflyId)
 	local bfData = ButterflyDatabase.GetById(butterflyId)

@@ -391,6 +391,17 @@ local function catLabel(cat)
 end
 
 -- Name, and for a visitor a row of hearts showing how close it is to staying
+-- Published on the root so anything else can find the cat that still has
+-- trust to give, without having to read the hearts off its name tag.
+local function markWantsPetting(root, cat)
+	if not root then
+		return
+	end
+	local needed = cat.trustNeeded or 3
+	local trust = math.clamp(cat.trust or 0, 0, needed)
+	root:SetAttribute("WantsPetting", trust < needed)
+end
+
 local function tagText(cat)
 	if cat.adopted then
 		return catLabel(cat)
@@ -476,6 +487,7 @@ local function addCat(player, cat)
 	text.BackgroundTransparency = 1
 	text.Name = "Label"
 	text.Text = tagText(cat)
+	markWantsPetting(root, cat)
 	text.TextColor3 = glowColor or Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.4
 	text.TextScaled = true
@@ -770,6 +782,7 @@ _G.OnCatUpdated = function(player, cat)
 	if label then
 		label.Text = tagText(cat)
 	end
+	markWantsPetting(root, cat)
 	local prompt = root:FindFirstChild("CatPrompt")
 	if prompt then
 		prompt.ActionText = cat.adopted and "Pet" or "Befriend"

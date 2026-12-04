@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 
 local FAIRY_TYPES = {
 	{ id = "PetalFemale", name = "Petal", gender = "Girl", color = Color3.fromRGB(250, 190, 214) },
@@ -44,6 +45,75 @@ local function homePosition(lot)
 	local home = lot:FindFirstChild("FairyHome")
 	local cap = home and home:FindFirstChild("Cap")
 	return cap and cap.Position or lot:GetPivot().Position
+end
+
+-- How often the fairy goes and looks at something, and for how long
+local ERRAND_FIRST = 25
+local ERRAND_EVERY = 34
+local ERRAND_RETRY = 9
+local ERRAND_SECONDS = 5.5
+local ERRAND_RANGE = 70
+
+local function inOwnGarden(player, position)
+	if not WorldConfig.InsideAnyLot(position) then
+		return false
+	end
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	return lot ~= nil and lot:GetAttribute("OwnerUserId") == player.UserId
+end
+
+-- The one thing in this garden most worth a look, and a line to go with it.
+-- In order: a flower that can be picked, then a butterfly sitting still, then
+-- a cat that has not run out of trust. A ready flower comes first because it
+-- is the one with something waiting at the end of it.
+local function worthNoticing(player, from)
+	local lot = _G.GetPlayerLot and _G.GetPlayerLot(player)
+	if not lot then
+		return nil
+	end
+
+	local plots = lot:FindFirstChild("Plots")
+	if plots then
+		local best, bestDistance = nil, math.huge
+		for _, plot in ipairs(plots:GetChildren()) do
+			if plot:IsA("BasePart") and plot:GetAttribute("Stage") == "Harvestable" then
+				local d = (plot.Position - from).Magnitude
+				if d < bestDistance and d <= ERRAND_RANGE then
+					best, bestDistance = plot, d
+				end
+			end
+		end
+		if best then
+			local view = best:FindFirstChild("FlowerView")
+			local at = best.Position + Vector3.new(0, 1.6, 0)
+			if view and view:IsA("Model") then
+				local box, size = view:GetBoundingBox()
+				at = Vector3.new(best.Position.X, box.Position.Y + size.Y / 2 + 0.5, best.Position.Z)
+			end
+			return at, "Something is ready to pick."
+		end
+	end
+
+	local restingAt, name = _G.ButterflyResting and _G.ButterflyResting(player)
+	if restingAt and (restingAt - from).Magnitude <= ERRAND_RANGE then
+		return restingAt + Vector3.new(0, 1.1, 0),
+			name and ("A " .. name .. " has landed.") or "A butterfly has landed."
+	end
+
+	local cats = Workspace:FindFirstChild("GardenCats")
+	if cats then
+		for _, cat in ipairs(cats:GetChildren()) do
+			local root = cat.PrimaryPart
+			if root and root:GetAttribute("OwnerUserId") == player.UserId
+				and root:GetAttribute("WantsPetting") then
+				if (root.Position - from).Magnitude <= ERRAND_RANGE then
+					return root.Position + Vector3.new(0, 1.4, 0), "That one would like a fuss."
+				end
+			end
+		end
+	end
+
+	return nil
 end
 
 local function clearFairy(userId)
@@ -136,14 +206,55 @@ local function showFairy(player, typeId)
 
 	-- The fairy keeps its owner company: it hovers by their shoulder wherever they
 	-- go, bobbing gently, and waits by the mushroom house while they are away.
+	--
+	-- And now and then it notices something. It leaves the shoulder, flies over
+	-- to a flower that is ready, a butterfly that has landed or a cat that still
+	-- has trust to give, hovers there with a puff of dust, and comes back. That
+	-- is the whole of it: it points, it does not fetch, and it never touches
+	-- anything. Only in the owner's own garden, because anywhere else it is
+	-- company rather than a guide.
 	task.spawn(function()
 		local clock = math.random() * 10
+		local errandAt = os.clock() + ERRAND_FIRST
+		local errand = nil
+		local errandUntil = 0
+
 		while model.Parent do
 			clock = clock + 0.25
 			local character = player.Character
 			local body = character and character:FindFirstChild("HumanoidRootPart")
+
+			-- Time to go and look at something?
+			if body and not errand and os.clock() >= errandAt and inOwnGarden(player, body.Position) then
+				local spot, note = worthNoticing(player, body.Position)
+				if spot then
+					errand = spot
+					errandUntil = os.clock() + ERRAND_SECONDS
+					errandAt = os.clock() + ERRAND_EVERY
+					if dust then
+						dust:Emit(14)
+					end
+					if note and _G.Notify then
+						_G.Notify(player, { type = "info", title = "Your fairy", message = note, priority = 1 })
+					end
+				else
+					-- Nothing to point at: look again in a little while rather
+					-- than every quarter second
+					errandAt = os.clock() + ERRAND_RETRY
+				end
+			end
+			if errand and os.clock() >= errandUntil then
+				errand = nil
+				if dust then
+					dust:Emit(8)
+				end
+			end
+
 			local target
-			if body then
+			if errand then
+				local bob = math.sin(clock * 2.6) * 0.3
+				target = CFrame.new(errand + Vector3.new(0, 2.1 + bob, 0))
+			elseif body then
 				local bob = math.sin(clock * 2.2) * 0.35
 				local sway = math.sin(clock * 0.9) * 0.6
 				target = body.CFrame * CFrame.new(2.1 + sway * 0.3, 2.3 + bob, 1.4 + sway)
