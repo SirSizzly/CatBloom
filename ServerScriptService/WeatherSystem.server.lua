@@ -93,9 +93,50 @@ local function updateTimeOfDay()
 	else
 		night = 0
 	end
-	Lighting.Ambient = Color3.fromRGB(150, 150, 155):Lerp(Color3.fromRGB(124, 128, 172), night)
-	Lighting.OutdoorAmbient = Color3.fromRGB(160, 160, 165):Lerp(Color3.fromRGB(132, 138, 186), night)
+	-- Dusk, as its own thing between the day and the night.
+	--
+	-- The cycle used to walk straight from daylight ambient to moonlit blue,
+	-- so the hour that is meant to be sunset just went dim and stayed blue
+	-- and nobody could tell it was evening. This weights an orange in over
+	-- the half hour either side of 18:00 and takes it out again, and it
+	-- pushes the sun's own colour with it so the light falling on things
+	-- turns warm rather than only the sky.
+	local dusk = 0
+	if clockHour >= 16.8 and clockHour < 18.0 then
+		dusk = (clockHour - 16.8) / 1.2
+	elseif clockHour >= 18.0 and clockHour < 19.6 then
+		dusk = 1 - (clockHour - 18.0) / 1.6
+	elseif clockHour >= 5.2 and clockHour < 6.8 then
+		-- A quieter version of the same thing at sunrise
+		dusk = (1 - math.abs(clockHour - 6.0) / 0.8) * 0.65
+	end
+
+	local dayAmbient = Color3.fromRGB(128, 128, 134)
+	local nightAmbient = Color3.fromRGB(110, 114, 158)
+	local duskAmbient = Color3.fromRGB(176, 118, 86)
+	local dayOutdoor = Color3.fromRGB(138, 138, 144)
+	local nightOutdoor = Color3.fromRGB(118, 124, 170)
+	local duskOutdoor = Color3.fromRGB(198, 128, 88)
+
+	Lighting.Ambient = dayAmbient:Lerp(nightAmbient, night):Lerp(duskAmbient, dusk)
+	Lighting.OutdoorAmbient = dayOutdoor:Lerp(nightOutdoor, night):Lerp(duskOutdoor, dusk)
 	Lighting.ExposureCompensation = 0.45 * night
+
+	-- The sun itself, so shadows and lit faces go warm at the same moment
+	Lighting.ColorShift_Top = Color3.fromRGB(0, 0, 0):Lerp(Color3.fromRGB(255, 146, 72), dusk * 0.85)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0):Lerp(Color3.fromRGB(150, 92, 70), dusk * 0.5)
+
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere then
+		-- Haze carries most of the colour at this hour, which is why a dusk
+		-- with a blue haze never reads as dusk however orange the sun is
+		atmosphere.Color = Color3.fromRGB(199, 209, 227):Lerp(Color3.fromRGB(255, 170, 110), dusk)
+		atmosphere.Decay = Color3.fromRGB(106, 112, 125):Lerp(Color3.fromRGB(196, 104, 58), dusk)
+	end
+	if sky then
+		sky.SunAngularSize = 21 + dusk * 9
+	end
 end
 
 ------------------------------------------------------------------------

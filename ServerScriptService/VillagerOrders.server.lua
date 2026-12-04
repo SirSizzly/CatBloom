@@ -200,7 +200,15 @@ local function buildVillager(parent, villager, base)
 			body:ScaleTo(body:GetScale() * ((h * 1.45) / extents.Y))
 		end
 		local _, scaled = body:GetBoundingBox()
-		body:PivotTo(base * CFrame.new(0, scaled.Y / 2, 0))
+		-- Turned to face the collider's +Z.
+		--
+		-- VillagerLife aims +Z at wherever a villager is heading or whoever
+		-- they are talking to, and the old hand built bodies were drawn that
+		-- way. These generated ones are not: their faces sit on -Z, so every
+		-- villager was walking backwards down the street and dragging their
+		-- cart behind them. Correcting it here rather than in the walk code
+		-- means walking, talking and the cart all line up at once.
+		body:PivotTo(base * CFrame.new(0, scaled.Y / 2, 0) * CFrame.Angles(0, math.pi, 0))
 
 		-- An invisible head, in the same place the built one would have been
 		local headY = h * 1.32

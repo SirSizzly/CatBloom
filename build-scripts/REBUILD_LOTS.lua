@@ -419,57 +419,42 @@ local function buildLot(lotIndex)
 	end
 	part(fairyHome, "TinyDoor", Vector3.new(0.7, 1.2, 0.15), base * CFrame.new(-17, 0.7, 20.6), Enum.Material.Wood, C.darkWood, soft)
 
-	-- Garden plots: soil beds edged with logs. All 24 are built; the owner's
-	-- allowance decides which rows show as beds and which stay wild.
+	-- Garden plots: soil beds edged with logs, one group per square.
+	--
+	-- This used to be built a row at a time, with a bed row and a wild row
+	-- for each, and the whole forty were laid out whether you owned them or
+	-- not. From any height the garden read as a crop field and told you
+	-- exactly how much land there was left to buy, which is the opposite of
+	-- the thing being a reward. A square you do not own now has nothing on
+	-- it at all: no bed, no meadow props, just lawn. It gets dug the moment
+	-- you clear it.
 	local plots = folder(lot, "Plots")
 	local decor = folder(lot, "PlotDecor")
 	local size = lotCfg.PlotSize
-	local rows = lotCfg.ExpandedPlots / lotCfg.GridColumns
-	for row = 1, rows do
-		local bedRow = model(decor, "BedRow_" .. row)
-		local wildRow = model(decor, "WildRow_" .. row)
-		for column = 1, lotCfg.GridColumns do
-			local slotIndex = (row - 1) * lotCfg.GridColumns + column
-			local locked = slotIndex > lotCfg.BasePlots
-			local center = base * CFrame.new(Config.GetPlotLocalPosition(slotIndex))
-			local plot = part(plots, "Plot_" .. slotIndex, Vector3.new(size - 0.6, 0.6, size - 0.6), center * CFrame.new(0, 0.3, 0),
-				Enum.Material.SmoothPlastic, C.bedSoil, { Transparency = locked and 1 or 0, CanCollide = not locked })
-			plot:SetAttribute("SlotIndex", slotIndex)
-			plot:SetAttribute("Locked", locked)
+	for slotIndex = 1, lotCfg.ExpandedPlots do
+		local locked = slotIndex > lotCfg.BasePlots
+		local center = base * CFrame.new(Config.GetPlotLocalPosition(slotIndex))
+		local plot = part(plots, "Plot_" .. slotIndex, Vector3.new(size - 0.6, 0.6, size - 0.6), center * CFrame.new(0, 0.3, 0),
+			Enum.Material.SmoothPlastic, C.bedSoil, { Transparency = locked and 1 or 0, CanCollide = not locked })
+		plot:SetAttribute("SlotIndex", slotIndex)
+		plot:SetAttribute("Locked", locked)
 
-			-- Log edging and two furrows
-			local half = size / 2 - 0.25
-			logPiece(bedRow, size, 0.7, center * CFrame.new(0, 0.35, -half), false)
-			logPiece(bedRow, size, 0.7, center * CFrame.new(0, 0.35, half), false)
-			logPiece(bedRow, size, 0.7, center * CFrame.new(-half, 0.35, 0), true)
-			logPiece(bedRow, size, 0.7, center * CFrame.new(half, 0.35, 0), true)
-			for _, fz in ipairs({ -1.1, 1.1 }) do
-				part(bedRow, "Furrow", Vector3.new(size - 1.6, 0.14, 0.5), center * CFrame.new(0, 0.64, fz), Enum.Material.SmoothPlastic, C.furrow, soft)
-			end
-
-			-- Wild meadow for rows not cleared yet
-			for _ = 1, 3 do
-				local h = rng:NextNumber(1.2, 2.4)
-				part(wildRow, "Tuft", Vector3.new(0.5, h, 0.5),
-					center * CFrame.new(rng:NextNumber(-2.2, 2.2), h / 2, rng:NextNumber(-2.2, 2.2))
-						* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), rng:NextNumber(-0.2, 0.2)),
-					Enum.Material.SmoothPlastic, C.wildGrass, soft)
-			end
-			if rng:NextNumber() < 0.6 then
-				ball(wildRow, "Rock", rng:NextNumber(1, 1.8), center * CFrame.new(rng:NextNumber(-2, 2), 0.3, rng:NextNumber(-2, 2)),
-					Enum.Material.Slate, C.stone, soft)
-			end
-			local fx, fz = rng:NextNumber(-2, 2), rng:NextNumber(-2, 2)
-			part(wildRow, "WildStem", Vector3.new(0.15, 1.4, 0.15), center * CFrame.new(fx, 0.7, fz), Enum.Material.SmoothPlastic, C.leaf, soft)
-			ball(wildRow, "WildBloom", 0.7, center * CFrame.new(fx, 1.5, fz), Enum.Material.SmoothPlastic, blooms[rng:NextInteger(1, 3)], soft)
+		-- Log edging and two furrows, in their own group so one square can
+		-- be shown or hidden without touching its neighbours
+		local bed = model(decor, "Bed_" .. slotIndex)
+		local half = size / 2 - 0.25
+		logPiece(bed, size, 0.7, center * CFrame.new(0, 0.35, -half), false)
+		logPiece(bed, size, 0.7, center * CFrame.new(0, 0.35, half), false)
+		logPiece(bed, size, 0.7, center * CFrame.new(-half, 0.35, 0), true)
+		logPiece(bed, size, 0.7, center * CFrame.new(half, 0.35, 0), true)
+		for _, fz in ipairs({ -1.1, 1.1 }) do
+			part(bed, "Furrow", Vector3.new(size - 1.6, 0.14, 0.5), center * CFrame.new(0, 0.64, fz), Enum.Material.SmoothPlastic, C.furrow, soft)
 		end
-		if row * lotCfg.GridColumns <= lotCfg.BasePlots then
-			for _, item in ipairs(wildRow:GetChildren()) do
-				item.Transparency = 1
-			end
-		else
-			for _, item in ipairs(bedRow:GetChildren()) do
-				item.Transparency = 1
+		if locked then
+			for _, item in ipairs(bed:GetDescendants()) do
+				if item:IsA("BasePart") then
+					item.Transparency = 1
+				end
 			end
 		end
 	end

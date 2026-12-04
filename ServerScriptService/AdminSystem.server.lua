@@ -29,6 +29,20 @@ end
 -- MonetizationManager reads it while a player is joining.
 _G.IsAdmin = isAdmin
 
+-- Published to the client as well, because two things an admin needs are
+-- the local player's own business: the invisible walls, which collide on
+-- their device rather than on the server, and anything else that has to
+-- know before the first remote round trip. The attribute says nothing a
+-- non admin could use; the commands themselves are still checked server
+-- side on every call.
+local function markAdmin(player)
+	player:SetAttribute("Admin", isAdmin(player))
+end
+game:GetService("Players").PlayerAdded:Connect(markAdmin)
+for _, player in ipairs(game:GetService("Players"):GetPlayers()) do
+	markAdmin(player)
+end
+
 local function each(list, callback)
 	for _, item in pairs(list) do
 		if type(item) == "table" and item.id then

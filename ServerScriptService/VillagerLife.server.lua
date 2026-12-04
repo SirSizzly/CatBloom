@@ -67,18 +67,33 @@ local SWAY_RATE = 1.3
 -- Where each one goes, as (x, z) on the street. The first entry is their post,
 -- so every loop comes home. Routes overlap on purpose: two villagers passing
 -- each other mid street is most of what makes a village look inhabited.
+-- Routes run the length of the street rather than circling one stall.
+--
+-- They used to loop inside about thirty studs of their own pitch, which
+-- meant you met the same villager in the same place every time and the
+-- street past them was always empty. Each one now walks a long out and
+-- back between the gateway end and the museum end, on its own side of the
+-- road, so somebody is always somewhere along it. The four are offset from
+-- each other so they do not travel as a pack.
+--
+-- Z stays inside the pavements: the south walk is -11 to -8, the north
+-- side is +8 to +11, and the road between them is left clear.
 local ROUTES = {
 	Marigold = {
-		{ 4, -10.5 }, { 4, -4 }, { -8, -2 }, { -14, 2 }, { -4, 4 }, { 4, -2 },
+		{ -120, -9.5 }, { -60, -9.5 }, { 0, -9.5 }, { 60, -9.5 }, { 120, -9.5 },
+		{ 60, -9.5 }, { 0, -9.5 }, { -60, -9.5 },
 	},
 	Thistle = {
-		{ 20, -10.5 }, { 20, -4 }, { 31, -1 }, { 34, 3 }, { 24, 4 }, { 20, -3 },
+		{ 120, -9.5 }, { 60, -9.5 }, { 0, -9.5 }, { -60, -9.5 }, { -120, -9.5 },
+		{ -60, -9.5 }, { 0, -9.5 }, { 60, -9.5 },
 	},
 	Rowan = {
-		{ -22, 10.5 }, { -22, 4 }, { -32, 1 }, { -28, -3 }, { -16, -2 }, { -20, 3 },
+		{ -120, 9.5 }, { -60, 9.5 }, { 0, 9.5 }, { 60, 9.5 }, { 120, 9.5 },
+		{ 60, 9.5 }, { 0, 9.5 }, { -60, 9.5 },
 	},
 	Clementine = {
-		{ 6, 10.5 }, { 6, 4 }, { 16, 2 }, { 20, -2 }, { 10, -4 }, { 6, 3 },
+		{ 120, 9.5 }, { 60, 9.5 }, { 0, 9.5 }, { -60, 9.5 }, { -120, 9.5 },
+		{ -60, 9.5 }, { 0, 9.5 }, { 60, 9.5 },
 	},
 }
 

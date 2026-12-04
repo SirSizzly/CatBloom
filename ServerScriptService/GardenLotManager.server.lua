@@ -314,24 +314,10 @@ local function dressYard(lot, base, backZ)
 	end
 
 	-- A wildflower border down the right side, and the left side past the fairy house
-	local function border(x, fromZ, toZ)
-		local spotZ = fromZ
-		while spotZ < toZ do
-			local px = x + rng:NextNumber(-1, 1)
-			local size = rng:NextNumber(1.5, 2.2)
-			yardPart(yard, "BorderTuft", Vector3.new(size, size * 0.7, size),
-				base * CFrame.new(px, size * 0.25, spotZ), leaves[rng:NextInteger(1, #leaves)],
-				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			for _ = 1, rng:NextInteger(2, 3) do
-				yardPart(yard, "BorderBloom", Vector3.new(0.5, 0.5, 0.5),
-					base * CFrame.new(px + rng:NextNumber(-0.7, 0.7), size * 0.55 + rng:NextNumber(0, 0.25), spotZ + rng:NextNumber(-0.7, 0.7)),
-					YARD.petals[rng:NextInteger(1, #YARD.petals)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			end
-			spotZ = spotZ + rng:NextNumber(2.6, 3.6)
-		end
-	end
-	border(18.2, firstRow + 13, backZ - 2)
-	border(-18.2, firstRow + 2, backZ - 6)
+	-- The wildflower border down each side is gone. It was rows of round
+	-- green balls with coloured dots on top, and on a lawn this size it read
+	-- as litter rather than planting. The beds, the pond and the cottage
+	-- carry the yard on their own.
 
 	-- A little pond with lily pads beside the first beds
 	local pondCenter = base * CFrame.new(17, 0, firstRow + 1.5)
@@ -381,12 +367,11 @@ local function refreshPlots(lot, maxPlots, player)
 	end
 	local decor = lot:FindFirstChild("PlotDecor")
 	if decor then
-		local columns = WorldConfig.Lot.GridColumns
-		for row = 1, WorldConfig.Lot.ExpandedPlots / columns do
-			-- A row is dug over the moment its first square is bought
-			local unlocked = (row - 1) * columns < maxPlots
-			setGroupVisible(decor:FindFirstChild("BedRow_" .. row), unlocked)
-			setGroupVisible(decor:FindFirstChild("WildRow_" .. row), not unlocked)
+		-- One square at a time, not one row at a time. A square you have not
+		-- cleared shows nothing at all, so the garden never advertises how
+		-- much land is left to buy.
+		for slotIndex = 1, WorldConfig.Lot.ExpandedPlots do
+			setGroupVisible(decor:FindFirstChild("Bed_" .. slotIndex), slotIndex <= maxPlots)
 		end
 	end
 	shapeLot(lot, maxPlots)

@@ -149,7 +149,7 @@ local LOOKS = {
 		particles = { snow = 1 },
 	}),
 	Fog = look({
-		atmosphere = { Density = 0.62, Haze = 3.6, Glare = 0, Color = Color3.fromRGB(228, 232, 238), Decay = Color3.fromRGB(220, 224, 232) },
+		atmosphere = { Density = 0.92, Haze = 6.2, Glare = 0, Color = Color3.fromRGB(226, 231, 239), Decay = Color3.fromRGB(206, 213, 226) },
 		clouds = { Cover = 0.85, Density = 0.5, Color = Color3.fromRGB(236, 238, 244) },
 		lighting = { Brightness = math.max(SUNNY.lighting.Brightness * 0.8, 0.85) },
 		grade = { Saturation = SUNNY.grade.Saturation - 0.16, Brightness = SUNNY.grade.Brightness - 0.03, TintColor = Color3.fromRGB(244, 246, 250) },
@@ -182,39 +182,41 @@ end
 
 local rain = emitter("Rain")
 rain.Color = ColorSequence.new(Color3.fromRGB(208, 226, 246))
-rain.Size = NumberSequence.new(0.9)
+rain.Size = NumberSequence.new(1.5)
 rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.55) })
 rain.LightEmission = 0.4
--- Rain that follows the camera always leans when you move, because the drops
--- are in world space while the emitter is not: a drop that lives a second is
--- a second behind you by the time it lands. At a walk that was invisible. At
--- a run, which is now everywhere outside a garden, 24 studs a second over a
--- one second life put the whole shower about 21 degrees off vertical.
+-- Rain reads as rain when the drops are short and there are a lot of them.
 --
--- The cure is drops that are fast and short lived rather than slow and long
--- lived. They cross the same distance, they just do not hang around long
--- enough to fall behind. The same arithmetic at 0.4 seconds gives about 11
--- degrees, and standing still it is dead vertical either way.
-rain.Lifetime = NumberRange.new(0.34, 0.42)
-rain.Speed = NumberRange.new(118, 138)
+-- An earlier pass here doubled the speed and halved the lifetime to cut the
+-- lean you get from moving through world space drops. It did cut the lean,
+-- and it also turned every drop into a long thin dash: squash 7 on a one
+-- stud sprite leaves a streak about a sixth of a stud wide, which is under a
+-- pixel at any distance, and the few that were visible read as horizontal
+-- scratches rather than falling water.
+--
+-- Back to short drops at a believable speed, with gravity doing most of the
+-- work so the velocity is almost straight down whatever the camera is doing.
+rain.Lifetime = NumberRange.new(0.55, 0.7)
+rain.Speed = NumberRange.new(42, 52)
 rain.EmissionDirection = Enum.NormalId.Bottom
-rain.Acceleration = Vector3.new(0, -30, 0)
+rain.Acceleration = Vector3.new(0, -95, 0)
 rain.Orientation = Enum.ParticleOrientation.VelocityParallel
-rain.Squash = NumberSequence.new(7)
-rain.SpreadAngle = Vector2.new(3, 3)
+rain.Squash = NumberSequence.new(2.4)
+rain.SpreadAngle = Vector2.new(2, 2)
 rain.Drag = 0
 
 local snow = emitter("Snow")
 snow.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
 snow.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.4) })
 snow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) })
--- Snow has the same problem far worse, since ten seconds at a run is over two
--- hundred studs of drift. It is meant to drift, so it keeps more of its float
--- than the rain does, but not that much.
-snow.Lifetime = NumberRange.new(3, 4.2)
-snow.Speed = NumberRange.new(2.5, 4)
+-- Snow had the same treatment and the same result: cut from a ten second
+-- float to three, it stopped drifting and started streaking past. Flakes are
+-- supposed to hang. Longer lived and slower, with the sideways push taken
+-- almost out so they fall rather than blow.
+snow.Lifetime = NumberRange.new(6, 8)
+snow.Speed = NumberRange.new(1.6, 2.6)
 snow.EmissionDirection = Enum.NormalId.Bottom
-snow.Acceleration = Vector3.new(0.6, -0.9, 0.2)
+snow.Acceleration = Vector3.new(0.15, -1.6, 0.1)
 snow.Drag = 0.6
 snow.SpreadAngle = Vector2.new(25, 25)
 snow.RotSpeed = NumberRange.new(-40, 40)

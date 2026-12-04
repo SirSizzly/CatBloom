@@ -200,6 +200,32 @@ Players.PlayerAdded:Connect(function(player)
 	if not data or not data.tutorial then return end
 	if data.tutorial.completed then return end
 
+	-- A first arrival starts under the welcome arch rather than out on the
+	-- spawn plaza behind it, so the first thing a new player sees is the
+	-- gateway with the street running away through it. Everybody who has
+	-- finished the tutorial keeps arriving on the plaza as before.
+	task.spawn(function()
+		local world = workspace:FindFirstChild("CatBloomWorld")
+		local gateway = world and world:FindFirstChild("StreetLife")
+		gateway = gateway and gateway:FindFirstChild("Gateway")
+		local arch = gateway and gateway:FindFirstChild("Scene_bloom_arch")
+		if not arch then return end
+		local at = arch:GetPivot().Position
+		local function placeAtArch(character)
+			local root = character:WaitForChild("HumanoidRootPart", 6)
+			if not root then return end
+			-- A few studs inside the arch, facing down the street
+			local spot = Vector3.new(at.X + 7, at.Y - 8, at.Z)
+			character:PivotTo(CFrame.lookAt(spot + Vector3.new(0, 3, 0), spot + Vector3.new(30, 3, 0)))
+		end
+		if player.Character then placeAtArch(player.Character) end
+		player.CharacterAdded:Connect(function(character)
+			if data.tutorial and data.tutorial.completed then return end
+			task.wait(0.4)
+			placeAtArch(character)
+		end)
+	end)
+
 	task.wait(2)
 	local step = TUTORIAL_STEPS[data.tutorial.currentStep]
 	if step then

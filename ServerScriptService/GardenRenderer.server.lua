@@ -168,17 +168,9 @@ local function addGlow(view, flower, anchorPart, soilY)
 	RarityLook.Apply(view, flower.rarity, anchorPart, flower.color or Color3.new(1, 1, 1), soilY)
 end
 
--- A ready flower can be seen from the gate: a soft column of its own colour
--- standing up out of the bloom, which the client pulses, and more sparkle.
-local function addReadyBeacon(view, flower, base)
-	local beacon = makePart(view, "ReadyBeacon", Vector3.new(0.5, 7, 0.5), base * CFrame.new(0, 3.5 + 1.2, 0),
-		flower.color or Color3.fromRGB(255, 220, 240), Enum.Material.Neon, Enum.PartType.Cylinder)
-	beacon.CFrame = base * CFrame.new(0, 3.9, 0) * CFrame.Angles(0, 0, math.rad(90))
-	beacon.Size = Vector3.new(5.2, 0.45, 0.45)
-	beacon.Transparency = 0.74
-	beacon.CastShadow = false
-	return beacon
-end
+-- No beacon. A column of neon standing out of every ripe flower read as a
+-- lighthouse rather than a hint, and with a full garden it was a row of
+-- them. The sparkle below and the bloom itself carry it.
 
 local function addReadySparkle(anchorPart, flower)
 	local emitter = Instance.new("ParticleEmitter")
@@ -303,7 +295,6 @@ local function buildView(plotPart, entry)
 		addGlow(view, flower, anchorPart, base.Position.Y)
 		if entry.canHarvest and anchorPart then
 			addReadySparkle(anchorPart, flower)
-			addReadyBeacon(view, flower, base)
 		end
 	end
 
