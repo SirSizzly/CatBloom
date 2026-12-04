@@ -185,8 +185,18 @@ rain.Color = ColorSequence.new(Color3.fromRGB(208, 226, 246))
 rain.Size = NumberSequence.new(0.9)
 rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.55) })
 rain.LightEmission = 0.4
-rain.Lifetime = NumberRange.new(0.9, 1.1)
-rain.Speed = NumberRange.new(55, 65)
+-- Rain that follows the camera always leans when you move, because the drops
+-- are in world space while the emitter is not: a drop that lives a second is
+-- a second behind you by the time it lands. At a walk that was invisible. At
+-- a run, which is now everywhere outside a garden, 24 studs a second over a
+-- one second life put the whole shower about 21 degrees off vertical.
+--
+-- The cure is drops that are fast and short lived rather than slow and long
+-- lived. They cross the same distance, they just do not hang around long
+-- enough to fall behind. The same arithmetic at 0.4 seconds gives about 11
+-- degrees, and standing still it is dead vertical either way.
+rain.Lifetime = NumberRange.new(0.34, 0.42)
+rain.Speed = NumberRange.new(118, 138)
 rain.EmissionDirection = Enum.NormalId.Bottom
 rain.Acceleration = Vector3.new(0, -30, 0)
 rain.Orientation = Enum.ParticleOrientation.VelocityParallel
@@ -198,7 +208,10 @@ local snow = emitter("Snow")
 snow.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
 snow.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.4) })
 snow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) })
-snow.Lifetime = NumberRange.new(7, 10)
+-- Snow has the same problem far worse, since ten seconds at a run is over two
+-- hundred studs of drift. It is meant to drift, so it keeps more of its float
+-- than the rain does, but not that much.
+snow.Lifetime = NumberRange.new(3, 4.2)
 snow.Speed = NumberRange.new(2.5, 4)
 snow.EmissionDirection = Enum.NormalId.Bottom
 snow.Acceleration = Vector3.new(0.6, -0.9, 0.2)
@@ -309,7 +322,7 @@ RunService.Heartbeat:Connect(function()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local at = camera.CFrame.Position
-		carrier.CFrame = CFrame.new(at.X, at.Y + 26, at.Z)
+		carrier.CFrame = CFrame.new(at.X, at.Y + 20, at.Z)
 	end
 end)
 

@@ -33,6 +33,22 @@ local SKIP = {
 -- visible behind it. Themed as a panel it would be capped at the viewport
 -- height less 190, which on a phone is under 200 pixels, and its row of seven
 -- boxes does not fit in that. It keeps its own size and stroke.
+-- SKIP_PANEL was doing two jobs at once and they are not the same job. It
+-- said "do not restyle or resize this", which these cards genuinely need,
+-- and it also quietly said "this is not a panel", which took them out of the
+-- one menu at a time rule. That is why the daily gift card could sit open on
+-- top of the shop.
+--
+-- These are modal cards. They keep their own size and stroke, and they still
+-- close whatever else is open. HUD chrome like the bars and the decorating
+-- tray is not in here, because those are meant to stay up, and the butterfly
+-- catch overlay is not either, because it runs its own flow.
+local EXCLUSIVE_ANYWAY = {
+	GiftCard = true, MerchantCard = true, WelcomeCard = true,
+	OrderCard = true, ToolCard = true, GuestBookCard = true,
+	TitlesCard = true, WearCard = true,
+}
+
 local SKIP_PANEL = {
 	DecoPanel = true, TopBar = true, BottomBar = true, MoreMenu = true,
 	GiftCard = true, MerchantCard = true, WelcomeCard = true,
@@ -134,11 +150,35 @@ local function markPanelState()
 	end
 end
 
-local function stylePanel(frame, screen)
+-- Registering a frame for the one at a time rule, with none of the restyling.
+-- Everything below the marked line is what a themed panel gets on top.
+local function trackPanel(frame, screen)
 	if panels[frame] then
-		return
+		return false
 	end
 	panels[frame] = { screen = screen, shownBy = "Visible" }
+
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if isShowing(frame) then
+			panels[frame].shownBy = "Visible"
+			closeOthers(frame)
+		end
+		markPanelState()
+	end)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if isShowing(frame) then
+			panels[frame].shownBy = "Enabled"
+			closeOthers(frame)
+		end
+		markPanelState()
+	end)
+	return true
+end
+
+local function stylePanel(frame, screen)
+	if not trackPanel(frame, screen) then
+		return
+	end
 
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = CENTER
@@ -174,20 +214,6 @@ local function stylePanel(frame, screen)
 		end
 	end)
 
-	frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		if isShowing(frame) then
-			panels[frame].shownBy = "Visible"
-			closeOthers(frame)
-		end
-		markPanelState()
-	end)
-	screen:GetPropertyChangedSignal("Enabled"):Connect(function()
-		if isShowing(frame) then
-			panels[frame].shownBy = "Enabled"
-			closeOthers(frame)
-		end
-		markPanelState()
-	end)
 end
 
 local function styleItem(item)
@@ -203,6 +229,8 @@ local function watchScreen(screen)
 	local function checkChild(child)
 		if isPanel(child) then
 			stylePanel(child, screen)
+		elseif child:IsA("Frame") and EXCLUSIVE_ANYWAY[child.Name] then
+			trackPanel(child, screen)
 		end
 	end
 	for _, child in ipairs(screen:GetChildren()) do
