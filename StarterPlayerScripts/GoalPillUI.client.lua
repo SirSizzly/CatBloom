@@ -113,9 +113,30 @@ local goals = {}
 local index = 1
 local tucked = false
 
+-- Reaching a goal and having the pill swap straight to the next one reads as
+-- a task list rather than a reward. So a goal that disappears from the list
+-- while it was nearly finished gets a moment of its own, and then the pill
+-- goes quiet for a while before it asks anything else of the player.
+--
+-- Whether a goal was reached is judged here rather than on the server,
+-- because the server only ever computes what is still outstanding and has no
+-- memory of what it said last time. The progress gate is what keeps it
+-- honest: a goal that vanishes at 12 percent did not get finished, it
+-- stopped applying.
+local DONE_AT = 0.85
+local FLOURISH_SECONDS = 3.5
+local QUIET_SECONDS = 45
+
+local lastSeen = nil
+local quietUntil = 0
+local celebrating = false
+
 local function show()
+	if celebrating then
+		return
+	end
 	local goal = goals[index]
-	if not goal or tucked then
+	if not goal or tucked or os.clock() < quietUntil then
 		pill.Visible = false
 		return
 	end
@@ -126,6 +147,44 @@ local function show()
 	TweenService:Create(fill, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = UDim2.new(math.clamp(goal.progress or 0, 0, 1), 0, 1, 0),
 	}):Play()
+	lastSeen = { text = goal.text, progress = goal.progress or 0 }
+end
+
+-- The moment a goal is reached: the pill fills, ticks, swells a little and
+-- then takes itself away. Nothing is claimed and nothing is tapped.
+local function celebrate(goal)
+	celebrating = true
+	tucked = false
+	pill.Visible = true
+	-- An emoji, not the dingbat tick: a glyph Gotham lacks renders as nothing
+	-- at all, which is how the cat rename button went missing for a day.
+	icon.Text = "✅"
+	label.Text = goal.text
+	detail.Text = "Done"
+	stroke.Color = GREEN
+	TweenService:Create(fill, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(1, 0, 1, 0),
+	}):Play()
+
+	local pop = Instance.new("UIScale")
+	pop.Parent = pill
+	TweenService:Create(pop, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.07 }):Play()
+	task.delay(0.22, function()
+		if pop.Parent then
+			TweenService:Create(pop, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end)
+
+	task.delay(FLOURISH_SECONDS, function()
+		if pop.Parent then
+			pop:Destroy()
+		end
+		stroke.Color = LAVENDER
+		celebrating = false
+		lastSeen = nil
+		quietUntil = os.clock() + QUIET_SECONDS
+		pill.Visible = false
+	end)
 end
 
 local function refresh()
@@ -134,6 +193,17 @@ local function refresh()
 	end)
 	if ok and type(result) == "table" then
 		local current = goals[index] and goals[index].text
+
+		-- Did the goal the player was looking at just get finished?
+		local stillThere = false
+		for _, goal in ipairs(result) do
+			if lastSeen and goal.text == lastSeen.text then
+				stillThere = true
+				break
+			end
+		end
+		local finished = lastSeen and not stillThere and lastSeen.progress >= DONE_AT
+
 		goals = result
 		index = 1
 		-- Stay on the goal the player was reading if it is still there
@@ -143,11 +213,21 @@ local function refresh()
 				break
 			end
 		end
+
+		if finished then
+			celebrate({ text = lastSeen.text })
+			return
+		end
 	end
 	show()
 end
 
 pill.MouseButton1Click:Connect(function()
+	if celebrating then
+		return
+	end
+	-- Tapping is the player asking, so it ends the quiet spell early
+	quietUntil = 0
 	if #goals > 0 then
 		index = index % #goals + 1
 	end
