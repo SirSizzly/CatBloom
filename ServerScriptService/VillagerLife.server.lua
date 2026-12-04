@@ -129,13 +129,18 @@ local function giveCart(model, root, villagerId)
 		cart:ScaleTo(cart:GetScale() * ((bodyHeight * 0.78) / extents.Y))
 	end
 
-	-- Stood on the ground, directly in front, clear of the body
+	-- Stood on the ground, directly in front, clear of the body.
+	--
+	-- No turn. The carts are generated from the same family as the villagers
+	-- and face their own +Z the way the bodies do, so leaving them alone puts
+	-- the handle at the near end, in reach of whoever is pushing. A half turn
+	-- was being applied here, which swung the handle out to the far end and
+	-- made every trader look like they were following their cart around.
 	local _, size = cart:GetBoundingBox()
 	local groundY = root.Position.Y - root.Size.Y / 2
-	local ahead = root.Size.X / 2 + size.Z / 2 + 0.35
+	local ahead = root.Size.Z / 2 + size.Z / 2 + 0.1
 	cart:PivotTo(root.CFrame
-		* CFrame.new(0, groundY - root.Position.Y + size.Y / 2, ahead)
-		* CFrame.Angles(0, math.pi, 0))
+		* CFrame.new(0, groundY - root.Position.Y + size.Y / 2, ahead))
 
 	for _, d in ipairs(cart:GetDescendants()) do
 		if d:IsA("BasePart") then

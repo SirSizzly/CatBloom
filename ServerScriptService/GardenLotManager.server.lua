@@ -128,7 +128,86 @@ local function refreshLandSign(lot, maxPlots, player)
 	end
 end
 
--- The hedges wrap only the land the owner has, and move out as they buy more
+------------------------------------------------------------------------
+-- The boundary wall.
+--
+-- Cobble, matching the street frontage the lot builder lays. Rebuilt from
+-- scratch on every change rather than nudged, because the run length itself
+-- changes when the garden grows and a stretched block reads as a smear.
+------------------------------------------------------------------------
+
+local WALL = {
+	stone = Color3.fromRGB(196, 190, 178),
+	cream = Color3.fromRGB(255, 246, 228),
+	height = 1.9,
+	capHeight = 0.42,
+	blockLen = 2.6,
+}
+
+local function buildBoundary(fence, base, width, backZ)
+	for _, piece in ipairs(fence:GetChildren()) do
+		-- Only our own pieces. The frontage the lot builder laid is named
+		-- WallStone and WallCap and is left exactly where it is.
+		if piece.Name == "BoundaryStone" or piece.Name == "BoundaryCap" then
+			piece:Destroy()
+		end
+	end
+
+	local rng = Random.new(math.floor(backZ * 100) + width)
+	local function block(name, size, cframe, color, material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cframe
+		p.Color = color
+		p.Material = material
+		p.Anchored = true
+		p.CanCollide = name == "BoundaryStone"
+		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = fence
+	end
+
+	local function run(fromLocal, toLocal)
+		local delta = toLocal - fromLocal
+		local span = delta.Magnitude
+		if span <= 0.4 then
+			return
+		end
+		-- Built long on the block's own Z and turned onto the run, so one
+		-- function lays the back and both sides
+		local dir = delta.Unit
+		local yaw = math.atan2(dir.X, dir.Z)
+		local count = math.max(1, math.floor(span / WALL.blockLen + 0.5))
+		local len = span / count
+		for i = 0, count - 1 do
+			local p = fromLocal + dir * (len * (i + 0.5))
+			local lean = (rng:NextNumber() - 0.5) * 0.05
+			block("BoundaryStone", Vector3.new(1.5, WALL.height, len + 0.04),
+				base * CFrame.new(p.X, WALL.height / 2, p.Z) * CFrame.Angles(0, yaw + lean, 0),
+				WALL.stone, Enum.Material.Cobblestone)
+		end
+		-- Capstones offset half a block, so the seams never stack
+		local capCount = count + 1
+		local capLen = span / capCount
+		for i = 0, capCount - 1 do
+			local p = fromLocal + dir * (capLen * (i + 0.5))
+			block("BoundaryCap", Vector3.new(1.9, WALL.capHeight, capLen + 0.05),
+				base * CFrame.new(p.X, WALL.height + WALL.capHeight / 2, p.Z) * CFrame.Angles(0, yaw, 0),
+				WALL.cream, Enum.Material.Sandstone)
+		end
+	end
+
+	local edge = width / 2 - 0.8
+	local back = backZ + 0.8
+	run(Vector3.new(-edge, 0, back), Vector3.new(edge, 0, back))
+	for _, side in ipairs({ -1, 1 }) do
+		run(Vector3.new(side * edge, 0, 0), Vector3.new(side * edge, 0, back))
+	end
+end
+
+-- The wall wraps only the land the owner has, and moves out as they buy more
 local function shapeLot(lot, maxPlots)
 	local fence = lot:FindFirstChild("Fence")
 	if not fence then
@@ -137,27 +216,27 @@ local function shapeLot(lot, maxPlots)
 	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
 	local width = WorldConfig.Lot.Width
 	local backZ = WorldConfig.GetGardenBackZ(maxPlots)
-	-- Mown lawn inside the hedge, wild meadow grass beyond it
+	-- Mown lawn inside the wall, meadow beyond it.
+	--
+	-- The lawn was LeafyGrass, which Roblox draws as tall spiky blades once
+	-- Terrain.Decoration is on. At the size the lots are now it buried the
+	-- flower beds and read as a field rather than a garden, which is what
+	-- James was looking at when he called the grass ugly. Plain Grass both
+	-- sides, and the decoration is off in the place.
 	local depth = WorldConfig.Lot.Depth
 	local terrain = workspace.Terrain
 	pcall(function()
-		terrain:FillBlock(base * CFrame.new(0, -4, (backZ + 2) / 2), Vector3.new(width, 4, backZ + 2), Enum.Material.LeafyGrass)
+		terrain:FillBlock(base * CFrame.new(0, -4, (backZ + 2) / 2), Vector3.new(width, 4, backZ + 2), Enum.Material.Grass)
 		local wildDepth = depth - (backZ + 2)
 		if wildDepth > 4 then
 			terrain:FillBlock(base * CFrame.new(0, -4, backZ + 2 + wildDepth / 2), Vector3.new(width, 4, wildDepth), Enum.Material.Grass)
 		end
 	end)
-	local sideIndex = 0
-	for _, piece in ipairs(fence:GetChildren()) do
-		if piece.Name == "HedgeBack" then
-			piece.CFrame = base * CFrame.new(0, piece.Size.Y / 2, backZ + 0.8)
-		elseif piece.Name == "HedgeSide" then
-			sideIndex = sideIndex + 1
-			local side = sideIndex == 1 and -1 or 1
-			piece.Size = Vector3.new(piece.Size.X, piece.Size.Y, backZ + 1.6)
-			piece.CFrame = base * CFrame.new(side * (width / 2 - 0.8), piece.Size.Y / 2, (backZ + 1.6) / 2)
-		end
-	end
+
+	-- The boundary wall. Laid here rather than in the lot builder because it
+	-- has to move out every time another square is bought, and a wall left
+	-- standing where the garden used to end is worse than no wall at all.
+	buildBoundary(fence, base, width, backZ)
 end
 
 ------------------------------------------------------------------------
@@ -219,27 +298,11 @@ local function dressYard(lot, base, backZ)
 	local width = WorldConfig.Lot.Width
 	local leaves = { YARD.leafA, YARD.leafB, YARD.leafC }
 
-	-- Round bushes along the hedge line so it reads as a hedge, not a wall
-	local function bushRow(fromLocal, toLocal)
-		local length = (toLocal - fromLocal).Magnitude
-		local count = math.max(2, math.floor(length / 3.2))
-		for index = 0, count do
-			local spot = fromLocal:Lerp(toLocal, index / count)
-			local size = rng:NextNumber(2.6, 3.6)
-			yardPart(yard, "HedgeBush", Vector3.new(size, size * 0.85, size),
-				base * CFrame.new(spot.X + rng:NextNumber(-0.2, 0.2), 2.3 + rng:NextNumber(-0.2, 0.3), spot.Z),
-				leaves[rng:NextInteger(1, #leaves)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			if rng:NextNumber() < 0.3 then
-				yardPart(yard, "HedgeBloom", Vector3.new(0.55, 0.55, 0.55),
-					base * CFrame.new(spot.X + rng:NextNumber(-0.8, 0.8), 3.5, spot.Z + rng:NextNumber(-0.6, 0.6)),
-					YARD.petals[rng:NextInteger(1, #YARD.petals)], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			end
-		end
-	end
-	local edge = width / 2 - 0.8
-	bushRow(Vector3.new(-edge, 0, backZ + 0.8), Vector3.new(edge, 0, backZ + 0.8))
-	bushRow(Vector3.new(-edge, 0, 3), Vector3.new(-edge, 0, backZ - 1.5))
-	bushRow(Vector3.new(edge, 0, 3), Vector3.new(edge, 0, backZ - 1.5))
+	-- The boundary used to be a row of green balls along all three sides,
+	-- 240 of them a lot. The border is a cobble wall now, built once in the
+	-- lot builder, so there is nothing to dress here. Leaving the bushes in
+	-- would bury that wall in exactly the green James asked us to take out.
+	-- (the boundary is the lot builder's wall now)
 
 	-- Stepping stones down the middle aisle between the beds
 	local firstRow = WorldConfig.Lot.FirstRowOffset

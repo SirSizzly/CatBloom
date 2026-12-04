@@ -262,75 +262,61 @@ local function buildLot(lotIndex)
 	local pad = part(lot, "Pad", Vector3.new(w, 0.2, d), base * CFrame.new(0, 0.1, d / 2), Enum.Material.Grass, C.lotGrass)
 	lot.PrimaryPart = pad
 
-	-- Border: hedges on three sides, a white picket fence along the street
-	local fence = folder(lot, "Fence")
-	local hedgeH = 2.6
-	local backZ = Config.GetGardenBackZ(lotCfg.BasePlots)
-	part(fence, "HedgeBack", Vector3.new(w, hedgeH, 1.6), base * CFrame.new(0, hedgeH / 2, backZ + 0.8), Enum.Material.SmoothPlastic, C.hedge)
-	for _, side in ipairs({ -1, 1 }) do
-		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, backZ + 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, (backZ + 1.6) / 2),
-			Enum.Material.SmoothPlastic, C.hedge)
-	end
-	-- The street frontage. This was nineteen flat blocks standing in a line
-	-- with a thin rail across them, which is the cheapest thing a fence can
-	-- be and looked it. It is a low stone wall with a hedge growing behind
-	-- now, which reads as a garden somebody has had for years.
+	-- Border: one low cobble wall the whole way round.
 	--
-	-- The wall is built as a run of blocks with the capstones offset by half
-	-- a block, so the joins do not line up and it does not read as one long
-	-- extruded shape. Each block is nudged by a few hundredths off true,
-	-- enough for the eye to catch that it was stacked rather than printed.
+	-- This used to be flat green slabs down the sides and the back with a
+	-- stone wall only on the street frontage, and the two halves read as two
+	-- different gardens. Worse, the green went muddy against the ground, so
+	-- the lot looked like grass walled in by more grass. One material now,
+	-- all four sides, and the garden sits inside something built.
+	--
+	-- A run is stacked blocks with the capstones offset by half a block, so
+	-- the joins never line up and it does not read as one long extruded
+	-- shape. Each block is nudged a few hundredths off true, enough for the
+	-- eye to catch that it was stacked rather than printed.
+	local fence = folder(lot, "Fence")
+	local backZ = Config.GetGardenBackZ(lotCfg.BasePlots)
 	local gateX, gateHalf = -9, 3
 	local stoneH, capH = 1.9, 0.42
 	local blockLen = 2.6
+	local edgeX = w / 2 - 0.8
 
-	local function wallRun(fromX, toX)
-		local span = toX - fromX
+	local function wallRun(fromLocal, toLocal)
+		local delta = toLocal - fromLocal
+		local span = delta.Magnitude
 		if span <= 0.4 then
 			return
 		end
+		-- Blocks are built long on their own Z and then turned onto the run,
+		-- so the same function lays the front, the back and both sides
+		local dir = delta.Unit
+		local yaw = math.atan2(dir.X, dir.Z)
 		local count = math.max(1, math.floor(span / blockLen + 0.5))
 		local len = span / count
 		for i = 0, count - 1 do
-			local cx = fromX + len * (i + 0.5)
+			local p = fromLocal + dir * (len * (i + 0.5))
 			local lean = (rng:NextNumber() - 0.5) * 0.05
-			part(fence, "WallStone", Vector3.new(len + 0.04, stoneH, 1.5),
-				base * CFrame.new(cx, stoneH / 2, 0) * CFrame.Angles(0, lean, 0),
+			part(fence, "WallStone", Vector3.new(1.5, stoneH, len + 0.04),
+				base * CFrame.new(p.X, stoneH / 2, p.Z) * CFrame.Angles(0, yaw + lean, 0),
 				Enum.Material.Cobblestone, C.stone)
 		end
-		-- Capstones, offset half a block so the seams never stack
 		local capCount = count + 1
 		local capLen = span / capCount
 		for i = 0, capCount - 1 do
-			local cx = fromX + capLen * (i + 0.5)
-			part(fence, "WallCap", Vector3.new(capLen + 0.05, capH, 1.9),
-				base * CFrame.new(cx, stoneH + capH / 2, 0),
+			local p = fromLocal + dir * (capLen * (i + 0.5))
+			part(fence, "WallCap", Vector3.new(1.9, capH, capLen + 0.05),
+				base * CFrame.new(p.X, stoneH + capH / 2, p.Z) * CFrame.Angles(0, yaw, 0),
 				Enum.Material.Sandstone, C.cream, soft)
 		end
 	end
 
-	wallRun(-w / 2, gateX - gateHalf)
-	wallRun(gateX + gateHalf, w / 2)
-
-	-- Hedge behind the wall, taller than it, so the two read as layers
-	local frontHedgeH = 3.1
-	for _, run in ipairs({ { -w / 2, gateX - gateHalf }, { gateX + gateHalf, w / 2 } }) do
-		local span = run[2] - run[1]
-		if span > 0.4 then
-			part(fence, "HedgeFront", Vector3.new(span, frontHedgeH, 1.5),
-				base * CFrame.new(run[1] + span / 2, frontHedgeH / 2, 1.5),
-				Enum.Material.Grass, C.hedge)
-			-- A few lumps along the top so it is not a flat green brick
-			local lumps = math.max(2, math.floor(span / 3.4))
-			for i = 0, lumps - 1 do
-				local lx = run[1] + span * ((i + 0.5) / lumps)
-				ball(fence, "HedgeTuft", 1.5 + rng:NextNumber() * 0.7,
-					base * CFrame.new(lx + (rng:NextNumber() - 0.5) * 0.6,
-						frontHedgeH - 0.2 + rng:NextNumber() * 0.2, 1.5),
-					Enum.Material.Grass, C.hedge, soft)
-			end
-		end
-	end
+	-- Street frontage only, broken for the gate. The frontage never moves.
+	-- The back and the two sides do move, every time the owner buys another
+	-- square, so GardenLotManager.shapeLot lays those and relays them on
+	-- every change. Building them here as well would leave a second wall
+	-- standing where the garden used to end.
+	wallRun(Vector3.new(-w / 2, 0, 0), Vector3.new(gateX - gateHalf, 0, 0))
+	wallRun(Vector3.new(gateX + gateHalf, 0, 0), Vector3.new(w / 2, 0, 0))
 
 	-- Gate piers, squared off to match the wall rather than the old round posts
 	for _, side in ipairs({ -1, 1 }) do
