@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
+local SitRewardConfig = require(game:GetService("ServerStorage"):WaitForChild("SitRewardConfig"))
 -- A cue is polish, so a missing module must never take a system down with it.
 -- A bare WaitForChild here would block this whole script for ever if only the
 -- scripts were synced and ServerStorage was not.
@@ -204,6 +205,21 @@ end
 -- Where a cat may roam: the grass around and behind the cottage, inside the hedge
 local function randomSpot(player, lot)
 	local base = WorldConfig.GetLotCFrame(lot:GetAttribute("LotIndex"))
+
+	-- An owner who has sat down in their own garden is worth walking over to.
+	-- Not on every pick: a cat that beelines every time reads as a magnet
+	-- rather than a cat, so it comes over most of the time and wanders the
+	-- rest. SitRewards decides how long somebody has to have been sitting.
+	local seated = _G.SeatedInGarden and _G.SeatedInGarden(player)
+	if seated and math.random() < SitRewardConfig.CatComeOverChance then
+		local angle = math.random() * math.pi * 2
+		local near = 2.4 + math.random() * math.max(SitRewardConfig.CatSitRadius - 2.4, 0.5)
+		return Vector3.new(
+			seated.X + math.cos(angle) * near,
+			(base * CFrame.new(0, 1.45, 0)).Position.Y,
+			seated.Z + math.sin(angle) * near)
+	end
+
 	local maxPlots = _G.GetMaxPlots and _G.GetMaxPlots(player) or WorldConfig.Lot.BasePlots
 	local backZ = WorldConfig.GetGardenBackZ(maxPlots) - 1.5
 	local x = (math.random() * 2 - 1) * (WorldConfig.Lot.Width / 2 - 4)

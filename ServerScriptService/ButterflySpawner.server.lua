@@ -19,6 +19,7 @@ local ButterflyDatabase = require(ServerStorage:WaitForChild("ButterflyDatabase"
 local ExpConfig = require(ServerStorage:WaitForChild("ExpConfig"))
 local RarityConfig = require(ServerStorage:WaitForChild("RarityConfig"))
 local CatchConfig = require(ServerStorage:WaitForChild("ButterflyCatchConfig"))
+local SitRewardConfig = require(ServerStorage:WaitForChild("SitRewardConfig"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("WorldConfig"))
 -- Cues are polish. A missing module turns them off rather than stopping catches.
 local cuesModule = ServerStorage:WaitForChild("WorldCues", 10)
@@ -601,20 +602,25 @@ task.spawn(function()
 					local chance = SPAWN_BASE_CHANCE * luckMult * (_G.ServerBoost and _G.ServerBoost("butterflies") or 1)
 
 					if math.random() <= chance then
-						-- Weighted random by rarity
+						-- Weighted random by rarity. Somebody sitting by the
+						-- water tilts the roll toward the rare tail: the
+						-- weights are flattened rather than multiplied, so the
+						-- lift is bounded whatever the weights happen to be.
+						local byWater = _G.SitByWater and _G.SitByWater(player) or false
+						local function weightOf(bf)
+							local rarityData = RarityConfig.GetByName and RarityConfig.GetByName(bf.rarity)
+							return SitRewardConfig.TiltWeight(rarityData and rarityData.weight or 10, byWater)
+						end
+
 						local totalWeight = 0
 						for _, bf in ipairs(spawnable) do
-							local rarityData = RarityConfig.GetByName and RarityConfig.GetByName(bf.rarity)
-							local weight = rarityData and rarityData.weight or 10
-							totalWeight = totalWeight + weight
+							totalWeight = totalWeight + weightOf(bf)
 						end
 
 						local roll = math.random() * totalWeight
 						local cumulative = 0
 						for _, bf in ipairs(spawnable) do
-							local rarityData = RarityConfig.GetByName and RarityConfig.GetByName(bf.rarity)
-							local weight = rarityData and rarityData.weight or 10
-							cumulative = cumulative + weight
+							cumulative = cumulative + weightOf(bf)
 							if roll <= cumulative then
 								spawnButterfly(player, bf)
 								break
