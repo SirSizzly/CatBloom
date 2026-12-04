@@ -148,17 +148,70 @@ local LOOKS = {
 	},
 }
 
+-- Each villager has a generated mesh of their own. The hand built bodies
+-- below came first and were a stack of eggs: a cream one read as a snowman
+-- rather than a beekeeper, which is the whole reason these exist.
+local MESHES = {
+	Marigold = "NPC_marigold_baker",
+	Thistle = "NPC_thistle_dyer",
+	Rowan = "NPC_rowan_beekeeper",
+	Clementine = "NPC_clementine_collector",
+}
+
 local function buildVillager(parent, villager, base)
 	local look = LOOKS[villager.id]
 	local model = Instance.new("Model")
 	model.Name = villager.id
 	local w, h = look.build.width, look.build.height
+	local builtFromMesh = false
+	-- Declared out here because both the mesh path and the hand built path
+	-- set it, and the name tag and order prompt below hang off it either way
+	local head
 
 	-- Something solid to walk into, so a villager is not a ghost
 	part(model, "Collider", Vector3.new(w * 0.9, h * 1.8, w * 0.8),
 		base * CFrame.new(0, h * 0.9, 0), look.fur, Enum.Material.SmoothPlastic,
 		{ Transparency = 1, CanCollide = true, CanQuery = true })
 
+	-- The mesh, when there is one. Everything below it is skipped, but the
+	-- Collider above and the Head further down are still built: the Head
+	-- carries the name tag and the order prompt, and the Collider is what
+	-- VillagerLife drives when they walk. Both are invisible either way, so
+	-- the mesh is the only thing anyone sees.
+	local meshName = MESHES[villager.id]
+	local meshTemplate = meshName and ReplicatedStorage:FindFirstChild("Assets")
+		and ReplicatedStorage.Assets:FindFirstChild(meshName)
+	if meshTemplate then
+		local body = meshTemplate:Clone()
+		body.Name = "Body"
+		for _, d in ipairs(body:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		body.Parent = model
+		-- Scaled to the height this villager was always drawn at, so the
+		-- stands, the prompt reach and the carried props all still line up
+		local extents = body:GetExtentsSize()
+		if extents.Y > 0 then
+			body:ScaleTo(body:GetScale() * ((h * 1.45) / extents.Y))
+		end
+		local _, scaled = body:GetBoundingBox()
+		body:PivotTo(base * CFrame.new(0, scaled.Y / 2, 0))
+
+		-- An invisible head, in the same place the built one would have been
+		local headY = h * 1.32
+		head = part(model, "Head", Vector3.new(w * 0.82, w * 0.78, w * 0.8),
+			base * CFrame.new(0, headY, 0), look.fur, Enum.Material.SmoothPlastic,
+			{ Transparency = 1, CanCollide = false, CanQuery = false })
+		model.PrimaryPart = head
+		builtFromMesh = true
+	end
+
+	if not builtFromMesh then
 	egg(model, "Body", Vector3.new(w, h, w * 0.85), base * CFrame.new(0, h * 0.62, 0), look.fur)
 	egg(model, "Belly", Vector3.new(w * 0.58, h * 0.56, w * 0.3),
 		base * CFrame.new(0, h * 0.6, w * 0.36), CREAM)
@@ -183,7 +236,7 @@ local function buildVillager(parent, villager, base)
 	end
 
 	local headY = h * 1.32
-	local head = egg(model, "Head", Vector3.new(w * 0.82, w * 0.78, w * 0.8),
+	head = egg(model, "Head", Vector3.new(w * 0.82, w * 0.78, w * 0.8),
 		base * CFrame.new(0, headY, 0), look.fur)
 	egg(model, "Snout", Vector3.new(w * 0.34, w * 0.26, w * 0.3),
 		base * CFrame.new(0, headY - w * 0.08, w * 0.42), CREAM)
@@ -233,6 +286,7 @@ local function buildVillager(parent, villager, base)
 	end
 
 	model.PrimaryPart = head
+	end   -- not builtFromMesh
 
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "NameTag"
