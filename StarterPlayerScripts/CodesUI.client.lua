@@ -138,7 +138,7 @@ codeInput.Parent = inputBg
 -- Redeem button
 local redeemBtn = Instance.new("TextButton")
 redeemBtn.Name = "RedeemBtn"
-redeemBtn.Size = UDim2.new(1, -30, 0, 38)
+redeemBtn.Size = UDim2.new(1, -30, 0, 46)
 redeemBtn.Position = UDim2.new(0, 15, 0, 95)
 redeemBtn.BackgroundColor3 = COLORS.redeemButton
 redeemBtn.Text = "Redeem"

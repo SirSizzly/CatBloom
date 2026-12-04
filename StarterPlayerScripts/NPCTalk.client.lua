@@ -120,7 +120,7 @@ speech.Parent = card
 
 local moreBtn = Instance.new("TextButton")
 moreBtn.Name = "MoreButton"
-moreBtn.Size = UDim2.new(0, 84, 0, 26)
+moreBtn.Size = UDim2.new(0, 96, 0, 44)
 moreBtn.Position = UDim2.new(1, -106, 1, -10)
 moreBtn.AnchorPoint = Vector2.new(1, 1)
 moreBtn.BackgroundColor3 = Color3.fromRGB(150, 205, 140)
@@ -135,7 +135,7 @@ moreCorner.Parent = moreBtn
 
 local byeBtn = Instance.new("TextButton")
 byeBtn.Name = "ByeButton"
-byeBtn.Size = UDim2.new(0, 84, 0, 26)
+byeBtn.Size = UDim2.new(0, 96, 0, 44)
 byeBtn.Position = UDim2.new(1, -14, 1, -10)
 byeBtn.AnchorPoint = Vector2.new(1, 1)
 byeBtn.BackgroundColor3 = Color3.fromRGB(240, 232, 220)

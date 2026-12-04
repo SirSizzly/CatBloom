@@ -216,9 +216,59 @@ local function stylePanel(frame, screen)
 
 end
 
+------------------------------------------------------------------------
+-- Touch targets
+--
+-- Close buttons were written one per panel across twenty files, at every
+-- size between 22 and 40 pixels. On a phone a 28 pixel X in a corner is a
+-- coin flip, and it is the one button every panel has. Rather than chase
+-- them file by file and have the next new panel bring its own, any button
+-- that is clearly a close control is grown here, in one place, and so is
+-- anything new that appears later.
+--
+-- Grown about its own anchor point, so a button pinned to a corner stays
+-- pinned. An offset sized button measures the same on a phone as on a
+-- desktop, which is why this can be decided without knowing the device.
+------------------------------------------------------------------------
+
+local MIN_TOUCH = 40
+
+local function looksLikeClose(button)
+	local name = button.Name:lower()
+	if name:find("close") then
+		return true
+	end
+	if button:IsA("TextButton") then
+		local text = (button.Text or ""):gsub("%s", "")
+		-- The X in the corner, however it was spelled
+		if text == "X" or text == "x" or text == "\u{2715}" or text == "\u{00D7}" then
+			return true
+		end
+	end
+	return false
+end
+
+local function growTouchTarget(button)
+	local size = button.Size
+	-- Only offset sized buttons. A scale sized one is already relative to
+	-- something and growing it would fight whatever laid it out.
+	if size.X.Scale ~= 0 or size.Y.Scale ~= 0 then
+		return
+	end
+	local w = math.max(size.X.Offset, MIN_TOUCH)
+	local h = math.max(size.Y.Offset, MIN_TOUCH)
+	if w == size.X.Offset and h == size.Y.Offset then
+		return
+	end
+	button.Size = UDim2.fromOffset(w, h)
+end
+
 local function styleItem(item)
 	if item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox") then
 		styleText(item)
+	end
+	if (item:IsA("TextButton") or item:IsA("ImageButton")) and looksLikeClose(item) then
+		growTouchTarget(item)
 	end
 end
 

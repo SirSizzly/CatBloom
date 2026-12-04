@@ -41,7 +41,7 @@ local tradePartnerId = nil
 -- ===== TRADE REQUEST POPUP =====
 local requestPopup = Instance.new("Frame")
 requestPopup.Name = "TradeRequestPopup"
-requestPopup.Size = UDim2.new(0, 280, 0, 120)
+requestPopup.Size = UDim2.new(0, 300, 0, 136)
 requestPopup.Position = UDim2.new(0.5, 0, 0, -130)
 requestPopup.AnchorPoint = Vector2.new(0.5, 0)
 requestPopup.BackgroundColor3 = COLORS.panel
@@ -84,7 +84,7 @@ reqMessage.Parent = requestPopup
 
 local acceptBtn = Instance.new("TextButton")
 acceptBtn.Name = "Accept"
-acceptBtn.Size = UDim2.new(0, 100, 0, 34)
+acceptBtn.Size = UDim2.new(0, 104, 0, 44)
 acceptBtn.Position = UDim2.new(0.5, -55, 1, -46)
 acceptBtn.BackgroundColor3 = COLORS.accent
 acceptBtn.Text = "Accept"
@@ -100,7 +100,7 @@ acceptCorner.Parent = acceptBtn
 
 local declineBtn = Instance.new("TextButton")
 declineBtn.Name = "Decline"
-declineBtn.Size = UDim2.new(0, 80, 0, 34)
+declineBtn.Size = UDim2.new(0, 92, 0, 44)
 declineBtn.Position = UDim2.new(0.5, 55, 1, -46)
 declineBtn.BackgroundColor3 = Color3.fromRGB(200, 195, 190)
 declineBtn.Text = "Decline"
@@ -150,7 +150,7 @@ tradeTitle.Parent = tradePanel
 -- Cancel trade button
 local tradeCancelBtn = Instance.new("TextButton")
 tradeCancelBtn.Name = "CancelTrade"
-tradeCancelBtn.Size = UDim2.new(0, 70, 0, 28)
+tradeCancelBtn.Size = UDim2.new(0, 84, 0, 44)
 tradeCancelBtn.Position = UDim2.new(1, -78, 0, 8)
 tradeCancelBtn.BackgroundColor3 = COLORS.danger
 tradeCancelBtn.Text = "Cancel"
@@ -214,7 +214,7 @@ myGridLayout.Parent = myItemsGrid
 
 local addMyItemBtn = Instance.new("TextButton")
 addMyItemBtn.Name = "AddItem"
-addMyItemBtn.Size = UDim2.new(1, -8, 0, 28)
+addMyItemBtn.Size = UDim2.new(1, -8, 0, 44)
 addMyItemBtn.Position = UDim2.new(0, 4, 1, -32)
 addMyItemBtn.BackgroundColor3 = COLORS.accent
 addMyItemBtn.Text = "Add Item"
@@ -290,7 +290,7 @@ statusText.Parent = statusBar
 
 local confirmTradeBtn = Instance.new("TextButton")
 confirmTradeBtn.Name = "Confirm"
-confirmTradeBtn.Size = UDim2.new(0, 100, 0, 36)
+confirmTradeBtn.Size = UDim2.new(0, 110, 0, 44)
 confirmTradeBtn.Position = UDim2.new(1, 0, 0.5, 0)
 confirmTradeBtn.AnchorPoint = Vector2.new(1, 0.5)
 confirmTradeBtn.BackgroundColor3 = COLORS.accent

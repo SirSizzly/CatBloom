@@ -218,7 +218,7 @@ dialogueText.Parent = dialogueFrame
 -- Next button (bottom right of dialogue)
 local nextButton = Instance.new("TextButton")
 nextButton.Name = "NextButton"
-nextButton.Size = UDim2.new(0, 60, 0, 32)
+nextButton.Size = UDim2.new(0, 78, 0, 44)
 nextButton.Position = UDim2.new(1, -15, 1, -15)
 nextButton.AnchorPoint = Vector2.new(1, 1)
 nextButton.BackgroundColor3 = COLORS.nextButton
@@ -256,7 +256,7 @@ waitingLabel.Parent = dialogueFrame
 -- Skip button (top right of screen, subtle)
 local skipButton = Instance.new("TextButton")
 skipButton.Name = "SkipButton"
-skipButton.Size = UDim2.new(0, 96, 0, 26)
+skipButton.Size = UDim2.new(0, 104, 0, 44)
 skipButton.Position = UDim2.new(1, -84, 1, -18)
 skipButton.AnchorPoint = Vector2.new(1, 1)
 skipButton.BackgroundColor3 = COLORS.skipButton

@@ -194,8 +194,8 @@ wrapLabel.Parent = wrapFrame
 -- Send button
 local sendBtn = Instance.new("TextButton")
 sendBtn.Name = "SendButton"
-sendBtn.Size = UDim2.new(1, -20, 0, 40)
-sendBtn.Position = UDim2.new(0, 10, 1, -50)
+sendBtn.Size = UDim2.new(1, -20, 0, 46)
+sendBtn.Position = UDim2.new(0, 10, 1, -56)
 sendBtn.BackgroundColor3 = COLORS.giftPink
 sendBtn.Text = "Send Gift"
 sendBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
