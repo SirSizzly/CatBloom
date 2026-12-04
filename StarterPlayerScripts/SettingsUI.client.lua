@@ -312,7 +312,7 @@ local function createDropdown(labelText, options, initialValue, order, onChange)
 	end
 
 	local selector = Instance.new("TextButton")
-	selector.Size = UDim2.new(0.45, 0, 0, 28)
+	selector.Size = UDim2.new(0.45, 0, 0, 44)
 	selector.Position = UDim2.new(0.55, 0, 0.5, 0)
 	selector.AnchorPoint = Vector2.new(0, 0.5)
 	selector.BackgroundColor3 = COLORS.panel

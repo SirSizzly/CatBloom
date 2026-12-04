@@ -60,6 +60,12 @@ end
 
 _G.GetNightMarketState = stateFor
 
+-- Whether the rat has his crate out right now
+_G.NightMarketOpen = function()
+	local ok, state = pcall(stateFor, nil, os.time())
+	return ok and type(state) == "table" and state.open == true
+end
+
 GetNightMarket.OnServerInvoke = function(player)
 	return stateFor(player)
 end

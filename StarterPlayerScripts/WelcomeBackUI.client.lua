@@ -393,6 +393,42 @@ local function present(report)
 			Color3.fromRGB(200, 170, 120))
 	end
 
+	-- What is going on right now, as opposed to what happened overnight.
+	--
+	-- These go last among the news lines on purpose: the overnight report is
+	-- what the card is for, and this is the part that says where to walk
+	-- next. A card that only ever looked backwards told a player they had
+	-- nothing to do.
+	local now = report.happening
+	if type(now) == "table" then
+		if now.boosts and #now.boosts > 0 then
+			addLine(slot(), "\u{2728}", #now.boosts == 1
+				and (now.boosts[1] .. " is running right now")
+				or (#now.boosts .. " boosts are running right now"),
+				Color3.fromRGB(240, 196, 92))
+		end
+		if now.merchantMinutes then
+			addLine(slot(), "\u{1F6D2}", now.merchantMinutes >= 60
+				and ("Juniper is in town for another " .. math.floor(now.merchantMinutes / 60) .. "h")
+				or ("Juniper is in town for another " .. now.merchantMinutes .. " min"),
+				Color3.fromRGB(176, 150, 120))
+		end
+		if now.nightMarket then
+			addLine(slot(), "\u{1F319}", "Scrounge has his crate out tonight",
+				Color3.fromRGB(168, 158, 210))
+		end
+		if now.ordersWaiting then
+			addLine(slot(), "\u{1F4CB}", now.ordersWaiting == 1
+				and "Somebody on the street is waiting on an order"
+				or (now.ordersWaiting .. " orders are waiting on the street"),
+				Color3.fromRGB(150, 180, 150))
+		end
+		if now.newTitle then
+			addLine(slot(), "\u{1F3C5}", "You earned the title " .. tostring(now.newTitle),
+				Color3.fromRGB(240, 200, 120))
+		end
+	end
+
 	-- What they ran out of time for. This is the line that sells a better team.
 	if (report.standingTotal or 0) > 0 then
 		local what = report.standing and report.standing[1]

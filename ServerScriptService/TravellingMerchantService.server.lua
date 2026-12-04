@@ -69,6 +69,16 @@ end
 
 _G.GetMerchantState = stateFor
 
+-- When Juniper packs up, as a unix time, or nil if he is not out. Read by
+-- the welcome back card so a returning player is told he is in town.
+_G.MerchantOpenUntil = function()
+	local ok, state = pcall(stateFor, nil, os.time())
+	if ok and type(state) == "table" and state.open and state.closesAt then
+		return state.closesAt
+	end
+	return nil
+end
+
 GetMerchant.OnServerInvoke = function(player)
 	return stateFor(player)
 end

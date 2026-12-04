@@ -63,6 +63,20 @@ end
 
 _G.GetServerBoosts = snapshot
 
+-- Just the names of what is running, for the welcome back card
+_G.ServerBoostActive = function()
+	local out = {}
+	local ok, snap = pcall(snapshot)
+	if ok and type(snap) == "table" then
+		for _, entry in pairs(snap) do
+			if type(entry) == "table" and entry.name then
+				table.insert(out, entry.name)
+			end
+		end
+	end
+	return out
+end
+
 -- Lights a boost for the whole server. `player` is the buyer, or nil for a
 -- boost started by the game itself (an event, say).
 _G.ActivateServerBoost = function(key, player)

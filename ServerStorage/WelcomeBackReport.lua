@@ -104,6 +104,58 @@ function WelcomeBackReport.Today(data, now)
 	}
 end
 
+-- What is going on in the village at this moment.
+--
+-- Everything here is read through a _G getter with a fallback, so a test
+-- with no server running gets an empty table rather than an error, and a
+-- system that failed to start costs the card one line instead of the card.
+function WelcomeBackReport.Happening(data, now)
+	now = now or os.time()
+	local out = {}
+
+	-- Juniper, and how long he is around for
+	if _G.MerchantOpenUntil then
+		local ok, until_ = pcall(_G.MerchantOpenUntil)
+		if ok and until_ and until_ > now then
+			out.merchantMinutes = math.max(1, math.floor((until_ - now) / 60))
+		end
+	end
+
+	-- The rat, who is only ever out at night
+	if _G.NightMarketOpen then
+		local ok, open = pcall(_G.NightMarketOpen)
+		if ok and open then
+			out.nightMarket = true
+		end
+	end
+
+	-- A boost somebody else paid for, which is the most time critical thing
+	-- a returning player could possibly be told
+	if _G.ServerBoostActive then
+		local ok, list = pcall(_G.ServerBoostActive)
+		if ok and type(list) == "table" and #list > 0 then
+			out.boosts = list
+		end
+	end
+
+	-- An order waiting to be filled, so the walk down the street has a point
+	if _G.VillagerOrdersWaiting then
+		local ok, count = pcall(_G.VillagerOrdersWaiting, data)
+		if ok and type(count) == "number" and count > 0 then
+			out.ordersWaiting = count
+		end
+	end
+
+	-- The title they earned while they were away, which otherwise appears
+	-- over their head with no explanation
+	local titles = data.titles
+	if type(titles) == "table" and titles.pending then
+		out.newTitle = titles.pending
+	end
+
+	return out
+end
+
 -- The whole card, or nil when nothing happened worth opening one for.
 -- `offline` is the table PlayerDataManager leaves in data._offlineReport.
 function WelcomeBackReport.Build(data, offline, now)
@@ -161,6 +213,12 @@ function WelcomeBackReport.Build(data, offline, now)
 		streak = WelcomeBackReport.Streak(data),
 		level = data.garden and data.garden.level or 1,
 		gift = WelcomeBackReport.Gift(data, now),
+		-- What is happening right now, rather than what happened while they
+		-- were out. The card was a report on the night and said nothing about
+		-- the day, so it told you to go back to sleep. "Juniper is in town
+		-- until three and somebody has Golden Hour running" is the line that
+		-- actually gets a player out of their own gate.
+		happening = WelcomeBackReport.Happening(data, now),
 	}
 
 	if report.bloomTotal == 0 and standingTotal == 0 and not report.streak
