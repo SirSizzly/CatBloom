@@ -111,10 +111,10 @@ local function updateTimeOfDay()
 		dusk = (1 - math.abs(clockHour - 6.0) / 0.8) * 0.65
 	end
 
-	local dayAmbient = Color3.fromRGB(128, 128, 134)
+	local dayAmbient = Color3.fromRGB(96, 96, 104)
 	local nightAmbient = Color3.fromRGB(110, 114, 158)
 	local duskAmbient = Color3.fromRGB(176, 118, 86)
-	local dayOutdoor = Color3.fromRGB(138, 138, 144)
+	local dayOutdoor = Color3.fromRGB(112, 112, 120)
 	local nightOutdoor = Color3.fromRGB(118, 124, 170)
 	local duskOutdoor = Color3.fromRGB(198, 128, 88)
 

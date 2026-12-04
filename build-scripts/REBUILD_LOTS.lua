@@ -336,6 +336,7 @@ local function buildLot(lotIndex)
 
 	-- Cottage
 	local house = model(lot, "Cottage")
+	local HOUSE_SCALE = 1.4
 	local hw, hd, wallH, roofH = 18, 12, 9, 5.5
 	local hc = base * CFrame.new(gateX, 0, 13)
 	local frontZ = -hd / 2
@@ -366,23 +367,33 @@ local function buildLot(lotIndex)
 	end
 
 	-- Front door. It leads into the owner's home (see HOME_INTERIOR.lua). The museum door is inside.
-	-- Built at the old size and scaled with the house below, since it is a
-	-- sibling of the Cottage model rather than part of it.
+	--
+	-- Built at HUMAN size and deliberately not scaled with the house. When
+	-- the cottage went up forty percent the door went with it, which left a
+	-- doorway nine and a half studs tall next to a character who is five. A
+	-- door is the one thing in a building that has to stay the size of the
+	-- person walking through it, because it is what the eye measures the
+	-- whole house against. The house keeps its new bulk; the door tells you
+	-- how big that bulk actually is.
+	--
+	-- Positions are pushed out to the scaled front wall by hand, since the
+	-- wall moved when the house grew.
+	local doorZ = frontZ * HOUSE_SCALE
 	local door = model(lot, "MuseumDoor")
-	part(door, "Frame", Vector3.new(4.6, 7.4, 0.4), hc * CFrame.new(0, 4.1, frontZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
-	part(door, "Door", Vector3.new(3.8, 6.8, 0.3), hc * CFrame.new(0, 3.8, frontZ - 0.25), Enum.Material.WoodPlanks, C.lavender, soft)
-	ball(door, "Knob", 0.5, hc * CFrame.new(1.3, 3.8, frontZ - 0.5), Enum.Material.Metal, C.sunny, soft)
-	local plaque = part(door, "Plaque", Vector3.new(5, 1.3, 0.25), hc * CFrame.new(0, 8.4, frontZ - 0.2), Enum.Material.WoodPlanks, C.cream, soft)
+	part(door, "Frame", Vector3.new(4.0, 6.6, 0.4), hc * CFrame.new(0, 3.3, doorZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
+	part(door, "Door", Vector3.new(3.2, 6.0, 0.3), hc * CFrame.new(0, 3.0, doorZ - 0.25), Enum.Material.WoodPlanks, C.lavender, soft)
+	ball(door, "Knob", 0.42, hc * CFrame.new(1.1, 3.0, doorZ - 0.5), Enum.Material.Metal, C.sunny, soft)
+	local plaque = part(door, "Plaque", Vector3.new(4.2, 1.1, 0.25), hc * CFrame.new(0, 7.1, doorZ - 0.2), Enum.Material.WoodPlanks, C.cream, soft)
 	label(plaque, Enum.NormalId.Front, "Home")
-	part(door, "Step", Vector3.new(5.6, 0.5, 2.4), hc * CFrame.new(0, 0.25, frontZ - 1.6), Enum.Material.Cobblestone, C.stone)
-	part(door, "Doormat", Vector3.new(3.6, 0.1, 1.6), hc * CFrame.new(0, 0.55, frontZ - 1.5), Enum.Material.SmoothPlastic, C.blossom, soft)
-	local lantern = ball(door, "Lantern", 0.9, hc * CFrame.new(-3, 6.6, frontZ - 0.6), Enum.Material.Neon, C.lamp, soft)
+	part(door, "Step", Vector3.new(4.8, 0.45, 2.2), hc * CFrame.new(0, 0.22, doorZ - 1.5), Enum.Material.Cobblestone, C.stone)
+	part(door, "Doormat", Vector3.new(3.0, 0.1, 1.4), hc * CFrame.new(0, 0.5, doorZ - 1.4), Enum.Material.SmoothPlastic, C.blossom, soft)
+	local lantern = ball(door, "Lantern", 0.8, hc * CFrame.new(-2.9, 6.0, doorZ - 0.6), Enum.Material.Neon, C.lamp, soft)
 	local lanternLight = Instance.new("PointLight")
 	lanternLight.Range = 14
 	lanternLight.Brightness = 0.8
 	lanternLight.Color = C.lamp
 	lanternLight.Parent = lantern
-	local portal = part(door, "Portal", Vector3.new(3.4, 6.6, 0.8), hc * CFrame.new(0, 3.9, frontZ - 0.8), Enum.Material.SmoothPlastic,
+	local portal = part(door, "Portal", Vector3.new(3.0, 5.8, 0.8), hc * CFrame.new(0, 3.0, doorZ - 0.8), Enum.Material.SmoothPlastic,
 		C.lavender, { Transparency = 1, CanCollide = false })
 	portal:SetAttribute("PortalType", "LotHome")
 	doorPrompt(portal, "Go inside", "Home")
@@ -390,10 +401,9 @@ local function buildLot(lotIndex)
 
 	-- The cottage was 18 by 12 with a 9 high wall, which on a lot this size
 	-- read as a shed. Forty percent up, about its own ground point so it
-	-- grows up and out rather than sinking, and the door goes with it.
-	local HOUSE_SCALE = 1.4
+	-- grows up and out rather than sinking. The door is NOT scaled with it:
+	-- see the note above the door.
 	scaleAbout(house, hc, HOUSE_SCALE)
-	scaleAbout(door, hc, HOUSE_SCALE)
 
 	-- Paths: flagstones from the gate to the door, stepping stones around to the garden
 	local paths = folder(lot, "Path")
