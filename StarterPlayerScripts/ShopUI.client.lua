@@ -303,8 +303,13 @@ local CARD_ART = {
 	{ match = "sunshower",       glyph = "\u{1F327}", band = Color3.fromRGB(180, 208, 236) },
 	{ match = "cat parade",      glyph = "\u{1F408}", band = Color3.fromRGB(238, 196, 206) },
 	{ match = "butterfly",       glyph = "\u{1F98B}", band = Color3.fromRGB(198, 196, 236) },
-	{ match = "5,000",           glyph = "\u{1F6E2}", band = Color3.fromRGB(150, 196, 230), badge = "Best value" },
-	{ match = "1,000",           glyph = "\u{1F6A7}", band = Color3.fromRGB(168, 204, 234) },
+	{ match = "rainbow",         glyph = "\u{1F308}", band = Color3.fromRGB(206, 214, 240) },
+	-- Every Dewdrop pack is the same drop. There is no emoji that reads as a
+	-- rain barrel: the two that looked closest turned out to be a roadworks
+	-- sign and an oil drum, both of which rendered on the card before this.
+	-- The band deepens with the size instead, and the badge does the selling.
+	{ match = "5,000",           glyph = "\u{1F4A7}", band = Color3.fromRGB(126, 176, 220), badge = "Best value" },
+	{ match = "1,000",           glyph = "\u{1F4A7}", band = Color3.fromRGB(152, 196, 230) },
 	{ match = "dewdrop",         glyph = "\u{1F4A7}", band = Color3.fromRGB(186, 216, 238) },
 	{ match = "seed pouch",      glyph = "\u{1F330}", band = Color3.fromRGB(214, 206, 170) },
 	{ match = "rare seed",       glyph = "\u{2728}",  band = Color3.fromRGB(206, 198, 238) },
