@@ -107,10 +107,18 @@ local function availableSize()
 	return Vector2.new(math.max(view.X - 40, 240), math.max(view.Y - DOCK_ROOM * 2, 200))
 end
 
--- A panel that scrolls its own content has somewhere to put the overflow, so
--- it can be clamped to the screen instead of shrunk to fit it.
+-- A panel can be clamped instead of shrunk only if something inside it gives
+-- up the height. A scroll frame sized 1,-108 on Y does that. A scroll frame
+-- with a fixed height does not: it sits there while its absolutely placed
+-- siblings get clipped off the bottom, which is what Gifting did. So the test
+-- is a stretching scroll frame, not merely a scroll frame.
 local function scrolls(frame)
-	return frame:FindFirstChildWhichIsA("ScrollingFrame", true) ~= nil
+	for _, d in ipairs(frame:GetDescendants()) do
+		if d:IsA("ScrollingFrame") and d.Size.Y.Scale > 0 then
+			return true
+		end
+	end
+	return false
 end
 
 local function fitPanel(frame)
@@ -292,6 +300,24 @@ local function growTouchTarget(button)
 		return
 	end
 	button.Size = UDim2.fromOffset(w, h)
+
+	-- A button pinned to the right or bottom edge is placed by a negative
+	-- offset sized for the old button, so growing it pushes it out through
+	-- the edge. Achievements' X was hanging 4 pixels outside the panel.
+	-- Nudged back only as far as the new size needs, and only when the
+	-- button is not already anchored by its own far edge.
+	local pos = button.Position
+	local anchor = button.AnchorPoint
+	local x, y = pos.X, pos.Y
+	if x.Scale >= 1 and x.Offset < 0 and anchor.X < 1 then
+		x = UDim.new(x.Scale, math.min(x.Offset, -w))
+	end
+	if y.Scale >= 1 and y.Offset < 0 and anchor.Y < 1 then
+		y = UDim.new(y.Scale, math.min(y.Offset, -h))
+	end
+	if x ~= pos.X or y ~= pos.Y then
+		button.Position = UDim2.new(x, y)
+	end
 end
 
 local function styleItem(item)
@@ -362,9 +388,18 @@ local function touchPass(screen)
 		end
 	end
 	screen.DescendantAdded:Connect(function(item)
-		if (item:IsA("TextButton") or item:IsA("ImageButton")) and looksLikeClose(item) then
-			growTouchTarget(item)
+		if not (item:IsA("TextButton") or item:IsA("ImageButton")) then
+			return
 		end
+		-- Deferred because several files parent the button first and set its
+		-- Text on the next line. Checked at the moment it arrives, the X is
+		-- still an empty string and the button is not recognised. The
+		-- decoration panel's close button sat at 30 by 30 for that reason.
+		task.defer(function()
+			if item.Parent and looksLikeClose(item) then
+				growTouchTarget(item)
+			end
+		end)
 	end)
 end
 

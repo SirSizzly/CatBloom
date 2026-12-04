@@ -176,16 +176,25 @@ local function createSlider(labelText, initialValue, order, onChange)
 	-- Thumb (draggable)
 	local thumb = Instance.new("TextButton")
 	thumb.Name = "Thumb"
-	thumb.Size = UDim2.new(0, 26, 0, 26)
-	thumb.Position = UDim2.new(initialValue / 100, -9, 0.5, 0)
+	thumb.Size = UDim2.new(0, 40, 0, 40)
+	thumb.Position = UDim2.new(initialValue / 100, -16, 0.5, 0)
 	thumb.AnchorPoint = Vector2.new(0, 0.5)
-	thumb.BackgroundColor3 = COLORS.sliderThumb
+	thumb.BackgroundTransparency = 1
 	thumb.Text = ""
 	thumb.Parent = track
 
+	local thumbDot = Instance.new("Frame")
+	thumbDot.Name = "Dot"
+	thumbDot.Size = UDim2.new(0, 26, 0, 26)
+	thumbDot.Position = UDim2.new(0.5, 0, 0.5, 0)
+	thumbDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	thumbDot.BackgroundColor3 = COLORS.sliderThumb
+	thumbDot.BorderSizePixel = 0
+	thumbDot.Parent = thumb
+
 	local thumbCorner = Instance.new("UICorner")
-	thumbCorner.CornerRadius = UDim.new(0, 9)
-	thumbCorner.Parent = thumb
+	thumbCorner.CornerRadius = UDim.new(0, 13)
+	thumbCorner.Parent = thumbDot
 
 	-- Drag handling
 	local dragging = false
@@ -249,8 +258,8 @@ local function createToggle(labelText, initialValue, order, onChange)
 	label.Parent = row
 
 	local toggleBg = Instance.new("TextButton")
-	toggleBg.Size = UDim2.new(0, 56, 0, 32)
-	toggleBg.Position = UDim2.new(1, -48, 0.5, 0)
+	toggleBg.Size = UDim2.new(0, 56, 0, 40)
+	toggleBg.Position = UDim2.new(1, -62, 0.5, 0)
 	toggleBg.AnchorPoint = Vector2.new(0, 0.5)
 	toggleBg.BackgroundColor3 = initialValue and COLORS.toggleOn or COLORS.toggleOff
 	toggleBg.Text = ""

@@ -132,7 +132,7 @@ scoreLabel.Parent = mainPanel
 -- Tab bar
 local tabBar = Instance.new("Frame")
 tabBar.Name = "TabBar"
-tabBar.Size = UDim2.new(1, -20, 0, 30)
+tabBar.Size = UDim2.new(1, -20, 0, 40)
 tabBar.Position = UDim2.new(0, 10, 0, 64)
 tabBar.BackgroundTransparency = 1
 tabBar.Parent = mainPanel
@@ -146,8 +146,8 @@ tabLayout.Parent = tabBar
 -- Scrolling content
 local scrollFrame = Instance.new("ScrollingFrame")
 scrollFrame.Name = "Content"
-scrollFrame.Size = UDim2.new(1, -20, 1, -108)
-scrollFrame.Position = UDim2.new(0, 10, 0, 100)
+scrollFrame.Size = UDim2.new(1, -20, 1, -120)
+scrollFrame.Position = UDim2.new(0, 10, 0, 110)
 scrollFrame.BackgroundTransparency = 1
 scrollFrame.ScrollBarThickness = 4
 scrollFrame.ScrollBarImageColor3 = C.textSoft

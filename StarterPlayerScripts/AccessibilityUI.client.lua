@@ -187,8 +187,8 @@ local function createToggle(labelText, order, initialValue, onChange)
 	-- Toggle track
 	local track = Instance.new("Frame")
 	track.Name = "Track"
-	track.Size = UDim2.new(0, 56, 0, 32)
-	track.Position = UDim2.new(1, -56, 0.5, 0)
+	track.Size = UDim2.new(0, 56, 0, 40)
+	track.Position = UDim2.new(1, -62, 0.5, 0)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.BackgroundColor3 = initialValue and COLORS.toggleOn or COLORS.toggleOff
 	track.Parent = row
