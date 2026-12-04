@@ -187,7 +187,7 @@ local function createToggle(labelText, order, initialValue, onChange)
 	-- Toggle track
 	local track = Instance.new("Frame")
 	track.Name = "Track"
-	track.Size = UDim2.new(0, 44, 0, 24)
+	track.Size = UDim2.new(0, 56, 0, 32)
 	track.Position = UDim2.new(1, -56, 0.5, 0)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.BackgroundColor3 = initialValue and COLORS.toggleOn or COLORS.toggleOff
@@ -265,7 +265,7 @@ local function createDropdown(labelText, options, order, initialValue, onChange)
 	-- Current selection display
 	local selectionBtn = Instance.new("TextButton")
 	selectionBtn.Name = "Selection"
-	selectionBtn.Size = UDim2.new(1, -24, 0, 30)
+	selectionBtn.Size = UDim2.new(1, -24, 0, 44)
 	selectionBtn.Position = UDim2.new(0, 12, 0, 32)
 	selectionBtn.BackgroundColor3 = COLORS.dropdownBg
 	selectionBtn.Text = "  " .. (initialValue or options[1])
@@ -316,7 +316,7 @@ local function createDropdown(labelText, options, order, initialValue, onChange)
 	for i, option in ipairs(options) do
 		local optBtn = Instance.new("TextButton")
 		optBtn.Name = "Opt_" .. option
-		optBtn.Size = UDim2.new(1, 0, 0, 30)
+		optBtn.Size = UDim2.new(1, 0, 0, 44)
 		optBtn.BackgroundColor3 = COLORS.panel
 		optBtn.BackgroundTransparency = 0
 		optBtn.Text = "  " .. option

@@ -311,6 +311,39 @@ if camera then
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(refitAll)
 end
 
+------------------------------------------------------------------------
+-- The touch pass runs on every screen, including the ones the theme skips.
+--
+-- SKIP exists so a few screens keep their own look: the catch minigame, the
+-- seed picker, the tutorial. That is about styling, and it is right. But a
+-- close button being too small to hit is not a styling question, and three
+-- of them were sitting inside skipped screens at 30 by 30. So this walks
+-- everything, separately, and only ever changes size.
+------------------------------------------------------------------------
+
+local function touchPass(screen)
+	if not screen:IsA("ScreenGui") then
+		return
+	end
+	for _, item in ipairs(screen:GetDescendants()) do
+		if (item:IsA("TextButton") or item:IsA("ImageButton")) and looksLikeClose(item) then
+			growTouchTarget(item)
+		end
+	end
+	screen.DescendantAdded:Connect(function(item)
+		if (item:IsA("TextButton") or item:IsA("ImageButton")) and looksLikeClose(item) then
+			growTouchTarget(item)
+		end
+	end)
+end
+
+for _, screen in ipairs(playerGui:GetChildren()) do
+	task.spawn(touchPass, screen)
+end
+playerGui.ChildAdded:Connect(function(screen)
+	task.spawn(touchPass, screen)
+end)
+
 -- The tutorial and notifications keep their layout but share the fonts.
 -- The tutorial box sits behind menus so it never covers what the player opened.
 for _, name in ipairs({ "TutorialGui", "NotificationGui" }) do

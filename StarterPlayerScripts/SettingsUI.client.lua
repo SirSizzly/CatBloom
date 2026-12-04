@@ -65,7 +65,7 @@ panelStroke.Parent = settingsPanel
 
 -- Header
 local header = Instance.new("TextLabel")
-header.Size = UDim2.new(1, -50, 0, 36)
+header.Size = UDim2.new(1, -50, 0, 44)
 header.Position = UDim2.new(0, 14, 0, 6)
 header.BackgroundTransparency = 1
 header.Text = "Settings"
@@ -108,7 +108,7 @@ layout.Parent = scrollFrame
 -- Helper: create a section header
 local function createSectionHeader(text, order)
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, 0, 0, 28)
+	label.Size = UDim2.new(1, 0, 0, 44)
 	label.BackgroundTransparency = 1
 	label.Text = text
 	label.TextColor3 = COLORS.accentDark
@@ -176,7 +176,7 @@ local function createSlider(labelText, initialValue, order, onChange)
 	-- Thumb (draggable)
 	local thumb = Instance.new("TextButton")
 	thumb.Name = "Thumb"
-	thumb.Size = UDim2.new(0, 18, 0, 18)
+	thumb.Size = UDim2.new(0, 26, 0, 26)
 	thumb.Position = UDim2.new(initialValue / 100, -9, 0.5, 0)
 	thumb.AnchorPoint = Vector2.new(0, 0.5)
 	thumb.BackgroundColor3 = COLORS.sliderThumb
@@ -233,7 +233,7 @@ end
 -- Helper: create a toggle row
 local function createToggle(labelText, initialValue, order, onChange)
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 36)
+	row.Size = UDim2.new(1, 0, 0, 44)
 	row.BackgroundTransparency = 1
 	row.LayoutOrder = order
 	row.Parent = scrollFrame
@@ -249,7 +249,7 @@ local function createToggle(labelText, initialValue, order, onChange)
 	label.Parent = row
 
 	local toggleBg = Instance.new("TextButton")
-	toggleBg.Size = UDim2.new(0, 44, 0, 24)
+	toggleBg.Size = UDim2.new(0, 56, 0, 32)
 	toggleBg.Position = UDim2.new(1, -48, 0.5, 0)
 	toggleBg.AnchorPoint = Vector2.new(0, 0.5)
 	toggleBg.BackgroundColor3 = initialValue and COLORS.toggleOn or COLORS.toggleOff
@@ -288,7 +288,7 @@ end
 -- Helper: create a dropdown selector
 local function createDropdown(labelText, options, initialValue, order, onChange)
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 36)
+	row.Size = UDim2.new(1, 0, 0, 44)
 	row.BackgroundTransparency = 1
 	row.LayoutOrder = order
 	row.Parent = scrollFrame
@@ -351,7 +351,7 @@ end
 -- Helper: create a button row
 local function createButton(labelText, order, onClick)
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 36)
+	btn.Size = UDim2.new(1, 0, 0, 44)
 	btn.BackgroundColor3 = COLORS.panel
 	btn.Text = labelText
 	btn.TextColor3 = COLORS.text

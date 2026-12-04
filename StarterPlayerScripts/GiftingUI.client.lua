@@ -164,7 +164,7 @@ wrapFrame.Parent = sendPanel
 
 local wrapCheckbox = Instance.new("TextButton")
 wrapCheckbox.Name = "WrapCheckbox"
-wrapCheckbox.Size = UDim2.new(0, 24, 0, 24)
+wrapCheckbox.Size = UDim2.new(0, 38, 0, 38)
 wrapCheckbox.Position = UDim2.new(0, 0, 0.5, 0)
 wrapCheckbox.AnchorPoint = Vector2.new(0, 0.5)
 wrapCheckbox.BackgroundColor3 = COLORS.panel

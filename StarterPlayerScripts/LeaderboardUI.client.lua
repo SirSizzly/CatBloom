@@ -184,7 +184,7 @@ playerRankLabel.Parent = playerRankBar
 -- Refresh button
 local refreshBtn = Instance.new("TextButton")
 refreshBtn.Name = "Refresh"
-refreshBtn.Size = UDim2.new(0, 70, 0, 26)
+refreshBtn.Size = UDim2.new(0, 70, 0, 40)
 refreshBtn.Position = UDim2.new(1, -80, 1, -55 + 7)
 refreshBtn.BackgroundColor3 = COLORS.refreshButton
 refreshBtn.Text = "Refresh"
@@ -301,7 +301,7 @@ end
 for i, cat in ipairs(CATEGORIES) do
 	local tab = Instance.new("TextButton")
 	tab.Name = "Tab_" .. cat.key
-	tab.Size = UDim2.new(0, 70, 0, 28)
+	tab.Size = UDim2.new(0, 70, 0, 40)
 	tab.LayoutOrder = i
 	tab.BackgroundColor3 = (cat.key == currentCategory) and COLORS.tabActive or COLORS.tabInactive
 	tab.Text = cat.label

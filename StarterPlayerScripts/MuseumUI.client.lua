@@ -156,7 +156,7 @@ local wings = {
 for _, wing in ipairs(wings) do
 	local wingTab = Instance.new("TextButton")
 	wingTab.Name = wing.id
-	wingTab.Size = UDim2.new(0, 80, 0, 32)
+	wingTab.Size = UDim2.new(0, 80, 0, 40)
 	wingTab.BackgroundColor3 = wing.id == currentWing and wing.color or COLORS.panel
 	wingTab.Text = wing.name
 	wingTab.TextColor3 = wing.id == currentWing and Color3.fromRGB(255, 255, 255) or COLORS.textSecondary
@@ -291,7 +291,7 @@ dialogDesc.Parent = donateDialog
 
 local confirmBtn = Instance.new("TextButton")
 confirmBtn.Name = "Confirm"
-confirmBtn.Size = UDim2.new(0, 100, 0, 36)
+confirmBtn.Size = UDim2.new(0, 100, 0, 44)
 confirmBtn.Position = UDim2.new(0.5, -55, 1, -50)
 confirmBtn.BackgroundColor3 = COLORS.accent
 confirmBtn.Text = "Donate"
@@ -307,7 +307,7 @@ confirmCorner.Parent = confirmBtn
 
 local cancelBtn = Instance.new("TextButton")
 cancelBtn.Name = "Cancel"
-cancelBtn.Size = UDim2.new(0, 80, 0, 36)
+cancelBtn.Size = UDim2.new(0, 80, 0, 44)
 cancelBtn.Position = UDim2.new(0.5, 55, 1, -50)
 cancelBtn.BackgroundColor3 = Color3.fromRGB(200, 195, 190)
 cancelBtn.Text = "Cancel"

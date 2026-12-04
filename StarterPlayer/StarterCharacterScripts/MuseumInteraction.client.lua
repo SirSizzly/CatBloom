@@ -227,7 +227,7 @@ inviteGui.Parent = playerGui
 
 local inviteBtn = Instance.new("TextButton")
 inviteBtn.Name = "InviteBtn"
-inviteBtn.Size = UDim2.new(0, 120, 0, 36)
+inviteBtn.Size = UDim2.new(0, 120, 0, 44)
 inviteBtn.Position = UDim2.new(1, -130, 0, 60)
 inviteBtn.BackgroundColor3 = COLORS.accent
 inviteBtn.Text = "Invite Friends"
@@ -242,7 +242,7 @@ invCorner.Parent = inviteBtn
 
 local leaveBtn = Instance.new("TextButton")
 leaveBtn.Name = "LeaveBtn"
-leaveBtn.Size = UDim2.new(0, 100, 0, 36)
+leaveBtn.Size = UDim2.new(0, 100, 0, 44)
 leaveBtn.Position = UDim2.new(1, -130, 0, 102)
 leaveBtn.BackgroundColor3 = COLORS.danger
 leaveBtn.Text = "Leave Museum"
