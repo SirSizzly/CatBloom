@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
@@ -232,7 +233,13 @@ local EMITTERS = { rain = rain, snow = snow, wind = wind }
 ------------------------------------------------------------------------
 
 local current = "Sunny"
+-- `wanted` is where the particles are right now, `heading` is where they are
+-- going. The sky already crossfades over FRONT_SECONDS; before this the rain
+-- did not, it was set straight to full and the emitter loop picked it up on
+-- its next tick, so a clear day turned into a downpour inside half a second
+-- while the clouds were still six seconds out. That mismatch was the clunk.
 local wanted = { rain = 0, snow = 0, wind = 0 }
+local heading = { rain = 0, snow = 0, wind = 0 }
 local lightningOn = false
 local tweens = {}
 
@@ -261,8 +268,8 @@ local function apply(weather)
 	tweenTo(clouds, target.clouds)
 	tweenTo(grade, target.grade)
 	tweenTo(Lighting, target.lighting)
-	for key in pairs(wanted) do
-		wanted[key] = target.particles[key] or 0
+	for key in pairs(heading) do
+		heading[key] = target.particles[key] or 0
 	end
 	lightningOn = target.lightning == true
 end
@@ -294,22 +301,38 @@ end)
 -- Follow the camera; run the emitters
 ------------------------------------------------------------------------
 
+-- The carrier holds the weather above the camera, and it moves every frame
+-- rather than twice a second. At a walk that was survivable. Now that players
+-- run everywhere at 24 studs a second it was dropping twelve studs behind,
+-- which put the rain visibly off to one side of wherever you were looking.
+RunService.Heartbeat:Connect(function()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		local at = camera.CFrame.Position
+		carrier.CFrame = CFrame.new(at.X, at.Y + 26, at.Z)
+	end
+end)
+
 task.spawn(function()
+	local STEP = 0.1
 	while true do
-		local camera = Workspace.CurrentCamera
-		if camera then
-			local at = camera.CFrame.Position
-			carrier.CFrame = CFrame.new(at.X, at.Y + 26, at.Z)
-		end
 		local quiet = isIndoors()
 		local thin = wantsStillness() and 0.25 or 1
 		for key, e in pairs(EMITTERS) do
+			-- Ease toward the target over the same window the sky uses, so
+			-- rain arrives with its clouds instead of ahead of them
+			local gap = heading[key] - wanted[key]
+			if math.abs(gap) < 0.002 then
+				wanted[key] = heading[key]
+			else
+				wanted[key] += gap * math.min(STEP / FRONT_SECONDS * 3, 1)
+			end
 			local rate = quiet and 0 or (BASE_RATE[key] * wanted[key] * thin)
-			if e.Rate ~= rate then
+			if math.abs(e.Rate - rate) > 0.01 then
 				e.Rate = rate
 			end
 		end
-		task.wait(0.5)
+		task.wait(STEP)
 	end
 end)
 
