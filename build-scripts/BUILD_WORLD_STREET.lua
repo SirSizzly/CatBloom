@@ -291,6 +291,27 @@ end
 ------------------------------------------------------------------------
 local lotsFolder = folder(World, "GardenLots")
 
+-- Grows everything under `inst` about a fixed point in the world, keeping each
+-- piece's rotation and its distance from that point in proportion.
+--
+-- Used for the cottage, which is sized by a dozen hardcoded numbers with the
+-- windows, chimney and door placed off them. Multiplying each of those by hand
+-- is a dozen chances to mistype one. The front door is a sibling of the
+-- Cottage model rather than a child, so it is scaled in the same call about
+-- the same point, which is the only way the two stay lined up.
+--
+-- The pivot sits on the ground, so a scaled building grows upward and outward
+-- and never ends up buried or hovering.
+local function scaleAbout(inst, pivot, factor)
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local rel = pivot:ToObjectSpace(d.CFrame)
+			d.Size = d.Size * factor
+			d.CFrame = pivot * (rel - rel.Position + rel.Position * factor)
+		end
+	end
+end
+
 local function wedge(parent, name, size, cframe, material, color)
 	local p = Instance.new("WedgePart")
 	p.Name = name
@@ -347,19 +368,76 @@ local function buildLot(lotIndex)
 		part(fence, "HedgeSide", Vector3.new(1.6, hedgeH, backZ + 1.6), base * CFrame.new(side * (w / 2 - 0.8), hedgeH / 2, (backZ + 1.6) / 2),
 			Enum.Material.SmoothPlastic, C.hedge)
 	end
+	-- The street frontage. This was nineteen flat blocks standing in a line
+	-- with a thin rail across them, which is the cheapest thing a fence can
+	-- be and looked it. It is a low stone wall with a hedge growing behind
+	-- now, which reads as a garden somebody has had for years.
+	--
+	-- The wall is built as a run of blocks with the capstones offset by half
+	-- a block, so the joins do not line up and it does not read as one long
+	-- extruded shape. Each block is nudged by a few hundredths off true,
+	-- enough for the eye to catch that it was stacked rather than printed.
 	local gateX, gateHalf = -9, 3
-	for x = -w / 2 + 1, w / 2 - 1, 2 do
-		if math.abs(x - gateX) > gateHalf then
-			part(fence, "Picket", Vector3.new(0.6, 2.4, 0.3), base * CFrame.new(x, 1.2, 0), Enum.Material.SmoothPlastic, C.picket)
+	local stoneH, capH = 1.9, 0.42
+	local blockLen = 2.6
+
+	local function wallRun(fromX, toX)
+		local span = toX - fromX
+		if span <= 0.4 then
+			return
+		end
+		local count = math.max(1, math.floor(span / blockLen + 0.5))
+		local len = span / count
+		for i = 0, count - 1 do
+			local cx = fromX + len * (i + 0.5)
+			local lean = (rng:NextNumber() - 0.5) * 0.05
+			part(fence, "WallStone", Vector3.new(len + 0.04, stoneH, 1.5),
+				base * CFrame.new(cx, stoneH / 2, 0) * CFrame.Angles(0, lean, 0),
+				Enum.Material.Cobblestone, C.stone)
+		end
+		-- Capstones, offset half a block so the seams never stack
+		local capCount = count + 1
+		local capLen = span / capCount
+		for i = 0, capCount - 1 do
+			local cx = fromX + capLen * (i + 0.5)
+			part(fence, "WallCap", Vector3.new(capLen + 0.05, capH, 1.9),
+				base * CFrame.new(cx, stoneH + capH / 2, 0),
+				Enum.Material.Sandstone, C.cream, soft)
 		end
 	end
-	local leftLen = (gateX - gateHalf) - (-w / 2)
-	local rightLen = (w / 2) - (gateX + gateHalf)
-	part(fence, "Rail", Vector3.new(leftLen, 0.35, 0.2), base * CFrame.new(-w / 2 + leftLen / 2, 1.6, 0.2), Enum.Material.SmoothPlastic, C.picket, soft)
-	part(fence, "Rail", Vector3.new(rightLen, 0.35, 0.2), base * CFrame.new(w / 2 - rightLen / 2, 1.6, 0.2), Enum.Material.SmoothPlastic, C.picket, soft)
+
+	wallRun(-w / 2, gateX - gateHalf)
+	wallRun(gateX + gateHalf, w / 2)
+
+	-- Hedge behind the wall, taller than it, so the two read as layers
+	local frontHedgeH = 3.1
+	for _, run in ipairs({ { -w / 2, gateX - gateHalf }, { gateX + gateHalf, w / 2 } }) do
+		local span = run[2] - run[1]
+		if span > 0.4 then
+			part(fence, "HedgeFront", Vector3.new(span, frontHedgeH, 1.5),
+				base * CFrame.new(run[1] + span / 2, frontHedgeH / 2, 1.5),
+				Enum.Material.Grass, C.hedge)
+			-- A few lumps along the top so it is not a flat green brick
+			local lumps = math.max(2, math.floor(span / 3.4))
+			for i = 0, lumps - 1 do
+				local lx = run[1] + span * ((i + 0.5) / lumps)
+				ball(fence, "HedgeTuft", 1.5 + rng:NextNumber() * 0.7,
+					base * CFrame.new(lx + (rng:NextNumber() - 0.5) * 0.6,
+						frontHedgeH - 0.2 + rng:NextNumber() * 0.2, 1.5),
+					Enum.Material.Grass, C.hedge, soft)
+			end
+		end
+	end
+
+	-- Gate piers, squared off to match the wall rather than the old round posts
 	for _, side in ipairs({ -1, 1 }) do
-		pillar(fence, "GatePost", 0.9, 3.4, base * CFrame.new(gateX + side * gateHalf, 1.7, 0), Enum.Material.Wood, C.darkWood)
-		ball(fence, "GatePostCap", 1.1, base * CFrame.new(gateX + side * gateHalf, 3.5, 0), Enum.Material.SmoothPlastic, C.picket, soft)
+		local px = gateX + side * gateHalf
+		part(fence, "GatePier", Vector3.new(1.7, 3.1, 1.7), base * CFrame.new(px, 1.55, 0),
+			Enum.Material.Cobblestone, C.stone)
+		part(fence, "GatePierCap", Vector3.new(2.1, 0.4, 2.1), base * CFrame.new(px, 3.3, 0),
+			Enum.Material.Sandstone, C.cream, soft)
+		ball(fence, "GatePierFinial", 0.85, base * CFrame.new(px, 3.85, 0),
+			Enum.Material.Sandstone, C.cream, soft)
 	end
 
 	-- Name sign by the gate, faces the street. GardenLotManager writes the owner's name on it.
@@ -399,6 +477,8 @@ local function buildLot(lotIndex)
 	end
 
 	-- Front door. It leads into the owner's home (see HOME_INTERIOR.lua). The museum door is inside.
+	-- Built at the old size and scaled with the house below, since it is a
+	-- sibling of the Cottage model rather than part of it.
 	local door = model(lot, "MuseumDoor")
 	part(door, "Frame", Vector3.new(4.6, 7.4, 0.4), hc * CFrame.new(0, 4.1, frontZ - 0.1), Enum.Material.Wood, C.darkWood, soft)
 	part(door, "Door", Vector3.new(3.8, 6.8, 0.3), hc * CFrame.new(0, 3.8, frontZ - 0.25), Enum.Material.WoodPlanks, C.lavender, soft)
@@ -418,6 +498,13 @@ local function buildLot(lotIndex)
 	portal:SetAttribute("PortalType", "LotHome")
 	doorPrompt(portal, "Go inside", "Home")
 	CollectionService:AddTag(portal, Config.Tags.Portal)
+
+	-- The cottage was 18 by 12 with a 9 high wall, which on a lot this size
+	-- read as a shed. Forty percent up, about its own ground point so it
+	-- grows up and out rather than sinking, and the door goes with it.
+	local HOUSE_SCALE = 1.4
+	scaleAbout(house, hc, HOUSE_SCALE)
+	scaleAbout(door, hc, HOUSE_SCALE)
 
 	-- Paths: flagstones from the gate to the door, stepping stones around to the garden
 	local paths = folder(lot, "Path")

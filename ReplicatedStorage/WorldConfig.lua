@@ -28,9 +28,18 @@ WorldConfig.Street = {
 -- experience's maximum players per server so everyone gets a lot.
 WorldConfig.Lot = {
 	Count = 8,
-	CentersX = { -100, -48, 48, 100 },
-	Width = 44,
-	Depth = 96,
+	-- Grown on December 3. Lots were 44 by 96, which left almost nowhere to
+	-- put a decoration that was not on a plot, and a cottage that filled the
+	-- front. Wider needed the centres pushed apart too, since the old gap
+	-- between neighbours was only 8 studs: these span to x 154 either way,
+	-- inside MainStreet which runs -167 to 158, and leave a 10 stud gap
+	-- between adjacent lots.
+	--
+	-- Decorations are saved in lot space, not world space, so everything a
+	-- player has already placed moves with its lot and keeps its spot.
+	CentersX = { -126, -60, 60, 126 },
+	Width = 56,
+	Depth = 120,
 	FrontSetback = 12,       -- Street center line to the front edge of a lot
 
 	GridColumns = 4,         -- Plots per row. Slot numbers run left to right, front to back.
@@ -48,7 +57,11 @@ WorldConfig.Lot = {
 	ExpandedPlots = 40,      -- The most with the Expanded Garden pass (10 rows). The pass
 	                         -- sells room to keep going, not free squares.
 	PlotSize = 5.5,
-	PlotSpacing = 7,
+	-- Plots stayed the same size and the spacing opened up instead, so the
+	-- extra width goes to the gaps a player can decorate rather than to
+	-- bigger squares. GridColumns stays at 4 on purpose: changing it would
+	-- renumber every slot and scramble what people already have planted.
+	PlotSpacing = 9,
 	FirstRowOffset = 26,     -- Lot front edge to the center of the first plot row (the cottage sits in front)
 }
 
