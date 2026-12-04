@@ -408,7 +408,7 @@ local function buildBoard(parent, base)
 
 	-- Something to walk into and something to pull
 	local anchor = part(model, "Anchor", Vector3.new(3.6, 4.6, 1),
-		base * CFrame.new(0, 2.3, 0), wood, Enum.Material.Wood,
+		base * CFrame.new(0, 2.3, 0), cream, Enum.Material.Wood,
 		{ Transparency = 1, CanCollide = true, CanQuery = true })
 	model.PrimaryPart = anchor
 
