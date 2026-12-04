@@ -118,21 +118,30 @@ local function bench(pond, at, facing)
 	m.Name = "PondBench"
 	m.Parent = folder
 
-	-- Turned so its own +Z looks at the water
+	-- Turned so it looks at the water.
+	--
+	-- A CFrame's LookVector is its own NEGATIVE Z, so local -Z is forward and
+	-- local +Z is behind. The first version of this put the backrest at
+	-- -0.62, meaning 0.62 studs toward the pond, and Seating then quite
+	-- correctly turned the sitter away from the backrest and so away from the
+	-- water. Measured: toBack agreed with toPond at +1.00 and the sitter came
+	-- out at -1.00. Behind is PLUS Z.
 	local base = CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z))
 
 	local seat = part(m, "BenchSeat", Vector3.new(4.4, 0.32, 1.5),
 		base * CFrame.new(0, 1.42, 0), WOOD)
 	m.PrimaryPart = seat
-	-- The backrest sits behind the sitter, which is away from the water
+	-- Behind the sitter, which is away from the water
 	part(m, "BenchBack", Vector3.new(4.4, 1.25, 0.28),
-		base * CFrame.new(0, 2.1, -0.62), WOOD_DARK)
+		base * CFrame.new(0, 2.1, 0.62), WOOD_DARK)
 	for _, side in ipairs({ -1.75, 1.75 }) do
 		part(m, "BenchLeg", Vector3.new(0.3, 1.42, 1.4),
 			base * CFrame.new(side, 0.71, 0), WOOD_DARK)
 	end
+	-- A front rail, on the water side, well below the seat so the backrest
+	-- search never mistakes it for a back
 	part(m, "BenchRail", Vector3.new(4.4, 0.22, 0.22),
-		base * CFrame.new(0, 0.5, 0.6), WOOD_DARK)
+		base * CFrame.new(0, 0.5, -0.6), WOOD_DARK)
 	return m, seat
 end
 
